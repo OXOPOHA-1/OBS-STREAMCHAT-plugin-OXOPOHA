@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- The README picture: the chat as viewers see it (left) and the streamer's dock (right).
+     Open /dev/readme-shot.html?say=ru|en|uk on a mock engine started with --real-pics. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>README picture</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: #0d0f14; color: #aab2c0; font: 600 13px/1 "Segoe UI", Arial, sans-serif; overflow: hidden; }
+  .row { display: flex; gap: 28px; padding: 22px 28px 26px; height: 100%; box-sizing: border-box; }
+  .col { display: flex; flex-direction: column; min-width: 0; }
+  .col.stream { flex: 1; }
+  .col.dock { flex: 0 0 360px; }
+  .cap { letter-spacing: .08em; text-transform: uppercase; font-size: 11px; margin: 0 0 10px 4px; color: #8791a3; }
+  .frame { flex: 1; min-height: 0; border-radius: 14px; overflow: hidden; position: relative; border: 1px solid #262b36; }
+  /* A made-up scene behind the chat, so its see-through background is visible. */
+  .scene { background:
+      radial-gradient(60% 55% at 78% 22%, rgba(255, 170, 92, .55), transparent 70%),
+      radial-gradient(55% 60% at 18% 80%, rgba(72, 201, 176, .40), transparent 70%),
+      radial-gradient(70% 70% at 60% 75%, rgba(126, 87, 255, .55), transparent 72%),
+      linear-gradient(160deg, #1c2340, #2a1b3d 55%, #14202e); }
+  .scene iframe { position: absolute; left: 18px; bottom: 16px; width: 500px; height: calc(100% - 32px); }
+  iframe { border: 0; display: block; background: transparent; }
+  .dock iframe { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div class="row">
+  <div class="col stream"><p class="cap" id="cap-stream"></p><div class="frame scene"><iframe id="overlay" title="overlay"></iframe></div></div>
+  <div class="col dock"><p class="cap" id="cap-dock"></p><div class="frame"><iframe id="dock" title="dock"></iframe></div></div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const say = ['ru', 'en', 'uk'].includes(q.get('say')) ? q.get('say') : 'en';
+  // The interface has English and Russian; the Ukrainian picture shows the English one.
+  const lang = say === 'ru' ? 'ru' : 'en';
+  const CAPS = {
+    ru: ['Зрители видят на стриме', 'Вы видите в OBS'],
+    en: ['Viewers see on stream', 'You see in OBS'],
+    uk: ['Глядачі бачать на стримі', 'Ви бачите в OBS'],
+  };
+  document.documentElement.lang = say;
+  document.getElementById('cap-stream').textContent = CAPS[say][0];
+  document.getElementById('cap-dock').textContent = CAPS[say][1];
+  const tail = 'scenario=readme-' + say + '&lang=' + lang;
+  document.getElementById('overlay').src = '/overlay?' + tail + (q.get('style') ? '&style=' + encodeURIComponent(q.get('style')) : '');
+  document.getElementById('dock').src = '/dock?' + tail;
+</script>
+</body>
+</html>

@@ -12,7 +12,7 @@
 [![Rust](https://img.shields.io/badge/engine-Rust-f5bb45?style=flat-square&labelColor=16181b)](#-сборка-из-исходников)
 [![license](https://img.shields.io/badge/license-GPL--3.0-c3cbd2?style=flat-square&labelColor=16181b)](LICENSE)
 
-<img src="docs/images/obs.png" alt="Чат, как его видят зрители, и панель стримера (на тестовых сообщениях)" width="820">
+<img src="docs/images/obs-ru.png" alt="Чат, как его видят зрители на стриме, и панель, которую видит стример в OBS" width="820">
 
 </div>
 

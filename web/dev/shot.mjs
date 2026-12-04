@@ -2,7 +2,7 @@
 // Screenshot a page with headless Microsoft Edge over the DevTools protocol (Node 24, no deps).
 //
 //   node shot.mjs --url <url> --out <file.png> [--width 420[,1100…]] [--height 900]
-//                 [--theme dark|light] [--wait <ms | css selector>] [--eval "<js>"]
+//                 [--theme dark|light] [--wait <ms | css selector>] [--eval "<js>"] [--scale 2]
 //                 [--profile <dir>] [--full] [--keep-profile] [--edge <path>]
 //
 // Several widths ("--width 320,420,1100") give one file each: out-320.png, out-420.png, …
@@ -17,7 +17,7 @@ import path from 'node:path';
 const EDGE_DEFAULT = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 
 function parseArgs(argv) {
-  const o = { width: '420', height: '900', theme: '', wait: '', eval: '', full: false, keepProfile: false };
+  const o = { width: '420', height: '900', theme: '', wait: '', eval: '', scale: '1', full: false, keepProfile: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const next = () => { const v = argv[++i]; if (v === undefined) throw new Error('missing value for ' + a); return v; };
@@ -28,6 +28,7 @@ function parseArgs(argv) {
     else if (a === '--theme') o.theme = next();
     else if (a === '--wait') o.wait = next();
     else if (a === '--eval') o.eval = next();
+    else if (a === '--scale') o.scale = next();
     else if (a === '--profile') o.profile = next();
     else if (a === '--edge') o.edge = next();
     else if (a === '--full') o.full = true;
@@ -190,7 +191,7 @@ async function main() {
 
     const files = [];
     for (const w of widths) {
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height, deviceScaleFactor: 1, mobile: false });
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height, deviceScaleFactor: Math.min(3, Math.max(1, Number(o.scale) || 1)), mobile: false });
       const loaded = cdp.once('Page.loadEventFired', 20000);
       await cdp.send('Page.navigate', { url: o.url });
       await loaded;

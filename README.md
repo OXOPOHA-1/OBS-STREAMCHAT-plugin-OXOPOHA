@@ -12,7 +12,7 @@ A plugin for **[OBS Studio](https://obsproject.com)** that merges the live chats
 [![Rust](https://img.shields.io/badge/engine-Rust-f5bb45?style=flat-square&labelColor=16181b)](#-build-from-source)
 [![license](https://img.shields.io/badge/license-GPL--3.0-c3cbd2?style=flat-square&labelColor=16181b)](LICENSE)
 
-<img src="docs/images/obs.png" alt="The chat as viewers see it, and the streamer's dock (test messages)" width="820">
+<img src="docs/images/obs-en.png" alt="The chat as viewers see it on stream, and the dock the streamer sees in OBS" width="820">
 
 </div>
 

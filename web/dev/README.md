@@ -5,3 +5,4 @@
 3. Style guide: `http://127.0.0.1:8100/dev/styleguide.html` shows every `css/ui.css` component, the icons and the plural forms, with theme and language switches.
 4. Dictionaries: `node web/dev/check-locales.mjs` fails when en and ru differ in keys or `{placeholders}`.
 5. Edge must run `--inprivate` (shot.mjs does): a fresh profile otherwise opens the sync sign-in dialog, which cancels every navigation.
+6. README pictures (`docs/images/obs-ru.png`, `obs-en.png`, `obs-uk.png`): start the mock with `--real-pics` (emotes are then loaded from 7TV and Twitch) and run `node web/dev/shot.mjs --url "http://127.0.0.1:8100/dev/readme-shot.html?say=ru" --out docsimagesobs-ru.png --width 964 --height 780 --scale 2 --wait 7000` for `ru`, `en` and `uk`. The chat is the hand-written `readme-*` scenario in `mock-server.mjs` (one talk in three languages); the interface has no Ukrainian yet, so that picture shows the English one.

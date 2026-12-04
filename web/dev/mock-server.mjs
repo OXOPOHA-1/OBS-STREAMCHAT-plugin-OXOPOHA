@@ -8,6 +8,7 @@
 //
 // Page URL switches (read from the page address, so they also apply to its API calls):
 //   ?lang=ru|en             page language                ?theme=light      host.dark = false
+//   ?scenario=readme-ru|readme-en|readme-uk  the still chat of the README pictures (see README.md here)
 //   ?scenario=calm|busy|empty  demo traffic              ?account=out|pending|in   Twitch account
 //   ?offline=1              the engine "cannot be reached" (API and events connections are dropped)
 //   ?fail=1                 every POST answers {ok:false, error}
@@ -297,7 +298,7 @@ function ctxOf(req, url) {
   const sc = pick('scenario');
   return {
     lang,
-    scenario: ['calm', 'busy', 'empty'].includes(sc) ? sc : DEFAULT_SCENARIO,
+    scenario: ['calm', 'busy', 'empty'].includes(sc) || README_SCENARIO.test(sc || '') ? sc : DEFAULT_SCENARIO,
     offline: pick('offline') === '1',
     fail: pick('fail') === '1',
     account: ['out', 'pending', 'in', 'expired'].includes(pick('account')) ? pick('account') : null,
@@ -357,10 +358,17 @@ const EMOTES = {
   Kappa: 'https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/2.0',
   LUL: 'https://static-cdn.jtvnw.net/emoticons/v2/425618/default/dark/2.0',
   PogChamp: 'https://static-cdn.jtvnw.net/emoticons/v2/305954156/default/dark/2.0',
-  catJAM: 'https://cdn.7tv.app/emote/60ae7316f7c2d1001c4af2c3/2x.webp',
-  peepoHappy: 'https://cdn.7tv.app/emote/60aed4dfa1ae5c7a74000004/2x.webp',
-  OMEGALUL: 'https://cdn.7tv.app/emote/60aeab8df6a2c3b332d2b80b/2x.webp',
+  catJAM: 'https://cdn.7tv.app/emote/01F6MQ33FG000FFJ97ZB8MWV52/2x.webp',
+  peepoHappy: 'https://cdn.7tv.app/emote/01GCW60HF80003A7ECGBKF859Y/2x.webp',
+  OMEGALUL: 'https://cdn.7tv.app/emote/01F00Z3A9G0007E4VV006YKSK9/2x.webp',
   ':_shioriLaugh:': 'https://yt3.ggpht.com/fixture-shiori-laugh=w48-h48-c-k-nd',
+  // 7TV emotes of the README pictures.
+  KEKW7: 'https://cdn.7tv.app/emote/01F61B1440000991F7SWQNMVX7/2x.webp',
+  catAsk: 'https://cdn.7tv.app/emote/01HDJKRTF00000ZC4XYEEBH35A/2x.webp',
+  catClap: 'https://cdn.7tv.app/emote/01FB7W06AR0004RQA2VEYFG2EA/2x.webp',
+  CatTime: 'https://cdn.7tv.app/emote/01HQ5JDRX00000D7GK7EKR9N1Z/2x.webp',
+  HUH: 'https://cdn.7tv.app/emote/01FKKW7C1G0008TM5NY9QEFEDW/2x.webp',
+  CoolCat: 'https://static-cdn.jtvnw.net/emoticons/v2/58127/default/dark/2.0',
 };
 const NAME_BY_URL = new Map(Object.entries(EMOTES).map(([n, u]) => [u, n]));
 const t = v => ({ t: 'text', v });
@@ -414,7 +422,7 @@ const LINES = [
   () => [t('@streamer ты лучший, спасибо за стрим '), emoji('heart')],
   () => [emo('catJAM'), t(' '), emo('catJAM'), t(' музыка огонь')],
   () => [t('PogChamp '), emo('PogChamp')],
-  () => [t('first time here, greetings from Brazil '), emo('peepoHappy')],
+  () => [t('first time here, love the stream '), emo('peepoHappy')],
   () => [t('кто-нибудь знает, какая это игра?')],
   () => [t('W')],
   () => [t('lol '), emo('LUL'), t(' '), emo('LUL')],
@@ -573,11 +581,73 @@ function busyMessage(lang, i) {
   return ordinary();
 }
 
+// ---------- the chat of the README pictures ----------
+// A short, hand-written talk in Russian, English and Ukrainian with the same people and emotes.
+// It stands still (no traffic), so a picture can be taken again and look the same.
+const README_SCENARIO = /^readme-(ru|en|uk)$/;
+const README_ME = ['oxopoha', 'OXOPOHA'];
+const README_PEOPLE = {
+  ox: ['twitch', 'OXOPOHA', [B.owner]], mk: ['twitch', 'Macksos', [B.vip]], ice: ['twitch', 'Ice_Finger', [B.mod]],
+  jb: ['twitch', 'Jebochka', [B.sub(14)]], il: ['twitch', 'ileacoool', []], va: ['twitch', 'Va0ne', [B.sub(3)]],
+  ka: ['kick', 'Kaktoos_', [B.og]], sa: ['kick', 'sasemp_', []], sg: ['kick', 'SoyGameMaestro', [B.gifter]],
+  vl: ['youtube', 'Валя в Астрале', [B.member]], se: ['youtube', 'СЕРЁЖА МИЧУРИН', []], ya: ['youtube', 'Ярослав', []],
+};
+const README_TEXT = {
+  ru: { hi: 'Всем привет! Только зашёл, что пропустил? ', tries: '@Ярослав третий заход на босса, пока 0:2', roll: 'ПЕРЕКАТ! ПЕРЕКАТ ДЕЛАЙ!',
+    pit: 'он опять в ту же яму ', music: ' музыка на боссе — огонь', build: 'чат, а какой у него билд?', strength: 'через силу, щит вообще не берёт',
+    tea: 'Чай заварила, сижу болею ', paid: 'Super Chat · 200,00 ₽', believe: 'да сейчас с первого раза, я верю ', yes: 'ЕСТЬ!!! ', gg: 'GG ',
+    nice: 'КРАСАВЧИК ', next: '@OXOPOHA а дальше что, на второго босса?', thanks: 'Чат, вы лучшие. Ещё один босс — и перерыв на чай' },
+  en: { hi: 'Hi everyone! Just got here, what did I miss? ', tries: '@Ярослав third try on the boss, 0:2 so far', roll: 'ROLL! JUST ROLL!',
+    pit: 'he fell into the same pit again ', music: ' this boss music is fire', build: 'chat, what build is he running?', strength: 'pure strength, he never takes a shield',
+    tea: 'Made some tea, cheering for you ', paid: 'Super Chat · $5.00', believe: 'this is the run, I believe ', yes: 'YES!!! ', gg: 'GG ',
+    nice: 'WHAT A FIGHT ', next: "@OXOPOHA so what's next, the second boss?", thanks: "Chat, you're the best. One more boss, then a tea break" },
+  uk: { hi: 'Всім привіт! Щойно зайшов, що я пропустив? ', tries: '@Ярослав третя спроба на босі, поки 0:2', roll: 'ПЕРЕКАТ! РОБИ ПЕРЕКАТ!',
+    pit: 'він знову в ту саму яму ', music: ' музика на босі — вогонь', build: 'чат, а який у нього білд?', strength: 'через силу, щит взагалі не бере',
+    tea: 'Заварила чай, сиджу вболіваю ', paid: 'Super Chat · 100,00 ₴', believe: 'та зараз із першого разу, я вірю ', yes: 'Є!!! ', gg: 'GG ',
+    nice: 'КРАСЕНЬ ', next: '@OXOPOHA а далі що, на другого боса?', thanks: 'Чат, ви найкращі. Ще один бос — і перерва на чай' },
+};
+function readmeHistory(say, lang) {
+  const T = README_TEXT[say], P = README_PEOPLE;
+  const line = (who, parts, extra) => Object.assign(finish({ platform: P[who][0], user: { name: P[who][1], badges: P[who][2] }, parts }), extra);
+  const list = [
+    line('ya', [t(T.hi), emoji('wave')]),
+    line('ka', [t(T.tries)]),
+    line('se', [t(T.roll)]),
+    line('sa', [t(T.pit), emo('KEKW7'), t(' '), emo('HUH')]),
+    line('jb', [emo('CoolCat'), t(T.music)]),
+    line('va', [t(T.build)]),
+    line('il', [t(T.strength)], { reply: 'Va0ne' }),
+    line('vl', [t(T.tea), emoji('heart')], { event: { type: 'superchat', label: T.paid, color: '#ffca28' } }),
+    line('mk', [t(T.believe), emo('catAsk')]),
+    line('ice', [t(T.yes), emo('PogChamp')]),
+    line('sg', [t(T.gg), emo('catClap')]),
+    line('ka', [], { event: { type: 'sub', label: tx(lang, 'giftSubs', 5) } }),
+    line('se', [t(T.nice), emo('CatTime')]),
+    line('ya', [t(T.next)]),
+    line('ox', [t(T.thanks)]),
+  ];
+  // The latest message is a few seconds old; the ones before it came 5 to 15 seconds apart.
+  let ts = Date.now() - 4000;
+  for (let i = list.length - 1; i >= 0; i--) { list[i].ts = ts; delete list[i].rk; ts -= 5000 + ((i * 7) % 11) * 1000; }
+  return list;
+}
+function readmeStatuses(lang) {
+  const L = M[lang], now = Date.now();
+  return ['youtube', 'twitch', 'kick'].map(p => ({ key: p + ':oxopoha', platform: p, channel: 'OXOPOHA', state: 'ok', text: L.stOk, updated: now }));
+}
+
 // Per scenario: history, deleted ring, featured state and a traffic timer while someone listens.
 function scenarioOf(name, lang) {
   if (state.scenarios.has(name)) return state.scenarios.get(name);
   const sc = { name, history: [], deleted: [], featured: { current: null, queue: [], until: 0 }, featuredTimer: null, timer: null, i: 0, statuses: [] };
   const now = Date.now();
+  const readme = README_SCENARIO.exec(name);
+  if (readme) {
+    sc.history = readmeHistory(readme[1], lang);
+    sc.statuses = readmeStatuses(lang);
+    state.scenarios.set(name, sc);
+    return sc;
+  }
   if (name !== 'empty') {
     const n = name === 'busy' ? 200 : 40;
     for (let i = 0; i < n; i++) {
@@ -634,8 +704,10 @@ function emit(event, data, filter) { for (const cl of clients) if (!filter || fi
 const inScenario = name => cl => cl.scenario === name;
 
 function lookFor(cl) {
-  const st = (cl.style && findStyle(cl.style)) || (cl.view && findStyle(cl.view)) || findStyle(state.defaultStyle) || BUILTIN[0];
-  return Object.assign({}, st.look, chatPrefs(), { bots: state.prefs.hiddenUsers, featuredSec: state.prefs.featuredSec, featuredOn: state.prefs.featuredOn });
+  // The README pictures: the "cards" look with larger emotes, unless the address names a style.
+  const readme = README_SCENARIO.test(cl.scenario || '');
+  const st = (cl.style && findStyle(cl.style)) || (readme && findStyle('cards')) || (cl.view && findStyle(cl.view)) || findStyle(state.defaultStyle) || BUILTIN[0];
+  return Object.assign({}, st.look, readme ? { emote: 160 } : null, chatPrefs(), { bots: state.prefs.hiddenUsers, featuredSec: state.prefs.featuredSec, featuredOn: state.prefs.featuredOn });
 }
 function pushSettingsToOverlays() { for (const cl of clients) if (OBS_KINDS.includes(cl.kind)) send(cl, 'settings', { settings: lookFor(cl) }); }
 
@@ -651,7 +723,7 @@ function pushMessage(sc, m, opts) {
 }
 
 function startTraffic(sc, lang) {
-  if (sc.timer || sc.name === 'empty') return;
+  if (sc.timer || sc.name === 'empty' || README_SCENARIO.test(sc.name)) return;
   const tick = () => {
     if (![...clients].some(inScenario(sc.name))) { sc.timer = null; return; }
     if (sc.name === 'busy') {
@@ -704,7 +776,7 @@ function openEvents(req, res, url, ctx) {
   let history = noHistory ? [] : sc.history.filter(m => !(obs && m.hidden));
   const init = {
     history, statuses: sc.statuses, settings: lookFor(cl), counts: counts(), filters: state.filters, modlog: [],
-    build: BUILD, me: ['streamer', 'Стример', 'some-streamer'], featured: featuredPayload(sc),
+    build: BUILD, me: README_SCENARIO.test(sc.name) ? README_ME : ['streamer', 'Стример', 'some-streamer'], featured: featuredPayload(sc),
     app: appInfo(ctx), dock: state.prefs.dock, accounts: accountsFor(),
     styles: { styles: stylesFor(ctx.lang), defaultStyle: state.defaultStyle },
     chatSources: chatsFor(ctx),
@@ -1235,7 +1307,7 @@ async function handle(req, res) {
     let h = '';
     try { h = /^https:\/\//i.test(u) ? new URL(u).hostname : ''; } catch { /* bad */ }
     if (!PIC_HOSTS.test(h)) { res.writeHead(400); return res.end(); }
-    if (REAL_PICS) { res.writeHead(302, { Location: u }); return res.end(); }
+    if (REAL_PICS && !/fixture/.test(u)) { res.writeHead(302, { Location: u }); return res.end(); }
     res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'max-age=3600', 'X-Content-Type-Options': 'nosniff' });
     return res.end(placeholderSvg(u));
   }
