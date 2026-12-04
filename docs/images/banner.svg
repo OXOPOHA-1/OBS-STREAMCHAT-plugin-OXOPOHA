@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 200" width="880" height="200" role="img" aria-label="Stream Chat: YouTube, Twitch and Kick chat merged into one">
+  <rect width="880" height="200" rx="14" fill="#111318"/>
+  <path d="M0 50 C180 50 250 100 420 100" fill="none" stroke="#ff4e45" stroke-width="10" stroke-linecap="round"/>
+  <path d="M0 100 L420 100" fill="none" stroke="#a970ff" stroke-width="10" stroke-linecap="round"/>
+  <path d="M0 150 C180 150 250 100 420 100" fill="none" stroke="#53fc18" stroke-width="10" stroke-linecap="round"/>
+  <path d="M420 100 L470 100" fill="none" stroke="#f0f6fc" stroke-width="10" stroke-linecap="round"/>
+  <rect x="484" y="62" width="76" height="60" rx="14" fill="#f0f6fc"/>
+  <path d="M500 120 L500 142 L524 120 Z" fill="#f0f6fc"/>
+  <rect x="498" y="80" width="48" height="7" rx="3.5" fill="#111318"/>
+  <rect x="498" y="96" width="32" height="7" rx="3.5" fill="#111318"/>
+  <text x="590" y="98" fill="#f0f6fc" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="46" font-weight="700">Stream Chat</text>
+  <text x="592" y="130" fill="#9198a1" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17">YouTube · Twitch · Kick in OBS</text>
+</svg>

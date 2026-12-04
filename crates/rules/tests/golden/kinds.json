@@ -1,0 +1,230 @@
+[
+ {
+  "pattern": "кот",
+  "kind": "word",
+  "exact": "кот",
+  "loose": "кот"
+ },
+ {
+  "pattern": "!hype",
+  "kind": "command",
+  "exact": "!hype",
+  "loose": "!hype"
+ },
+ {
+  "pattern": "a b",
+  "kind": "phrase",
+  "exact": "a b",
+  "loose": "a b"
+ },
+ {
+  "pattern": "<3",
+  "kind": "text",
+  "exact": "<3",
+  "loose": "<3"
+ },
+ {
+  "pattern": "))))",
+  "kind": "text",
+  "exact": "))))",
+  "loose": "))))"
+ },
+ {
+  "pattern": "  кот  ",
+  "kind": "word",
+  "exact": "  кот  ",
+  "loose": "  кот  "
+ },
+ {
+  "pattern": "1337",
+  "kind": "word",
+  "exact": "1337",
+  "loose": "1337"
+ },
+ {
+  "pattern": "!",
+  "kind": "command",
+  "exact": "!",
+  "loose": "!"
+ },
+ {
+  "pattern": "😂",
+  "kind": "text",
+  "exact": "😂",
+  "loose": "😂"
+ },
+ {
+  "pattern": "",
+  "kind": "text",
+  "exact": "",
+  "loose": ""
+ },
+ {
+  "pattern": " ",
+  "kind": "text",
+  "exact": " ",
+  "loose": " "
+ },
+ {
+  "pattern": "٣٣",
+  "kind": "word",
+  "exact": "٣٣",
+  "loose": "٣٣"
+ },
+ {
+  "pattern": "3a",
+  "kind": "word",
+  "exact": "3a",
+  "loose": "3a"
+ },
+ {
+  "pattern": "a b",
+  "kind": "phrase",
+  "exact": "a b",
+  "loose": "a b"
+ },
+ {
+  "pattern": " ",
+  "kind": "text",
+  "exact": " ",
+  "loose": " "
+ },
+ {
+  "pattern": "!a b",
+  "kind": "command",
+  "exact": "!a b",
+  "loose": "!a b"
+ },
+ {
+  "pattern": "١٢٣",
+  "kind": "word",
+  "exact": "١٢٣",
+  "loose": "١٢٣"
+ },
+ {
+  "pattern": "Ⅳ",
+  "kind": "word",
+  "exact": "Ⅳ",
+  "loose": "ⅳ"
+ },
+ {
+  "pattern": "½",
+  "kind": "word",
+  "exact": "½",
+  "loose": "½"
+ },
+ {
+  "pattern": "ー",
+  "kind": "word",
+  "exact": "ー",
+  "loose": "ー"
+ },
+ {
+  "pattern": "x́",
+  "kind": "word",
+  "exact": "x́",
+  "loose": "x́"
+ },
+ {
+  "pattern": "́",
+  "kind": "text",
+  "exact": "́",
+  "loose": "́"
+ },
+ {
+  "pattern": "+1",
+  "kind": "text",
+  "exact": "+1",
+  "loose": "+1"
+ },
+ {
+  "pattern": "1+",
+  "kind": "text",
+  "exact": "1+",
+  "loose": "1+"
+ },
+ {
+  "pattern": "_",
+  "kind": "text",
+  "exact": "_",
+  "loose": "_"
+ },
+ {
+  "pattern": "a_b",
+  "kind": "word",
+  "exact": "a_b",
+  "loose": "a_b"
+ },
+ {
+  "pattern": "日本",
+  "kind": "word",
+  "exact": "日本",
+  "loose": "日本"
+ },
+ {
+  "pattern": "﻿x",
+  "kind": "word",
+  "exact": "﻿x",
+  "loose": "﻿x"
+ },
+ {
+  "pattern": "x﻿ y",
+  "kind": "phrase",
+  "exact": "x﻿ y",
+  "loose": "x﻿ y"
+ },
+ {
+  "pattern": "🏳️‍🌈",
+  "kind": "text",
+  "exact": "🏳‍🌈",
+  "loose": "🏳‍🌈"
+ },
+ {
+  "pattern": "🏳‍🌈",
+  "kind": "text",
+  "exact": "🏳‍🌈",
+  "loose": "🏳‍🌈"
+ },
+ {
+  "pattern": "ЁЖ ёж",
+  "kind": "phrase",
+  "exact": "ЕЖ еж",
+  "loose": "еж еж"
+ },
+ {
+  "pattern": "İstanbul",
+  "kind": "word",
+  "exact": "İstanbul",
+  "loose": "i̇stanbul"
+ },
+ {
+  "pattern": "ΣΑΣ",
+  "kind": "word",
+  "exact": "ΣΑΣ",
+  "loose": "σας"
+ },
+ {
+  "pattern": "ǅ",
+  "kind": "word",
+  "exact": "ǅ",
+  "loose": "ǆ"
+ },
+ {
+  "pattern": "ß",
+  "kind": "word",
+  "exact": "ß",
+  "loose": "ß"
+ },
+ {
+  "pattern": "ẞ",
+  "kind": "word",
+  "exact": "ẞ",
+  "loose": "ß"
+ },
+ {
+  "pattern": "ЕВГЕХА",
+  "kind": "word",
+  "exact": "ЕВГЕХА",
+  "loose": "евгеха"
+ }
+]

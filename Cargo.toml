@@ -1,0 +1,79 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "2.0.0-beta.1"
+edition = "2024"
+rust-version = "1.89"
+license = "GPL-3.0-only"
+repository = "https://github.com/OXOPOHA-1/OBS-STREAMCHAT-plugin-OXOPOHA"
+publish = false
+
+# One version of everything, chosen and verified together (see the design notes ("decisions", kept outside this repository)).
+[workspace.dependencies]
+streamchat-core = { path = "crates/core" }
+streamchat-net = { path = "crates/net" }
+streamchat-rules = { path = "crates/rules" }
+streamchat-emotes = { path = "crates/emotes" }
+streamchat-pics = { path = "crates/pics" }
+streamchat-twitch = { path = "crates/twitch" }
+streamchat-youtube = { path = "crates/youtube" }
+streamchat-kick = { path = "crates/kick" }
+streamchat-accounts = { path = "crates/accounts" }
+streamchat-server = { path = "crates/server" }
+
+# runtime and network
+tokio = { version = "1.54.1", default-features = false }
+hyper = { version = "1.13.0", default-features = false }
+hyper-util = { version = "0.1.21", default-features = false }
+http-body-util = "0.1.5"
+bytes = "1.12.2"
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+async-compression = { version = "0.4.54", default-features = false, features = ["tokio", "gzip", "brotli", "zlib"] }
+tokio-socks = "0.5.3"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "query", "json"] }
+tokio-stream = { version = "0.1", default-features = false, features = ["sync"] }
+rust-embed = { version = "8.14.0", default-features = false }
+# TLS: the operating system's own stack on Windows (Kick rejects other fingerprints), rustls elsewhere
+native-tls = "0.2"
+tokio-native-tls = "0.3"
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+rustls = { version = "0.23.48", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = "0.7.1"
+
+# data
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+jiff = { version = "1.1.0", default-features = false, features = ["std"] }
+sha1 = "0.11.0"
+sha2 = "0.11.3"
+base64 = "0.23.1"
+url = "2.5.9"
+percent-encoding = "2.3.2"
+regex-lite = "0.1.9"
+imagesize = "0.15.0"
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+# zip and async-compression both inflate through flate2: one pure-Rust back end for everyone
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+log = "0.4.35"
+parking_lot = "0.12.5"
+arc-swap = "1.9.5"
+windows-sys = "0.61"
+
+# build and tests
+cc = "1"
+tempfile = "3.27.0"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+debug = 0
+# Never "abort": a panic must not take OBS down. Every entry point called by OBS catches unwinds.
+panic = "unwind"
+
+[profile.dev]
+debug = "line-tables-only"

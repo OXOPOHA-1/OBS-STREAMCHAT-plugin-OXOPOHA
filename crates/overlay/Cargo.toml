@@ -1,0 +1,18 @@
+[package]
+name = "streamchat-overlay"
+description = "Stream Chat on top of the screen: a transparent, always-on-top window that shows the plugin's chat page over a game, for streamers with one monitor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "stream-chat-overlay"
+path = "src/main.rs"
+
+[dependencies]
+serde_json.workspace = true
+# The window and the system web view (WebView2 on Windows, which Windows 10 and 11 already have).
+tao = { version = "0.38.0", default-features = false, features = ["rwh_06"] }
+wry = { version = "0.58.2", default-features = false, features = ["os-webview"] }

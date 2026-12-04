@@ -1,0 +1,17 @@
+[package]
+name = "streamchat-standalone"
+description = "Stream Chat without OBS: the same engine as a small program, for other broadcast software and for development"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "stream-chat-app"
+path = "src/main.rs"
+
+[dependencies]
+streamchat-core.workspace = true
+streamchat-server.workspace = true
+log.workspace = true

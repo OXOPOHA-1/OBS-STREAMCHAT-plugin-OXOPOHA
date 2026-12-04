@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Stream Chat</title>
+<style id="first-paint">html:not([data-theme="light"]){background:#15171c}</style>
+<link rel="stylesheet" href="/css/ui.css">
+<link rel="stylesheet" href="/css/settings.css">
+</head>
+<body class="st-booting">
+<div class="st-app" id="app">
+  <aside class="st-side" id="side" aria-label="">
+    <div class="st-brand">
+      <span class="st-logo" aria-hidden="true"></span>
+      <div class="st-brand-text">
+        <span class="st-brand-name" data-i18n="common.app.name"></span>
+        <span class="st-brand-ver" id="ver"></span>
+      </div>
+    </div>
+    <div class="input-wrap st-search">
+      <span id="searchIcon"></span>
+      <input class="input small" id="search" type="search" autocomplete="off" spellcheck="false"
+             data-i18n-placeholder="common.searchPlaceholder" data-i18n-aria="common.search">
+    </div>
+    <nav class="st-nav" id="nav"></nav>
+  </aside>
+
+  <div class="st-main" id="main">
+    <header class="st-top" id="top">
+      <button type="button" class="btn ghost small st-back" id="back" hidden></button>
+      <button type="button" class="st-picker" id="picker" aria-haspopup="menu" aria-expanded="false"></button>
+      <h1 class="st-title" id="title"></h1>
+      <span class="st-saved" id="saved" role="status" aria-live="polite"></span>
+    </header>
+    <div class="st-banner" id="banner" hidden></div>
+    <main class="st-content" id="content" tabindex="-1"></main>
+  </div>
+</div>
+<div class="st-firstrun" id="firstrun" hidden></div>
+
+<script src="/js/i18n.js"></script>
+<script src="/js/icons.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/settings.js"></script>
+</body>
+</html>

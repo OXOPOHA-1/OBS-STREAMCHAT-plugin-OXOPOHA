@@ -1,0 +1,46 @@
+<!doctype html>
+<html class="overlay-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat lab</title>
+<link rel="stylesheet" href="/css/chat.css">
+<style>html, body { height: 100%; margin: 0; background: #3a4a5c; } #chat { height: 100%; }</style>
+</head>
+<body>
+<!-- Dev only (never embedded): the overlay's chat without the engine, driven from the address and
+     from the console. ?look={json}&parts=cards&zoom=150&combo=count, then lab.say('text', 'rk'),
+     lab.burst('KEKW', 12), lab.feature(), lab.event('superchat'). Used by shot.mjs checks. -->
+<main id="chat"></main>
+<script src="/js/i18n.js"></script>
+<script src="/js/icons.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/filters.js"></script>
+<script src="/js/chat-core.js"></script>
+<script>
+(function () {
+  const q = new URLSearchParams(location.search);
+  let look = {};
+  try { look = JSON.parse(q.get('look') || '{}'); } catch (e) { /* bad json */ }
+  if (q.get('zoom')) look.zoom = Number(q.get('zoom'));
+  if (q.get('parts')) look.parts = q.get('parts');
+  const chat = Chat.create(document.getElementById('chat'), { mode: 'overlay' });
+  chat.init({ history: [] }, { look });
+  chat.setFilters({ antispam: { combo: q.get('combo') || 'count', comboWindow: 600 } });
+  const users = [['anna', '#7aa2ff'], ['kot_v_sapogah', '#f5bb45'], ['lena.plays', '#5fb8ff'], ['night_owl', '#4adb8b'], ['Pixel_Pirate', '#ff7a45']];
+  let n = 0;
+  const msg = (text, rk, extra) => Object.assign({ id: 'lab' + (++n), ts: Date.now(), platform: ['twitch', 'youtube', 'kick'][n % 3], channel: 'lab', rk,
+    user: { name: users[n % users.length][0], color: users[n % users.length][1] }, parts: [{ t: 'text', v: text }] }, extra || {});
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  window.lab = {
+    chat,
+    say(text, rk, extra) { const m = msg(text, rk, extra); chat.add(m); return m; },
+    async burst(text, count, gap) { for (let i = 0; i < count; i++) { this.say(text, 'rk:' + text); await wait(gap || 80); } },
+    feature(text) { const m = this.say(text || 'Это сообщение выбрано и показано крупно на экране'); chat.setFeatured({ current: m }); return m; },
+    event(type, label) { return this.say('Спасибо за стрим!', undefined, { event: { type, label: label || type } }); },
+    async fill(k) { for (let i = 0; i < (k || 8); i++) { this.say('Обычное сообщение ' + (i + 1) + ': как дела, что за игра?'); await wait(30); } },
+  };
+})();
+</script>
+</body>
+</html>

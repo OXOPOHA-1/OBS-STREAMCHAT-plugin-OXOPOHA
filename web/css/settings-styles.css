@@ -1,0 +1,464 @@
+/* Settings section "Styles": the gallery of styles and the style editor (js/settings/styles.js).
+   Builds on css/ui.css. Chromium 103 safe: no nesting, :has(), color-mix(), container queries.
+   Layout classes on .sty, set from the section's own width (it lives in a 300 px dock as well as
+   in a wide browser window):
+     is-narrow   one column; .show-gallery or .show-editor; the preview sticks under the top bar
+     is-wide     gallery left (sticky, own scroll), editor right
+     is-xwide    the editor itself splits: controls left, preview right */
+
+/* The section wants more room than the shell's reading width. */
+body.sty-page .st-content, body.sty-page .st-banner { max-width: 1280px; }
+
+.sty-section { gap: 0; }
+.sty { --sty-top: 0px; min-width: 0; }
+.sty-loading { display: flex; flex-direction: column; gap: var(--s3); }
+
+/* ---------- gallery ---------- */
+.sty-gallery { min-width: 0; }
+.sty-ghead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  min-height: 28px;
+  margin-bottom: var(--s2);
+}
+.sty-ghead > h2 {
+  color: var(--faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.sty-ghead > .btn { margin-right: -6px; }
+.sty-grid:not([hidden]) + .sty-ghead { margin-top: var(--s5); }
+.sty-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.sty-grid:empty { display: none; }
+.sty-mine-empty {
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: var(--r-m);
+}
+
+.sty-card {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-m);
+  background: var(--panel);
+  overflow: hidden;
+  transition: border-color var(--fast) ease-out, box-shadow var(--fast) ease-out;
+}
+:root[data-theme="light"] .sty-card { border-color: var(--border); }
+.sty-card:hover { border-color: var(--faint); }
+.sty-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
+.sty-mini {
+  position: relative;
+  height: 108px;
+  overflow: hidden;
+  background: #14161b;
+}
+/* Before its frame exists, a card shows the same backdrop (the frame fades in on top). */
+.sty-mini[data-bg="dark"] { background: repeating-conic-gradient(#1b1e24 0 25%, #14161b 0 50%) 0 0 / 9px 9px; }
+.sty-mini[data-bg="bright"] { background: linear-gradient(180deg, #a9d3ff 0%, #d8ecff 48%, #f4f8fc 66%, #e6edf4 100%); }
+.sty-mini[data-bg="busy"] { background: linear-gradient(162deg, #5fa2dc 0%, #a6d0a2 34%, #4f8a2f 50%, #9a6a3c 70%, #3a3230 100%); }
+
+.sty-frame {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 0;
+  background: transparent;
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--slow) ease-out;
+}
+.sty-frame.ready { opacity: 1; }
+
+.sty-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 38px;
+  padding: 4px 4px 4px 10px;
+  border-top: 1px solid var(--border-soft);
+}
+.sty-card-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+  text-align: start;
+}
+/* The whole card selects the style; the "⋯" button sits above that area. */
+.sty-card-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.sty-card-btn:focus-visible { outline: none; }
+.sty-card-btn:focus-visible::after { box-shadow: inset 0 0 0 2px var(--accent); border-radius: var(--r-m); }
+.sty-card-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* "In OBS" sits on the miniature, so long names keep their room. */
+.sty-card-used {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  z-index: 1;
+  gap: 3px;
+  padding: 0 7px 0 5px;
+  background: #1f7a4a;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+}
+.sty-card-used > svg { margin-left: 0; }
+.sty-card-more { position: relative; z-index: 1; flex: none; color: var(--muted); }
+
+/* ---------- editor ---------- */
+.sty-editor { min-width: 0; display: flex; flex-direction: column; }
+.sty-ehead { margin-bottom: var(--s3); }
+/* "All styles": a visible button, not a link, so the way back is obvious. */
+.sty-back {
+  margin: -2px 0 10px;
+  padding: 0 12px 0 8px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+.sty-back:hover { background: var(--hover); border-color: var(--accent); }
+.sty-back svg { color: var(--accent); }
+/* The head never changes height while a style is edited: every line below has a fixed height,
+   and "Undo changes" is always present (only enabled or not). */
+.sty-ename {
+  margin: 0;
+  font-size: var(--fs-xl);
+  line-height: 1.3;
+  overflow-wrap: break-word;
+  word-break: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.sty-esub {
+  margin: 2px 0 0;
+  line-height: 1.4;
+  height: 1.4em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A ready-made style becomes "My style: …" on the first change: keep room for two lines of each. */
+.sty-ehead.reserve .sty-ename { min-height: 2.6em; }
+.sty-ehead.reserve .sty-esub {
+  height: 2.8em;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.sty-ehead [hidden], .sty-ehead[hidden] { display: none; }
+.sty-ebar, .sty-apply { display: flex; align-items: center; gap: 6px; height: 32px; margin-top: 8px; min-width: 0; }
+.sty-used { flex: 0 1 auto; min-width: 0; height: 28px; padding: 0 10px 0 8px; gap: 5px; }
+.sty-used > svg { margin-left: 0; flex: none; }
+.sty-used.outline { color: var(--muted); }
+.sty-used.outline > svg { display: none; }
+.sty-used-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sty-undo { flex: none; margin-left: auto; }
+.sty-emore { flex: none; }
+.sty-target { flex: 0 1 auto; width: auto; min-width: 0; max-width: 45%; }
+.sty-apply-btn { flex: 1 1 auto; min-width: 0; justify-content: flex-start; }
+.sty-apply-btn > svg { flex: none; }
+.sty-apply-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sty-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: var(--s3);
+  padding: 8px 10px;
+  border-radius: var(--r-s);
+  background: var(--accent-soft);
+  color: var(--text);
+  font-size: var(--fs-s);
+  line-height: 1.45;
+}
+.sty-note > svg { flex: none; margin-top: 1px; color: var(--accent); }
+
+/* the preview: sticks while the controls scroll */
+.sty-stagebox {
+  position: -webkit-sticky;
+  position: sticky;
+  top: var(--sty-top);
+  z-index: 5;
+  margin: 0 0 var(--s3);
+  padding: 8px 0 10px;
+  background: var(--bg);
+}
+.sty-stagebar { display: flex; align-items: center; gap: var(--s2); margin-bottom: 8px; min-width: 0; }
+.sty-bgseg { flex: 0 1 auto; min-width: 0; }
+.sty-bgseg > button { gap: 6px; }
+.sty-bgdot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .55);
+}
+.sty-bgdot[data-bg="dark"] { background: #14161b; }
+.sty-bgdot[data-bg="bright"] { background: linear-gradient(180deg, #a9d3ff, #ffffff); }
+.sty-bgdot[data-bg="busy"] { background: conic-gradient(#5fa2dc, #a6d0a2, #4f8a2f, #e8c66a, #9a6a3c, #5fa2dc); }
+
+.sty-stage {
+  position: relative;
+  height: 400px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-m);
+  background: #14161b;
+}
+:root[data-theme="light"] .sty-stage { border-color: var(--border); }
+.sty-stage-msg {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  z-index: 1;
+  padding: 8px 10px;
+  border-radius: var(--r-s);
+  background: rgba(10, 12, 16, .82);
+  color: #eef1f6;
+  font-size: var(--fs-s);
+  line-height: 1.45;
+  text-align: center;
+}
+
+/* controls */
+.sty-controls {
+  min-width: 0;
+  padding: 0 var(--s3);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-l);
+  background: var(--panel);
+}
+:root[data-theme="light"] .sty-controls { box-shadow: 0 1px 2px rgba(20, 24, 33, .05); }
+/* tabs: every group of a style's settings one click away, one open at a time */
+.sty-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 4px;
+  margin: 0 calc(-1 * var(--s3));
+  padding: var(--s2) var(--s2);
+  border-bottom: 1px solid var(--border-soft);
+}
+.sty-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  height: 46px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: background-color var(--fast) ease-out, color var(--fast) ease-out, border-color var(--fast) ease-out;
+}
+.sty-tab > svg { flex: none; opacity: .85; }
+.sty-tab > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sty-tab:hover { background: var(--hover); color: var(--text); }
+.sty-tab[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--text); }
+.sty-tab[aria-selected="true"] > svg { color: var(--accent); opacity: 1; }
+.sty-tab:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.sty-panel { padding: 2px 2px var(--s2); }
+.sty-panel[hidden] { display: none; }
+
+/* a choice with many options as a grid of buttons (the entrance animations): try them one by one */
+.sty-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 6px; }
+.sty-chip {
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--field);
+  color: var(--muted);
+  font-size: var(--fs-m);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--fast) ease-out, color var(--fast) ease-out, border-color var(--fast) ease-out;
+}
+.sty-chip:hover { background: var(--hover); color: var(--text); }
+.sty-chip[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+.sty-chip:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+
+.sty-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 0; }
+.sty-field + .sty-field, .sty-field + .row, .row + .sty-field { border-top: 1px solid var(--border-soft); }
+.group-body > :first-child { border-top: 0; }
+.sty-fhead { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 28px; }
+.sty-label { min-width: 0; font-weight: 600; color: var(--text); }
+label.sty-label { cursor: pointer; }
+.sty-field > .hint { margin-top: -2px; }
+.sty-sw { min-height: 44px; }
+
+.sty-num { flex: none; display: flex; align-items: center; gap: 4px; }
+.sty-num-input { width: 62px; padding: 0 8px; text-align: end; }
+.sty-num-input::-webkit-inner-spin-button, .sty-num-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.sty-unit { min-width: 18px; color: var(--muted); font-size: var(--fs-s); }
+.sty-range { padding: 0 1px; }
+.sty-range > input[type="range"] { min-width: 0; }
+
+.sty-select { width: 100%; }
+
+/* segmented choice; stacked into a list when its options do not fit */
+.sty-seg > button { min-width: 0; padding: 0 8px; }
+.sty-seg.sty-measure > button { flex: 0 0 auto; }
+.sty-seg.sty-stack { flex-direction: column; overflow: visible; }
+.sty-seg.sty-stack > button { flex: none; justify-content: flex-start; height: 30px; padding: 0 10px; }
+
+/* colours */
+.sty-colorline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s2); min-width: 0; }
+.sty-hex { min-width: 58px; color: var(--muted); text-transform: lowercase; }
+.sty-swatches { display: flex; flex-wrap: wrap; align-items: center; gap: 0; min-width: 0; }
+.sty-swatch {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.sty-swatch::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 5px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--sw);
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, .45);
+  transition: transform var(--fast) ease-out;
+}
+.sty-swatch:hover::before { transform: scale(1.12); }
+.sty-swatch[aria-pressed="true"]::before { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent); }
+.sty-swatch:focus-visible { outline-offset: -1px; }
+
+/* fonts */
+.sty-font { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+/* platforms */
+.sty-plats { display: flex; flex-wrap: wrap; gap: 6px; }
+.sty-plat { gap: 6px; padding: 0 10px 0 8px; }
+.sty-plat[aria-pressed="false"] { color: var(--muted); }
+.sty-plat[aria-pressed="false"] .pmark { opacity: .4; filter: grayscale(1); }
+.sty-plat[aria-pressed="true"] { color: var(--text); }
+
+/* custom CSS */
+.sty-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sty-css { min-height: 132px; resize: vertical; white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 2; line-height: 1.5; }
+.sty-cheat > summary { display: inline-flex; align-items: center; min-height: 28px; cursor: pointer; font-size: var(--fs-s); list-style: none; }
+.sty-cheat > summary::-webkit-details-marker { display: none; }
+.sty-classes {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-s);
+  background: var(--raised);
+  list-style: none;
+}
+.sty-classes > li { display: contents; }
+.sty-cls { border: 0; cursor: pointer; text-align: start; }
+.sty-cls:hover { background: var(--hover); color: var(--text); }
+
+/* ---------- wide: gallery left, editor right ---------- */
+.sty.is-wide {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s5);
+}
+.sty.is-wide .sty-gallery {
+  position: -webkit-sticky;
+  position: sticky;
+  top: calc(var(--sty-top) + 12px);
+  max-height: calc(100vh - var(--sty-top) - 24px);
+  overflow-y: auto;
+  margin: -4px -8px 0 -4px;
+  padding: 4px 8px 16px 4px;
+  scrollbar-gutter: stable;
+}
+.sty.is-wide .sty-stagebox { top: var(--sty-top); }
+
+/* extra wide: the editor puts the preview beside the controls */
+.sty.is-xwide { grid-template-columns: 320px minmax(0, 1fr); }
+.sty.is-xwide .sty-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-areas: "head head" "note note" "controls stage";
+  column-gap: var(--s5);
+  align-items: start;
+}
+.sty.is-xwide .sty-ehead { grid-area: head; }
+.sty.is-xwide .sty-note { grid-area: note; }
+.sty.is-xwide .sty-controls { grid-area: controls; }
+.sty.is-xwide .sty-stagebox { grid-area: stage; top: calc(var(--sty-top) + 12px); padding-top: 0; margin-top: -2px; }
+.sty.is-xwide .sty-stage { height: calc(100vh - var(--sty-top) - 120px); min-height: 360px; max-height: 760px; }
+
+/* ---------- narrow: one view at a time ---------- */
+.sty.is-narrow.show-gallery .sty-editor { display: none; }
+.sty.is-narrow.show-editor .sty-gallery { display: none; }
+.sty.is-narrow .sty-stage { height: 220px; }
+.sty.is-narrow .sty-stagebox { margin-left: -2px; margin-right: -2px; padding-left: 2px; padding-right: 2px; box-shadow: 0 1px 0 var(--border-soft); }
+.sty.is-narrow .sty-mini { height: 116px; }
+@media (max-height: 640px) {
+  .sty.is-narrow .sty-stage { height: 170px; }
+}
+@media (max-width: 379.98px) {
+  .sty.is-narrow .sty-grid { grid-template-columns: minmax(0, 1fr); }
+  .sty.is-narrow .sty-mini { height: 112px; }
+  .sty-controls { padding: 0 var(--s2); }
+  .sty-tabs { margin: 0 calc(-1 * var(--s2)); padding: var(--s2) 6px; }
+  .sty-stagebar .seg > button > span:last-child { font-size: var(--fs-s); }
+}
+@media (max-width: 359.98px) {
+  .sty-bgdot { display: none; }
+}
+.sty-hint-top { margin-top: -4px; }
+/* A switch stays beside its label even where ui.css stacks rows (under 360 px). */
+@media (max-width: 360px) {
+  .row.sty-sw { flex-direction: row; flex-wrap: nowrap; align-items: flex-start; }
+  .row.sty-sw > .row-label { flex: 1 1 auto; }
+  .row.sty-sw > .row-control { flex: none; padding-top: 2px; }
+}
+/* In a narrow dock the chat picker and the button naming that chat take a line each, so the
+   chat's name is readable in full more often. Fixed heights: nothing moves while editing. */
+@media (max-width: 460px) {
+  .sty-apply { flex-wrap: wrap; height: auto; row-gap: 6px; }
+  .sty-target { flex: 1 1 100%; max-width: none; }
+  .sty-apply-btn { flex: 1 1 100%; }
+}
+.sty-ghead-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

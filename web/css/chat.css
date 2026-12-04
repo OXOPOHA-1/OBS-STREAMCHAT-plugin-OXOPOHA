@@ -1,0 +1,611 @@
+/* How chat messages look: the overlay (what viewers see) and the dock rows.
+   Chromium 103: no nesting, :has(), color-mix(), @layer, container queries.
+
+   The look (crates/core/src/look.rs) arrives as CSS variables and classes on the .chat element,
+   set by js/chat-core.js:
+     variables  --c-size --c-weight --c-font --c-color --c-shadow --c-bg --c-feat-bg --c-border
+                --c-border-color --c-gap --c-pad --c-radius --c-namew --c-name-custom
+                --c-emote-scale --c-hl --c-hl-bg
+     classes    theme-columns|inline|cards|bubbles  align-bottom|top  accent-none|platform|user
+                names-user|platform|custom  anim-none|fade|slide|left|right|pop|fly|type|dock  feat-top|bottom|off  combo-bottom|top
+                upper no-at no-icons no-badges plated plate-light mode-overlay|mode-dock
+
+   Class names for custom CSS (stable; documented for streamers):
+     .chat             the whole chat              .chat-list      the column of messages
+     .msg              one message                 .chat-featured  the "show on screen" card's box
+     .meta             icon, badges and name       .name           the name (.at: YouTube's "@")
+     .platform-icon    the platform mark           .badge          one badge (data-type="moderator"…)
+     .text             what was written            .emote          an emote picture (.emoji, .big)
+     .reply            "↪ @name" of a reply        .censor         a hidden word
+     .combo            the "×N" of repeats         .ev-label       the title of a paid or special event
+     .event            any special event, plus .ev-superchat .ev-sub .ev-member .ev-raid .ev-bits
+                       .ev-reward .ev-announce
+     .platform-youtube .platform-twitch .platform-kick       .action (Twitch /me)   .hl (mention)
+     Per message: --uc (the name colour) --pc (the platform colour) --sc (the event's own colour). */
+
+@font-face {
+  font-family: "Monocraft";
+  src: url("../fonts/Monocraft.ttf") format("truetype");
+  font-display: block;
+}
+
+/* ---------- the page around the overlay ---------- */
+html.overlay-page, html.overlay-page body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* ---------- the chat ---------- */
+.chat {
+  --c-size: 20px;
+  --c-weight: 700;
+  --c-font: "Segoe UI", system-ui, sans-serif;
+  --c-color: #ffffff;
+  --c-shadow: none;
+  --c-bg: rgba(0, 0, 0, .6);
+  --c-feat-bg: rgba(0, 0, 0, .86);
+  --c-border: 0px;
+  --c-border-color: #ffffff;
+  --c-gap: 4px;
+  --c-pad: 8px;
+  --c-radius: 8px;
+  --c-namew: 40%;
+  --c-name-custom: #ffffff;
+  --c-emote-scale: 1;
+  --c-hl: #ffb020;
+  --c-hl-bg: rgba(255, 176, 32, .24);
+  --c-lh: 1.3;
+  --c-stripe: .2em;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  font-family: var(--c-font);
+  font-size: var(--c-size);
+  font-weight: var(--c-weight);
+  line-height: var(--c-lh);
+  color: var(--c-color);
+  text-shadow: var(--c-shadow);
+  -webkit-font-smoothing: antialiased;
+}
+.chat *, .chat *::before, .chat *::after { box-sizing: border-box; }
+
+.chat-list {
+  flex: 1 1 0; /* basis 0: otherwise the column measures every message on each insert */
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end; /* newest at the bottom; the oldest leave over the top edge */
+  gap: var(--c-gap);
+  padding: 6px 8px;
+  overflow: hidden;
+}
+/* Newest on top; the oldest leave over the bottom edge. */
+.align-top .chat-list { flex-direction: column-reverse; }
+
+/* ---------- one message ---------- */
+.msg {
+  flex: 0 0 auto;
+  min-width: 0;
+  --uc: var(--uc-d, #9ee7b7);
+  --pn: var(--pn-d);
+  background: var(--c-bg);
+  border: var(--c-border) solid var(--c-border-color);
+  border-radius: var(--c-radius);
+  /* Big corners would cut into the first and last lines: keep the text clear of the arc. */
+  --c-padx: max(var(--c-pad), calc(var(--c-radius) * .5));
+  --c-pady: calc(var(--c-radius) * .2);
+  padding: max(calc(var(--c-pad) * .55), var(--c-pady)) var(--c-padx);
+  overflow-wrap: anywhere;
+}
+.plate-light .msg { --uc: var(--uc-l, #2b6b45); --pn: var(--pn-l); }
+
+.platform-youtube { --pc: #ff0033; --pn-d: #ff6b6b; --pn-l: #cc0029; }
+.platform-twitch { --pc: #9146ff; --pn-d: #b48cff; --pn-l: #6c2fd6; }
+.platform-kick { --pc: #53fc18; --pn-d: #73ff40; --pn-l: #1d7f00; }
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: .25em;
+  min-width: 0;
+  height: calc(var(--c-lh) * 1em);
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.names-user .name { color: var(--uc); }
+.names-platform .name { color: var(--pn); }
+.names-custom .name { color: var(--c-name-custom); }
+.upper .name { text-transform: uppercase; letter-spacing: .02em; }
+.no-at .at { display: none; }
+
+.platform-icon, .badge {
+  flex: none;
+  display: inline-flex;
+  width: 1em;
+  height: 1em;
+}
+.platform-icon svg, .badge svg, .badge img { width: 100%; height: 100%; }
+.no-icons .platform-icon, .no-badges .badge { display: none; }
+/* Without a plate the marks need a hint of outline over a bright game. */
+.mode-overlay:not(.plated) .platform-icon svg, .mode-overlay:not(.plated) .badge > * {
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .8));
+}
+
+.text {
+  min-width: 0;
+  white-space: pre-wrap;
+}
+.action .text { font-style: italic; }
+.colon { display: none; }
+.reply { opacity: .65; font-size: .8em; margin-right: .3em; }
+.censor { opacity: .9; }
+
+.emote {
+  height: calc(1.55em * var(--c-emote-scale));
+  width: auto;
+  /* while loading: a square place (the message does not collapse); loaded: its own proportions */
+  aspect-ratio: auto 1 / 1;
+  vertical-align: middle;
+  margin: -.18em .04em;
+  /* no shadow: on an animated emote it is recomputed every frame (load on OBS) */
+}
+.emote.emoji { height: calc(1.2em * var(--c-emote-scale)); margin: -.1em .03em; }
+.mode-overlay:not(.plated) .emote.emoji { filter: drop-shadow(0 0 1px rgba(0, 0, 0, .6)); }
+.big-emotes .emote { height: calc(1.55em * 1.6 * var(--c-emote-scale)); margin: .05em .06em; }
+.emote.big { height: 3.2em; }
+/* the place of a picture the engine is still downloading (same size, empty) */
+.pic-wait { display: inline-block; aspect-ratio: 1 / 1; }
+/* a standard emoji while its picture downloads: the character itself */
+.pic-wait.pic-char { aspect-ratio: auto; height: auto; line-height: 1; vertical-align: baseline; }
+
+/* ---------- stripe: a coloured bar along the side ---------- */
+/* Overlay: span.bar holds two bars (left ::before, right ::after); bar-left|right|both picks them.
+   Two shapes:
+     bar-shape-edge  a bracket on the very edge that curls round the message's rounded corners.
+                     Drawn as a one-sided border of a box with the message's own shape: an inset
+                     shadow gives the same bracket, but leaves a hairline along the whole top and
+                     bottom edge on fractional positions, which shimmered while the chat moved
+     bar-shape-bar   a straight bar of its own, set inside the corners
+   Colour: --stripe (platform, name, chosen; events and mentions have their own). Thickness:
+   --c-stripe. Roundness of its ends: --c-bar-round (0 square … 1 fully round). */
+.accent-platform .msg { --stripe: var(--pc); }
+.accent-user .msg { --stripe: var(--uc); }
+.accent-custom .msg { --stripe: var(--c-accent, #ffb020); }
+.mode-overlay .msg {
+  position: relative;
+  --bar-x: max(.3em, calc(var(--c-radius) * .3));
+  --bar-y: max(.32em, calc(var(--c-radius) * .3));
+  --bar-pad: max(var(--c-padx), calc(var(--bar-x) + var(--c-stripe) + .38em));
+}
+.mode-overlay.bar-shape-edge .msg { --bar-pad: calc(var(--c-padx) + var(--c-stripe)); }
+.bar { display: none; }
+.mode-overlay .bar { position: absolute; top: var(--bar-y); bottom: var(--bar-y); left: var(--bar-x); right: var(--bar-x); pointer-events: none; }
+/* edge: a box of the message's whole shape (its border included) with a border on the chosen side(s) */
+.mode-overlay.bar-shape-edge .bar {
+  top: calc(-1 * var(--c-border));
+  bottom: calc(-1 * var(--c-border));
+  left: calc(-1 * var(--c-border));
+  right: calc(-1 * var(--c-border));
+  border-radius: inherit;
+  border: 0 solid var(--stripe, transparent);
+  border-left-width: var(--c-stripe);
+}
+.mode-overlay.bar-shape-edge.bar-right .bar { border-left-width: 0; border-right-width: var(--c-stripe); }
+.mode-overlay.bar-shape-edge.bar-both .bar { border-right-width: var(--c-stripe); }
+.mode-overlay.bar-shape-edge .bar::before, .mode-overlay.bar-shape-edge .bar::after { display: none; }
+.mode-overlay .bar::before, .mode-overlay .bar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--c-stripe);
+  border-radius: calc(var(--c-stripe) * var(--c-bar-round, 1) / 2);
+  background: var(--stripe, transparent);
+}
+.mode-overlay .bar::before { left: 0; }
+.mode-overlay .bar::after { right: 0; }
+.bar-left .bar::after, .bar-right .bar::before { display: none; }
+/* which rows have it: every row with a stripe colour chosen; events, mentions and the shown card always */
+.mode-overlay.accent-platform .msg > .bar, .mode-overlay.accent-user .msg > .bar, .mode-overlay.accent-custom .msg > .bar,
+.mode-overlay .msg.event > .bar, .mode-overlay .msg.hl > .bar, .mode-overlay .chat-featured .msg > .bar { display: block; }
+.mode-overlay.accent-platform .msg, .mode-overlay.accent-user .msg, .mode-overlay.accent-custom .msg,
+.mode-overlay .msg.event, .mode-overlay .msg.hl, .mode-overlay .chat-featured .msg { padding-left: var(--bar-pad); }
+.mode-overlay.bar-right.accent-platform .msg, .mode-overlay.bar-right.accent-user .msg, .mode-overlay.bar-right.accent-custom .msg,
+.mode-overlay.bar-right .msg.event, .mode-overlay.bar-right .msg.hl, .mode-overlay.bar-right .chat-featured .msg { padding-left: var(--c-padx); padding-right: var(--bar-pad); }
+.mode-overlay.bar-both.accent-platform .msg, .mode-overlay.bar-both.accent-user .msg, .mode-overlay.bar-both.accent-custom .msg,
+.mode-overlay.bar-both .msg.event, .mode-overlay.bar-both .msg.hl, .mode-overlay.bar-both .chat-featured .msg { padding-right: var(--bar-pad); }
+
+/* ---------- theme: columns (name column | text) ---------- */
+.theme-columns .msg { display: flex; align-items: flex-start; gap: .45em; }
+.theme-columns .meta { flex: 0 0 var(--c-namew); max-width: var(--c-namew); justify-content: flex-end; }
+.theme-columns .text { flex: 1 1 0; }
+.theme-columns .msg.event { flex-wrap: wrap; row-gap: .1em; }
+.theme-columns .msg.event .meta { flex: 0 1 auto; max-width: 55%; justify-content: flex-start; }
+
+/* ---------- theme: inline (Name: text) ---------- */
+.theme-inline .msg { display: block; }
+.theme-inline .meta { display: inline-flex; vertical-align: top; max-width: 100%; margin-right: .3em; }
+.theme-inline .colon { display: inline; margin-left: -.2em; }
+.theme-inline .text { display: inline; }
+
+/* ---------- theme: cards (name above the text, full width) ---------- */
+.theme-cards .msg { display: block; padding-top: max(calc(var(--c-pad) * .6), var(--c-pady)); padding-bottom: max(calc(var(--c-pad) * .7), var(--c-pady)); }
+.theme-cards .meta { font-size: .8em; margin-bottom: .1em; }
+.theme-cards .text { display: block; }
+
+/* ---------- theme: bubbles (a messenger: each message as wide as its text) ---------- */
+.theme-bubbles .msg {
+  display: block;
+  width: -webkit-fit-content;
+  width: fit-content;
+  max-width: 100%;
+  border-bottom-left-radius: calc(var(--c-radius) * .3);
+  padding-top: max(calc(var(--c-pad) * .6), var(--c-pady));
+  padding-bottom: max(calc(var(--c-pad) * .75), var(--c-pady));
+}
+.theme-bubbles .meta { font-size: .76em; margin-bottom: .05em; }
+.theme-bubbles .text { display: block; }
+.theme-bubbles.align-top .msg { border-bottom-left-radius: var(--c-radius); border-top-left-radius: calc(var(--c-radius) * .3); }
+
+/* ---------- special events: paid messages, subscriptions, raids ---------- */
+.msg.event {
+  --ec: #9146ff;
+  --stripe: var(--ec);
+  position: relative;
+  isolation: isolate;
+}
+.msg.event::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ec), transparent 92%);
+  opacity: .32;
+  pointer-events: none;
+}
+.msg.ev-superchat { --ec: var(--sc, #ffca28); }
+.msg.ev-member { --ec: #2ba640; }
+.msg.ev-raid { --ec: #ff7a45; }
+.msg.ev-bits { --ec: #b45cff; }
+.msg.ev-announce { --ec: #3b82f6; }
+.msg.ev-reward { --ec: var(--sc, #00c8af); }
+.platform-kick.ev-sub { --ec: #53fc18; }
+.ev-label {
+  display: flex;
+  align-items: center;
+  gap: .35em;
+  font-size: .8em;
+  font-weight: 800;
+  letter-spacing: .01em;
+}
+.ev-label::before { content: "\2605"; color: var(--ec); }
+.theme-columns .ev-label { flex: 0 0 100%; }
+.theme-cards .msg.event .meta, .theme-bubbles .msg.event .meta { margin-top: .05em; }
+/* No plate: the event keeps a readable band of its own. */
+.mode-overlay:not(.plated) .msg.event { padding-top: .2em; padding-bottom: .25em; border-radius: max(var(--c-radius), .35em); }
+
+/* ---------- mentions (when highlighting on stream is on) ---------- */
+.msg.hl { --stripe: var(--c-hl); }
+.mode-overlay .msg.hl:not(.event) { background-image: linear-gradient(var(--c-hl-bg), var(--c-hl-bg)); }
+
+/* ---------- repeats: "×N" ---------- */
+/* A row that collects repeats has no author: just the content and the counter. */
+.msg.combo-row .meta { display: none; }
+.msg.combo-row .reply { display: none; }
+.theme-columns .msg.combo-row .text { flex: 1 1 auto; }
+.combo {
+  display: inline-block;
+  margin-left: .45em;
+  padding: .05em .45em;
+  border-radius: .5em;
+  background: #ffb020;
+  color: #1a1203;
+  font-size: .95em;
+  font-weight: 900;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  vertical-align: .05em;
+  white-space: nowrap;
+  text-shadow: none;
+  box-shadow: 0 0 0 .08em rgba(0, 0, 0, .35);
+}
+/* A folded row keeps the counter on the same line as short content. */
+.msg.combo-row .text { display: inline; }
+.msg.combo-row { align-items: center; }
+.plate-light .combo { box-shadow: none; }
+.combo.pulse-a { animation: c-pulse-a 180ms ease-out; }
+.combo.pulse-b { animation: c-pulse-b 180ms ease-out; }
+@keyframes c-pulse-a { from { transform: scale(1.3); } to { transform: none; } }
+@keyframes c-pulse-b { from { transform: scale(1.3); } to { transform: none; } }
+
+/* ---------- motion ---------- */
+/* Every entrance is its own kind of movement, scaled by the speed setting (--c-anim-k). While the
+   new row enters, the rows already shown glide up by its height (chat-core.js, pushOthers). */
+.chat { --c-anim-k: 1; }
+.anim-fade .msg.enter { animation: c-fade calc(650ms * var(--c-anim-k)) cubic-bezier(.4, 0, .6, 1) backwards; }
+.anim-slide .msg.enter { animation: c-rise calc(420ms * var(--c-anim-k)) cubic-bezier(.2, .9, .3, 1.12) backwards; }
+.align-top.anim-slide .msg.enter { animation-name: c-drop; }
+.anim-left .msg.enter { animation: c-left calc(560ms * var(--c-anim-k)) cubic-bezier(.22, 1.18, .36, 1) calc(90ms * var(--c-anim-k)) backwards; }
+.anim-right .msg.enter { animation: c-right calc(620ms * var(--c-anim-k)) cubic-bezier(.22, 1.12, .36, 1) calc(90ms * var(--c-anim-k)) backwards; }
+.anim-pop .msg.enter { animation: c-pop calc(480ms * var(--c-anim-k)) ease-out calc(80ms * var(--c-anim-k)) backwards; transform-origin: 1.5em 50%; }
+.anim-fly .msg.enter { position: relative; z-index: 2; animation: c-fly calc(760ms * var(--c-anim-k)) cubic-bezier(.3, .7, .4, 1) backwards; }
+/* the dock: a quiet fade whatever the stream style does (its rows must never move) */
+.anim-dock .msg.enter { animation: c-dock-in 160ms ease-out backwards; }
+@keyframes c-dock-in { from { opacity: 0; } to { opacity: 1; } }
+.anim-type .msg.enter { animation: c-fade calc(160ms * var(--c-anim-k)) ease-out backwards; }
+@keyframes c-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes c-rise { from { opacity: 0; transform: translateY(120%) scale(.96); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes c-drop { from { opacity: 0; transform: translateY(-120%) scale(.96); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes c-left { from { transform: translateX(calc(-100% - 2em)); } to { transform: none; } }
+@keyframes c-right { from { transform: translateX(100vw); } to { transform: none; } }
+@keyframes c-pop {
+  0% { opacity: 0; transform: scale(.2); }
+  45% { opacity: 1; transform: scale(1.09); }
+  70% { transform: scale(.96); }
+  86% { transform: scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes c-fly {
+  0% { opacity: 0; transform: translate(30%, -260%) rotate(-11deg) scale(1.6); }
+  55% { opacity: 1; transform: translate(0, 7%) rotate(1.2deg) scale(.97); }
+  76% { transform: translate(0, -2%) rotate(-.4deg) scale(1.015); }
+  100% { opacity: 1; transform: none; }
+}
+/* the typewriter: the letters still to come keep their places, invisible; a caret blinks */
+.ty-rest, .ty-h { visibility: hidden; }
+.ty-now::before {
+  content: "";
+  position: absolute;
+  visibility: visible;
+  width: .09em;
+  height: 1.05em;
+  margin-top: .12em;
+  background: currentColor;
+  animation: c-caret 530ms steps(1) infinite;
+}
+@keyframes c-caret { 50% { opacity: 0; } }
+.msg.out, .msg.deleted { opacity: 0; transition: opacity 180ms ease-out; }
+.anim-none .msg.out, .anim-none .msg.deleted { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  /* 1 ms rather than none: "animationend" still fires and clears the entrance class */
+  .chat .msg.enter, .chat .combo, .chat .combo-card, .chat .combo-card * { animation-duration: 1ms !important; animation-delay: 0s !important; }
+  .chat .msg.out, .chat .msg.deleted { transition-duration: 1ms !important; }
+}
+
+/* ---------- "show on screen": a large card above or below the chat ---------- */
+.chat-featured { flex: 0 0 auto; order: -2; padding: 8px 8px 2px; font-size: 1.25em; }
+.feat-bottom .chat-featured { order: 2; padding: 2px 8px 8px; }
+.feat-off .chat-featured { display: none; }
+.chat-featured .msg {
+  display: block;
+  width: auto;
+  background: var(--c-feat-bg);
+  border-radius: max(var(--c-radius), .4em);
+  --c-padx: max(.7em, calc(var(--c-radius) * .5));
+  padding: .45em var(--c-padx) .5em var(--c-padx);
+  --stripe: var(--pc);
+}
+.chat-featured .msg.event { --stripe: var(--ec); }
+.chat-featured .meta { display: flex; max-width: none; justify-content: flex-start; font-size: .8em; margin: 0 0 .1em; }
+.chat-featured .colon { display: none; }
+.chat-featured .text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.chat-featured .msg.enter { animation: c-feat-in 180ms cubic-bezier(.2, .8, .2, 1) backwards; }
+.chat-featured .msg.out { opacity: 0; transform: translateY(-.3em); transition: opacity 180ms ease-out, transform 180ms ease-out; }
+@keyframes c-feat-in { from { opacity: 0; transform: translateY(-.4em) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* ---------- the combo: a message many people repeat, with a counter that punches up ---------- */
+.chat-combos {
+  flex: 0 0 auto;
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0 8px;
+  font-size: calc(1em * var(--c-combo, 1.4));
+}
+.combo-top .chat-combos { order: -1; flex-direction: column-reverse; }
+/* Each card sits in a slot. All the room around a card belongs to its slot, so a slot that opens
+   or closes (its height is animated from the script) takes the spacing with it and the place as a
+   whole grows and shrinks without a jump. */
+.combo-slot { flex: none; box-sizing: border-box; padding: calc(var(--c-gap) / 2 + 2px) 0; }
+.combo-slot.moving { overflow: hidden; }
+.chat-combos .combo-card {
+  --combo-c: #ffd23f;
+  --combo-glow: rgba(255, 210, 63, .55);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  width: auto;
+  max-width: 100%;
+  overflow: hidden;
+  background: var(--c-combo-bg, var(--c-feat-bg));
+  border-radius: max(var(--c-radius), .45em);
+  box-shadow: inset 0 0 0 .07em var(--combo-glow);
+}
+.chat-combos .combo-card.t2 { --combo-c: #ff9a1f; --combo-glow: rgba(255, 154, 31, .6); }
+.chat-combos .combo-card.t3 { --combo-c: #ff4d4d; --combo-glow: rgba(255, 77, 77, .65); }
+.chat-combos .combo-card.t4 { --combo-c: #d36bff; --combo-glow: rgba(211, 107, 255, .75); }
+.chat-combos .meta, .chat-combos .ev-label, .chat-combos .bar { display: none; }
+.mode-overlay.chat .chat-combos .msg.combo-card { padding-left: var(--c-padx); padding-right: var(--c-padx); }
+.chat-combos .text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.combo-num {
+  flex: none;
+  margin-left: auto;
+  font-size: 1.45em;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--combo-c);
+  text-shadow: 0 .06em 0 rgba(0, 0, 0, .7), 0 0 .35em var(--combo-glow);
+  transform-origin: 60% 55%;
+}
+.combo-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: .14em;
+  background: var(--combo-c);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.combo-card.hit-a .combo-num { animation: c-punch-a 420ms cubic-bezier(.2, 1.5, .4, 1); }
+.combo-card.hit-b .combo-num { animation: c-punch-b 420ms cubic-bezier(.2, 1.5, .4, 1); }
+.combo-card.hit-a .combo-bar { animation: c-timer-a var(--c-combo-sec, 6s) linear; }
+.combo-card.hit-b .combo-bar { animation: c-timer-b var(--c-combo-sec, 6s) linear; }
+.combo-card.t3.hit-a, .combo-card.t4.hit-a { animation: c-shake-a 260ms ease-out; }
+.combo-card.t3.hit-b, .combo-card.t4.hit-b { animation: c-shake-b 260ms ease-out; }
+.combo-card.c-in { animation: c-combo-in 340ms cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.combo-card.c-out { opacity: 0; transform: scale(.92); transition: opacity 240ms ease-in, transform 240ms ease-in; }
+/* the counter in one chosen colour instead of the colours of the combo's strength */
+.combo-tint-custom .chat-combos .combo-card { --combo-c: var(--c-combo-tint); --combo-glow: var(--c-combo-tint-glow); }
+/* no glow: no coloured outline and no halo around the counter */
+.combo-flat .chat-combos .combo-card { box-shadow: none; }
+.combo-flat .combo-num { text-shadow: 0 .06em 0 rgba(0, 0, 0, .7); }
+@keyframes c-punch-a { 0% { transform: scale(2.3) rotate(-9deg); } 45% { transform: scale(.86) rotate(3deg); } 72% { transform: scale(1.1); } 100% { transform: none; } }
+@keyframes c-punch-b { 0% { transform: scale(2.3) rotate(-9deg); } 45% { transform: scale(.86) rotate(3deg); } 72% { transform: scale(1.1); } 100% { transform: none; } }
+@keyframes c-timer-a { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes c-timer-b { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes c-shake-a { 0%, 100% { transform: none; } 20% { transform: translateX(-.12em); } 45% { transform: translateX(.1em); } 70% { transform: translateX(-.05em); } }
+@keyframes c-shake-b { 0%, 100% { transform: none; } 20% { transform: translateX(-.12em); } 45% { transform: translateX(.1em); } 70% { transform: translateX(-.05em); } }
+@keyframes c-combo-in { from { opacity: 0; transform: translateY(.5em) scale(.7); } to { opacity: 1; transform: none; } }
+
+/* ---------- where the cards go: pushing the chat (default), a place of their own, over the chat ---------- */
+.mode-overlay { position: relative; }
+/* reserve: the place exists while empty, the chat never goes there; a card keeps to its outer edge.
+   The share is the least the place takes: a card taller than it (a picture, a long message) makes
+   the place grow for a while instead of being cut off. */
+.featl-reserve .chat-featured { flex: 0 0 auto; min-height: var(--c-feat-space, 25%); display: flex; flex-direction: column; justify-content: flex-start; }
+.featl-reserve.feat-bottom .chat-featured { justify-content: flex-end; }
+/* bottom: a column, its end is the bottom edge; top: a reversed column, its end is the top edge */
+.combol-reserve .chat-combos { flex: 0 0 auto; min-height: var(--c-combo-space, 15%); justify-content: flex-end; }
+/* over: on top of the messages, which keep the whole height */
+.featl-over .chat-featured { position: absolute; left: 0; right: 0; top: 0; z-index: 4; }
+.featl-over.feat-bottom .chat-featured { top: auto; bottom: 0; }
+.combol-over .chat-combos { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; }
+.combol-over.combo-top .chat-combos { bottom: auto; top: 0; }
+/* a source that shows only the chat, or only the cards (the chat's place stays as empty room, so
+   each card keeps to its own edge) */
+.parts-chat .chat-featured, .parts-chat .chat-combos { display: none; }
+.parts-cards .chat-list > * { display: none; }
+.parts-cards .chat-featured, .parts-cards .chat-combos { position: static; flex: 0 0 auto; }
+
+/* ---------- the writer's picture ("avatars") ---------- */
+/* A round place of its own from the start: the name's first letter, then the picture over it. */
+.avatar {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25em;
+  height: 1.25em;
+  margin-right: .1em;
+  border-radius: 50%;
+  overflow: hidden;
+  vertical-align: middle;
+  background: var(--uc);
+}
+.avatar-letter { font-size: .62em; font-weight: 800; line-height: 1; color: rgba(0, 0, 0, .72); text-shadow: none; }
+.avatar-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 160ms ease-out; }
+.avatar.loaded .avatar-img { opacity: 1; }
+
+/* ---------- a partner's chat in a shared session: its channel's picture by the name ---------- */
+.via {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+  overflow: hidden;
+  opacity: .9;
+  box-shadow: 0 0 0 .06em rgba(255, 255, 255, .35);
+}
+.via-img { width: 100%; height: 100%; object-fit: cover; }
+.via-letter { background: #9146ff; color: #fff; font-size: .62em; width: 1.6em; height: 1.6em; font-weight: 800; line-height: 1; }
+
+/* ---------- previews only: no connection ---------- */
+.chat-offline {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 16px);
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: #b42323;
+  color: #fff;
+  font: 600 12px/1.35 "Segoe UI", system-ui, sans-serif;
+  text-shadow: none;
+  text-align: center;
+}
+
+/* ---------- on top of the screen: arranging the window (js/overlay.js, desk=1) ---------- */
+.desk-ui { display: none; }
+.desk-editing .desk-ui {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  border: 2px dashed #7fb0ff;
+  border-radius: 10px;
+  background: rgba(14, 18, 28, .5);
+  font: 600 14px/1.25 "Segoe UI", system-ui, sans-serif;
+  color: #fff;
+}
+.desk-bar {
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 6px 8px 6px 14px;
+  border-radius: 8px 8px 0 0;
+  background: rgba(38, 78, 160, .95);
+  cursor: move;
+  user-select: none;
+}
+.desk-bar > span { flex: 1 1 auto; min-width: 0; }
+.desk-done {
+  flex: none;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  color: #14306b;
+  font: inherit;
+  cursor: pointer;
+}
+.desk-done:hover { background: #e6efff; }
+.desk-h { position: absolute; }
+.desk-h-n, .desk-h-s { left: 16px; right: 16px; height: 10px; cursor: ns-resize; }
+.desk-h-e, .desk-h-w { top: 16px; bottom: 16px; width: 10px; cursor: ew-resize; }
+.desk-h-n { top: -2px; } .desk-h-s { bottom: -2px; } .desk-h-e { right: -2px; } .desk-h-w { left: -2px; }
+.desk-h-ne, .desk-h-nw, .desk-h-se, .desk-h-sw { width: 18px; height: 18px; }
+.desk-h-ne { top: -2px; right: -2px; cursor: nesw-resize; }
+.desk-h-nw { top: -2px; left: -2px; cursor: nwse-resize; }
+.desk-h-se { bottom: -2px; right: -2px; cursor: nwse-resize; border-right: 4px solid #7fb0ff; border-bottom: 4px solid #7fb0ff; border-radius: 0 0 8px 0; }
+.desk-h-sw { bottom: -2px; left: -2px; cursor: nesw-resize; border-left: 4px solid #7fb0ff; border-bottom: 4px solid #7fb0ff; border-radius: 0 0 0 8px; }

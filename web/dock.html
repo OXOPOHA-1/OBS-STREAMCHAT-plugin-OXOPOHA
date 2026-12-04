@@ -1,0 +1,93 @@
+<!doctype html>
+<html class="dock-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream Chat</title>
+<meta name="color-scheme" content="dark light">
+<style id="first-paint">html:not([data-theme="light"]){background:#15171c}</style>
+<link rel="stylesheet" href="/css/ui.css">
+<link rel="stylesheet" href="/css/chat.css">
+<link rel="stylesheet" href="/css/dock.css">
+</head>
+<body>
+<!-- The streamer's own chat (an OBS dock). Built by js/dock.js:
+     .dock-top     channel status dots (#pf), actions, the notice strip (#notice), view chips (#views)
+     .dock-main    the messages (#chat, drawn by js/chat-core.js), empty states (#empty), "new messages" (#jump),
+                   one person's message history over the chat (#history)
+     .dock-foot    "on screen now" (#onscreen), the composer (#composer) or the sign-in line (#signin)
+     #settings     the settings page as a full-panel layer (an iframe of /settings?embedded=1) -->
+<div id="app" class="dock-app">
+  <header class="dock-top">
+    <div class="top-row">
+      <div id="pf" class="pf" role="group" data-i18n-aria="dock.status.aria"></div>
+      <span id="raw" class="pill small warn raw-pill" data-i18n="dock.raw" data-i18n-title="dock.rawHint" hidden></span>
+      <div class="top-actions" role="toolbar" data-i18n-aria="dock.toolbar">
+        <button id="btn-more" type="button" class="btn ghost icon small" aria-haspopup="menu" data-i18n-title="dock.btn.more" data-i18n-aria="dock.btn.more"></button>
+        <button id="btn-settings" type="button" class="btn ghost icon small" data-i18n-title="dock.btn.settings" data-i18n-aria="dock.btn.settings"></button>
+      </div>
+    </div>
+    <div id="notice" class="dock-notice" role="status"></div>
+    <div id="views" class="views" role="group" data-i18n-aria="dock.view.aria"></div>
+  </header>
+  <div class="dock-main">
+    <div id="feat-view" aria-hidden="true" hidden></div>
+    <main id="chat"></main>
+    <div id="empty" class="dock-empty" hidden></div>
+    <button id="jump" type="button" class="jump" hidden></button>
+    <section id="history" class="hist" role="dialog" hidden></section>
+  </div>
+  <footer class="dock-foot">
+    <section id="onscreen" class="os-bar" data-i18n-aria="dock.onscreen.aria" hidden></section>
+    <form id="composer" class="composer" autocomplete="off" hidden>
+      <div id="reply-chip" class="reply-chip" hidden>
+        <span class="rc-text"></span>
+        <button id="reply-cancel" type="button" class="btn ghost icon small" data-i18n-title="dock.composer.cancelReply" data-i18n-aria="dock.composer.cancelReply"></button>
+      </div>
+      <div class="cmp-box">
+        <button id="cmp-channel" type="button" class="cmp-channel" aria-haspopup="menu" hidden></button>
+        <textarea id="cmp-text" class="cmp-text" rows="1" spellcheck="true" aria-describedby="cmp-keys cmp-error"></textarea>
+        <button id="cmp-send" type="submit" class="btn icon small cmp-send" data-i18n-title="dock.composer.send" data-i18n-aria="dock.composer.send"></button>
+      </div>
+      <div id="cmp-under" class="cmp-under" hidden>
+        <span id="cmp-error" class="cmp-error" role="alert"></span>
+        <span id="cmp-count" class="cmp-count" aria-live="polite"></span>
+      </div>
+      <span id="cmp-keys" class="sr-only" data-i18n="dock.composer.keys"></span>
+    </form>
+    <div id="signin" class="signin" hidden></div>
+  </footer>
+</div>
+<div id="settings" class="settings-layer" hidden></div>
+<div id="pf-pop" class="pf-pop" role="dialog" hidden></div>
+<dialog id="tmo" class="dialog" aria-labelledby="tmo-title">
+  <form method="dialog" id="tmo-form">
+    <div class="dialog-head"><h2 id="tmo-title"></h2></div>
+    <div class="dialog-body">
+      <label class="field">
+        <span class="field-label" data-i18n="dock.mod.duration"></span>
+        <span class="tmo-row">
+          <input id="tmo-n" class="input" type="number" min="1" step="1" value="5" required>
+          <select id="tmo-unit" class="select">
+            <option value="60" data-i18n="dock.mod.unit.min"></option>
+            <option value="3600" data-i18n="dock.mod.unit.hour"></option>
+            <option value="86400" data-i18n="dock.mod.unit.day"></option>
+          </select>
+        </span>
+        <span class="hint" data-i18n="dock.mod.durationHint"></span>
+      </label>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn" id="tmo-cancel" data-i18n="common.cancel"></button>
+      <button type="submit" class="btn primary" id="tmo-go" data-i18n="dock.mod.timeoutGo"></button>
+    </div>
+  </form>
+</dialog>
+<script src="/js/i18n.js"></script>
+<script src="/js/icons.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/filters.js"></script>
+<script src="/js/chat-core.js"></script>
+<script src="/js/dock.js"></script>
+</body>
+</html>

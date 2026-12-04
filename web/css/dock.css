@@ -1,0 +1,580 @@
+/* The dock: the streamer's own chat. Built on css/ui.css (tokens, .btn, .pill, .count, .menu,
+   .toast, .empty, .dialog) and css/chat.css (messages). Chromium 103: no nesting, :has(), color-mix().
+
+   Layout (a column the height of the panel):
+     .dock-top    status dots + actions, the notice strip, the view chips
+     .dock-main   the chat (.chat.mode-dock > .chat-list > .msg), empty states, "new messages",
+                  one person's history (.hist) over it
+   .row-tools is the quick bar on a row; .cmenu the compact row menu and its submenus.
+     .dock-foot   "on screen now", the composer or the sign-in line
+   .settings-layer covers everything with the settings page. */
+
+html.dock-page, html.dock-page body { height: 100%; overflow: hidden; }
+html.dock-page body { min-width: 0; }
+.dock-page {
+  --row-hover: rgba(255, 255, 255, .04);
+  --row-sel: rgba(91, 140, 255, .1);
+  --chip-h: 24px;
+}
+.dock-page[data-theme="light"] { --row-hover: rgba(20, 24, 33, .04); --row-sel: rgba(47, 107, 255, .08); }
+.dock-app { display: flex; flex-direction: column; height: 100%; min-width: 0; }
+
+/* ---------- top: status dots and actions ---------- */
+.dock-top {
+  flex: 0 0 auto;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border-soft);
+}
+.top-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  padding: 0 6px 0 6px;
+  min-width: 0;
+}
+.pf { display: flex; align-items: center; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.pf-btn {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-s);
+  background: transparent;
+}
+.pf-btn:hover, .pf-btn[aria-expanded="true"] { background: var(--hover); }
+.pf-btn > svg { width: 16px; height: 16px; }
+/* the state: colour plus shape (filled: connected; ring: waiting or connecting; diamond: a problem) */
+.pf-dot {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sc);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.pf-btn:hover .pf-dot, .pf-btn[aria-expanded="true"] .pf-dot { box-shadow: 0 0 0 2px var(--hover); }
+.st-ok { --sc: var(--ok); }
+.st-wait { --sc: var(--warn); }
+.st-connecting { --sc: var(--faint); }
+.st-error { --sc: var(--danger); }
+.pf-btn.st-wait .pf-dot, .pf-btn.st-connecting .pf-dot { background: var(--panel); border: 2.5px solid var(--sc); }
+.pf-btn.st-error .pf-dot { border-radius: 2px; transform: rotate(45deg) scale(.9); }
+.pf.stale .pf-btn { filter: grayscale(1); opacity: .5; }
+.raw-pill { flex: none; }
+.top-actions { display: flex; align-items: center; gap: 2px; flex: none; }
+.top-actions .btn { color: var(--muted); }
+.top-actions .btn:hover, .top-actions .btn.on { color: var(--text); background: var(--hover); }
+.top-actions .btn.small:not(.icon) { padding: 0 8px; }
+
+/* ---------- the channel popover ---------- */
+.pf-pop {
+  position: fixed;
+  z-index: 900;
+  width: min(300px, calc(100vw - 16px));
+  max-height: calc(100vh - 60px);
+  overflow-y: auto;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-m);
+  background: var(--panel);
+  box-shadow: var(--shadow-l);
+  animation: ui-pop var(--fast) var(--ease);
+}
+:root:not([data-theme="light"]) .pf-pop { background: var(--raised); border-color: var(--hover); }
+.pop-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.pop-title { font-weight: 600; font-size: var(--fs-l); }
+.pop-ch { padding: 7px 0; }
+.pop-ch + .pop-ch { border-top: 1px solid var(--border-soft); }
+:root:not([data-theme="light"]) .pop-ch + .pop-ch { border-top-color: var(--hover); }
+.pop-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pop-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sc); }
+.pop-ch.st-wait .pop-dot, .pop-ch.st-connecting .pop-dot { background: transparent; box-shadow: inset 0 0 0 2px var(--sc); }
+.pop-ch.st-error .pop-dot { border-radius: 1px; transform: rotate(45deg) scale(.85); }
+.pop-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop-text { padding-left: 16px; color: var(--text); }
+.pop-ch.st-error .pop-text { color: var(--danger); }
+.pop-detail { padding-left: 16px; color: var(--muted); font-size: var(--fs-s); overflow-wrap: anywhere; }
+.pop-stream { display: flex; flex-direction: column; margin: 4px 0 0 16px; padding: 4px 8px; border-radius: var(--r-s); background: var(--bg); font-size: var(--fs-s); }
+.pop-stream-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pop-stream-state { color: var(--muted); }
+.pop-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+
+/* ---------- notice strip: one line, only when something needs attention ---------- */
+.dock-notice {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height var(--slow) var(--ease);
+}
+.dock-notice.show { max-height: 64px; }
+.notice-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0 6px 6px;
+  padding: 3px 3px 3px 10px;
+  border-radius: var(--r-s);
+  background: var(--raised);
+  font-size: var(--fs-s);
+  line-height: 1.35;
+}
+.notice-box > svg { flex: none; }
+.notice-box.info { background: var(--accent-soft); }
+.notice-box.info > svg { color: var(--accent); }
+.notice-box.warn { background: var(--warn-soft); }
+.notice-box.warn > svg { color: var(--warn); }
+.notice-box.danger { background: var(--danger-soft); }
+.notice-box.danger > svg { color: var(--danger); }
+/* one line where it fits; a narrow dock gets a second line rather than a cut sentence */
+.notice-text { flex: 1 1 auto; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.notice-act.btn { flex: none; height: 26px; padding: 0 9px; background: var(--panel); }
+:root:not([data-theme="light"]) .notice-act.btn { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .1); }
+.notice-x.btn { flex: none; width: 26px; height: 26px; min-width: 0; color: var(--muted); }
+
+/* ---------- view chips: All / Mentions / Events ---------- */
+.views { display: flex; align-items: center; gap: 6px; padding: 0 8px 7px; overflow-x: auto; scrollbar-width: none; }
+.views::-webkit-scrollbar { display: none; }
+.views:empty { display: none; }
+.chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--chip-h);
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--fast) ease-out, color var(--fast) ease-out, border-color var(--fast) ease-out;
+}
+.chip:hover { color: var(--text); background: var(--hover); }
+.chip[aria-pressed="true"] { color: var(--text); background: var(--raised); border-color: var(--faint); }
+:root[data-theme="light"] .chip[aria-pressed="true"] { background: var(--hover); border-color: var(--faint); }
+.chip .count { min-width: 16px; height: 16px; padding: 0 4px; margin-right: -5px; font-size: 10.5px; }
+
+/* ---------- the chat area ---------- */
+.dock-main { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.dock-main > .chat { flex: 1 1 0; min-height: 0; height: auto; }
+
+.chat.mode-dock {
+  --c-color: var(--text);
+  --c-shadow: none;
+  --c-bg: transparent;
+  --c-border: 0px;
+  --c-border-color: transparent;
+  --c-gap: 0px;
+  --c-pad: 12px;
+  --c-radius: 0px;
+  --c-lh: 1.45;
+  --c-stripe: 3px;
+  font-family: var(--font);
+}
+.mode-dock .chat-list {
+  justify-content: flex-start;
+  padding: 6px 0 10px;
+  overflow-y: auto;
+  /* the browser's anchoring corrects in whole pixels (letters jump); js/chat-core.js holds rows itself */
+  overflow-anchor: none;
+  scrollbar-width: thin;
+}
+.mode-dock .chat-list > :first-child { margin-top: 0; }
+/* the combo place of the own chat: above the messages, one compact line per combo (the cards are
+   drawn by js/chat-core.js exactly as on stream; nothing in them is clickable) */
+/* They lie over the top rows instead of taking room from the list: a list whose height changed
+   with every card that came or went had to re-pin its scroll each time, and twitched. */
+.chat.mode-dock { position: relative; }
+.mode-dock .chat-combos {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 3;
+  padding: 0 8px 8px; font-size: 1em; pointer-events: none;
+  background: linear-gradient(to bottom, var(--bg) 0, var(--bg) calc(100% - 8px), transparent);
+}
+/* the spotlighted message as on stream (a tiny chat of its own, js/dock.js): above the combo
+   cards; only the card is drawn, at its own height, and nothing in it is clickable */
+#feat-view { flex: none; position: relative; height: auto; min-height: 0; overflow: hidden; pointer-events: none; }
+#feat-view > .chat-list { display: none; }
+#feat-view > .chat-featured { position: static; flex: none; padding: 6px 8px 4px; }
+.mode-dock .combo-slot { padding: 3px 0; }
+.mode-dock .combo-slot:first-child { padding-top: 6px; }
+.mode-dock .chat-combos .msg.combo-card { padding: 4px 10px; border-radius: 8px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--combo-glow); }
+.mode-dock .chat-combos .text { -webkit-line-clamp: 1; }
+.mode-dock .chat-combos .combo-num { font-size: 1.25em; }
+.dock-page[data-theme="light"] .chat-combos .combo-card { --combo-c: #b26a00; --combo-glow: rgba(178, 106, 0, .45); }
+.dock-page[data-theme="light"] .chat-combos .combo-num { text-shadow: none; }
+/* the switch for it, at the end of the row of views */
+.views-gap { flex: 1 1 0; min-width: 0; }
+.chip.chip-opt { flex: none; }
+.chip.chip-opt[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-line); }
+.chip.chip-combo { font-weight: 800; font-style: italic; letter-spacing: -.02em; }
+.chip.chip-combo[aria-pressed="true"] { color: #ffb020; border-color: rgba(255, 176, 32, .55); }
+
+/* a spacer that keeps few rows at the bottom (also when the views hide the first rows); while the
+   chat holds still, js/chat-core.js moves that room into the list's padding */
+.mode-dock .chat-list::before { content: ""; flex: 1 0 0; }
+.mode-dock .chat-list.holding::before { flex: none; }
+/* a picture still loading keeps a square place; it takes its own shape on its load event */
+.mode-dock .emote.pending { aspect-ratio: 1 / 1; }
+.mode-dock .chat-list:focus { outline: none; }
+.mode-dock .chat-list:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-line); }
+
+/* a row: roomy (name above the text) or compact (one line) */
+.mode-dock .msg { padding: 5px 12px 6px; border-radius: 0; }
+.mode-dock .msg:hover { background-color: var(--row-hover); }
+.mode-dock .msg.sel { background-color: var(--row-sel); box-shadow: inset 2px 0 0 var(--accent); }
+.dock-page[data-theme="light"] .mode-dock .msg { --uc: var(--uc-l); --pn: var(--pn-l); }
+.mode-dock .name { font-weight: 600; }
+.mode-dock .meta { gap: .32em; }
+.mode-dock .platform-icon, .mode-dock .badge { width: 1.08em; height: 1.08em; }
+.mode-dock .badge img, .mode-dock .badge svg { border-radius: 3px; }
+.mode-dock .time { flex: none; color: var(--faint); font-size: .82em; font-weight: 400; font-variant-numeric: tabular-nums; }
+.no-time .time { display: none; }
+.mode-dock.theme-cards .meta { font-size: .9em; margin-bottom: 1px; }
+.mode-dock.theme-cards .time { order: 10; margin-left: auto; padding-left: 10px; }
+.mode-dock.theme-cards .text { color: var(--text); }
+.mode-dock.compact .msg { padding: 2px 10px 3px; }
+.mode-dock.compact .time { margin-right: .15em; }
+.mode-dock.theme-inline .colon { margin-left: -.32em; }
+.mode-dock.compact .row-tools { top: 50%; margin-top: -15px; }
+.mode-dock .combo { background: var(--raised); color: var(--muted); }
+.mode-dock .reply { color: var(--muted); opacity: 1; font-size: .86em; margin-right: .35em; }
+.mode-dock.theme-cards .reply { display: block; margin: 0 0 1px; }
+.mode-dock .rule, .mode-dock .censor { cursor: help; }
+.mode-dock span.censor { text-decoration: underline dotted var(--faint); }
+
+/* events: their own calm block (a tinted band with the event's colour as a stripe) */
+.mode-dock .msg.event {
+  margin: 4px 8px;
+  padding: 6px 10px 7px 12px;
+  border-radius: var(--r-s);
+  background: var(--raised);
+  box-shadow: inset 3px 0 0 var(--ec);
+}
+.mode-dock .msg.event::before { opacity: .1; }
+.mode-dock .msg.event:hover { background-color: var(--hover); }
+.mode-dock .ev-label { color: var(--text); font-size: .86em; font-weight: 600; margin-bottom: 1px; }
+.mode-dock.compact .msg.event { margin: 2px 6px; padding: 3px 8px 4px 10px; }
+.mode-dock.compact .ev-label { display: inline-flex; margin-right: .5em; }
+
+/* mentions: a warm band and a stripe (the colour comes from the highlight settings) */
+.mode-dock .msg.hl, .mode-dock .msg.hl:hover { background-color: var(--c-hl-bg); box-shadow: inset 3px 0 0 var(--c-hl); padding-left: 12px; }
+.mode-dock.compact .msg.hl { padding-left: 10px; }
+
+/* the views filter the same list; in the Mentions view the band would be on every row: the stripe is enough */
+.view-mentions .chat-list > .msg.hl:not(.onscreen):not(.sel) { background-color: transparent; }
+.view-mentions .chat-list > .msg.hl:not(.onscreen):hover { background-color: var(--row-hover); }
+.view-mentions .chat-list > .msg:not(.hl), .view-events .chat-list > .msg:not(.event) { display: none; }
+.no-deleted .chat-list > .msg.gone { display: none; }
+
+/* ---------- flags: why a row is not on stream ---------- */
+.flag {
+  display: inline-flex;
+  align-items: center;
+  gap: .3em;
+  margin-right: .45em;
+  padding: 0 .55em;
+  border-radius: 999px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: .74em;
+  font-weight: 600;
+  font-style: normal;
+  line-height: 1.6;
+  vertical-align: .1em;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: help;
+}
+.flag-cmd { background: var(--accent-soft); color: var(--accent); }
+.flag-repeat, .flag-flood { background: var(--warn-soft); color: var(--warn); }
+.flag-censor, .flag-gone { background: var(--danger-soft); color: var(--danger); }
+.flag-hidden::before {
+  content: "";
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 4l16 16'/%3E%3Cpath d='M10 5.7a9 9 0 0 1 2-.2c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.5M6.6 7.1C4 8.9 2.5 12 2.5 12s3.5 6.5 9.5 6.5a9 9 0 0 0 4.6-1.2'/%3E%3Cpath d='M10 10a2.8 2.8 0 0 0 4 4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.msg.dim > .meta, .msg.dim > .ev-label, .msg.dim .dimmed { opacity: .5; }
+.mode-dock .msg.dim:hover > .meta, .mode-dock .msg.dim:hover > .ev-label, .mode-dock .msg.dim:hover .dimmed { opacity: .8; }
+.msg.gone .dimmed { text-decoration: line-through; text-decoration-thickness: 1px; }
+.mode-dock .msg.onscreen { box-shadow: inset 3px 0 0 var(--accent); background-color: var(--accent-soft); }
+.mode-dock .msg.hl.onscreen { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* ---------- the quick bar on a row (hover, focus) ---------- */
+/* position: relative only on that row: on hundreds of rows it would be a needless layer each */
+.mode-dock .msg.has-tools { position: relative; }
+.row-tools {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  z-index: 2;
+  display: none;
+  gap: 1px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-s);
+  background: var(--panel);
+  box-shadow: var(--shadow-s);
+  font-size: var(--fs-m);
+  line-height: 1;
+}
+:root:not([data-theme="light"]) .row-tools { background: var(--raised); border-color: var(--hover); }
+.mode-dock .msg:hover > .row-tools, .mode-dock .msg.sel > .row-tools, .row-tools:focus-within, .row-tools.on, .row-tools.armed { display: flex; }
+.row-tools .btn.small { width: 24px; height: 24px; min-width: 0; padding: 0; border: 0; border-radius: 4px; color: var(--muted); }
+.row-tools .btn.small:hover, .row-tools .btn.on { color: var(--text); background: var(--hover); }
+.row-tools .btn.on { color: var(--accent); }
+.row-tools .btn > svg { width: 16px; height: 16px; }
+.row-tools .btn[hidden] { display: none; }
+/* "Ban?": the second click bans (3 s) */
+.btn.confirm, .row-tools .btn.small.confirm { width: auto; padding: 0 8px; background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 600; font-size: var(--fs-s); }
+.btn.confirm:hover, .row-tools .btn.small.confirm:hover { background: var(--danger); color: #fff; filter: brightness(1.08); }
+.mode-dock .msg.menu-row { background-color: var(--row-sel); }
+
+/* ---------- the compact context menu (row menu, its submenus) ---------- */
+.menu.cmenu {
+  min-width: 184px;
+  max-width: min(264px, calc(100vw - 16px));
+  padding: 4px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.cmenu.cm-sub { min-width: 150px; animation: none; }
+.cmenu .menu-item {
+  gap: 8px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.cmenu .menu-item > svg { flex: none; width: 16px; height: 16px; }
+.cmenu .cm-ic { flex: none; width: 16px; }
+.cmenu .menu-text { display: block; overflow: hidden; text-overflow: ellipsis; }
+.cmenu .cm-arrow { margin-left: auto; width: 14px; height: 14px; color: var(--faint); }
+.cmenu .menu-item[aria-expanded="true"] { background: var(--hover); }
+:root:not([data-theme="light"]) .cmenu .menu-item[aria-expanded="true"] { background: #343a46; }
+.cmenu .menu-sep { margin: 4px 2px; }
+.cm-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cm-head > svg { flex: none; }
+.cm-head-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cmenu .menu-item.cm-note, .cmenu .menu-item.cm-note > svg { color: var(--muted); font-size: 12px; }
+.cmenu .menu-item.cm-note:hover, .cmenu .menu-item.cm-note:focus { color: var(--accent); }
+
+/* ---------- one person's message history (over the chat) ---------- */
+.hist {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg);
+  animation: ui-rise var(--fast) var(--ease);
+}
+.hist[hidden] { display: none; }
+.hist-head { display: flex; align-items: center; gap: 4px; padding: 6px 8px 4px 4px; min-width: 0; }
+.hist-head .btn.icon { flex: none; color: var(--muted); }
+.hist-head .btn.icon:hover { color: var(--text); }
+.hist-title { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+.hist-name { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; font-size: var(--fs-l); line-height: 1.3; }
+.hist-name > svg { flex: none; }
+.hist-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-count { color: var(--muted); font-size: var(--fs-s); }
+.hist-acts { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 10px 8px; border-bottom: 1px solid var(--border-soft); }
+.hist-acts .btn.small { padding: 0 8px 0 7px; gap: 5px; }
+.hist-acts .btn.small > svg:last-child:not(:first-child) { margin-left: -2px; color: var(--muted); }
+.hist-acts .btn.danger:not(.confirm) { color: var(--danger); }
+.hist-note { display: inline-flex; align-items: center; gap: 6px; padding: 4px 2px; border: 0; background: none; color: var(--muted); font-size: var(--fs-s); }
+.hist-note:hover { color: var(--accent); }
+.hist-list { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px 0 10px; }
+.hist-list:focus { outline: none; }
+.hist-list:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-line); }
+.chat.hist-chat { height: auto; display: block; }
+.hist-chat .msg { padding: 3px 12px 4px; }
+.hist-chat .msg .name, .hist-chat .msg .colon, .hist-chat .msg .badge, .hist-chat .msg .platform-icon { display: none; }
+.hist-chat .msg .time { margin-right: .5em; }
+.hist-chat .msg + .msg { border-top: 1px solid var(--border-soft); }
+.hist-empty { padding: 24px 16px; color: var(--muted); text-align: center; }
+
+/* ---------- empty states (over the chat area) ---------- */
+.dock-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: ui-rise var(--slow) var(--ease);
+}
+.dock-empty > .empty { padding: 24px 20px; pointer-events: auto; }
+.dock-empty .empty > p { max-width: 260px; }
+.dock-empty .empty > .title { font-size: var(--fs-l); }
+
+/* ---------- "new messages" ---------- */
+.jump {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: calc(100% - 24px);
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-l);
+  animation: ui-rise var(--fast) var(--ease);
+}
+.jump:hover { background: var(--accent-hover); }
+.jump > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- the foot: on screen now, the composer ---------- */
+.dock-foot { flex: 0 0 auto; background: var(--panel); border-top: 1px solid var(--border-soft); }
+
+.os-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-height: 0;
+  overflow: hidden;
+  padding: 0 4px 0 10px;
+  background: var(--accent-soft);
+  transition: max-height var(--slow) var(--ease), padding var(--slow) var(--ease);
+}
+.os-bar.show { max-height: 64px; padding-top: 6px; padding-bottom: 6px; }
+.os-icon { flex: none; display: inline-flex; color: var(--accent); }
+.os-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.os-top { display: flex; align-items: baseline; gap: 8px; font-size: 11.5px; line-height: 1.3; white-space: nowrap; overflow: hidden; }
+.os-label { color: var(--accent); font-weight: 600; }
+.os-meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+.os-line { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-s); }
+.os-name { font-weight: 600; margin-right: .4em; }
+.os-text { color: var(--text); }
+.os-bar > .btn { flex: none; color: var(--muted); }
+.os-bar > .btn:hover { color: var(--text); }
+
+.composer { padding: 8px 8px 6px; }
+.os-bar.show + .composer { border-top: 1px solid var(--border-soft); }
+.reply-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  height: 24px;
+  margin: 0 0 6px;
+  padding: 0 0 0 10px;
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--muted);
+  font-size: var(--fs-s);
+}
+.reply-chip .rc-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reply-chip .btn.small.icon { width: 24px; height: 24px; min-width: 0; border-radius: 12px; }
+.cmp-box {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-m);
+  background: var(--field);
+  transition: border-color var(--fast) ease-out, box-shadow var(--fast) ease-out;
+}
+.cmp-box:hover { border-color: var(--faint); }
+.cmp-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.cmp-channel {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 42%;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: var(--raised);
+  color: var(--text);
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+.cmp-channel:hover, .cmp-channel.on { background: var(--hover); }
+.cmp-channel > svg:last-child { color: var(--muted); }
+.cmp-ch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmp-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  min-height: 28px;
+  max-height: 120px;
+  padding: 5px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  line-height: 18px;
+  resize: none;
+  overflow-y: auto;
+}
+.cmp-text:focus, .cmp-text:focus-visible { outline: none; }
+.cmp-text::placeholder { color: var(--faint); opacity: 1; }
+.cmp-text:disabled { cursor: not-allowed; }
+.cmp-send.btn { flex: none; color: var(--muted); border-color: transparent; background: transparent; }
+.cmp-send.btn.primary { color: var(--accent-text); background: var(--accent); }
+.cmp-send.btn:disabled { opacity: .5; }
+.cmp-under { display: flex; gap: 8px; min-height: 16px; padding: 3px 4px 0; font-size: 11.5px; line-height: 16px; }
+.cmp-error { flex: 1 1 auto; min-width: 0; color: var(--danger); }
+.cmp-count { flex: none; margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cmp-count.over { color: var(--danger); font-weight: 600; }
+
+.signin { padding: 9px 12px 10px; text-align: center; }
+.signin-link { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 4px; color: var(--muted); font-size: var(--fs-s); }
+.signin-link:hover { color: var(--accent); }
+
+/* ---------- the custom timeout dialog ---------- */
+.tmo-row { display: flex; gap: 8px; }
+.tmo-row > .input { flex: 0 0 96px; width: 96px; }
+.tmo-row > .select { flex: 1 1 auto; min-width: 0; }
+
+/* ---------- the settings page over the whole panel ---------- */
+.settings-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: var(--bg);
+  animation: ui-rise var(--slow) var(--ease);
+}
+.settings-frame { display: block; width: 100%; height: 100%; border: 0; background: var(--bg); }
+:root[data-theme="light"] .dock-empty .empty > svg { background: var(--panel); box-shadow: 0 0 0 1px var(--border-soft); }

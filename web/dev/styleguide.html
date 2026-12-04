@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream Chat: style guide</title>
+<link rel="stylesheet" href="/css/ui.css">
+<style>
+  /* Layout of this page only (not part of the design system). */
+  .sg-top {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+    padding: 10px 16px; background: var(--bg); border-bottom: 1px solid var(--border-soft);
+  }
+  .sg-top h1 { flex: 1 1 auto; }
+  .sg-main { padding: 16px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); align-items: start; max-width: 1400px; margin: 0 auto; }
+  .sg-sec { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .sg-sec > h2 { font: 600 12px/1.2 var(--mono); color: var(--faint); letter-spacing: .02em; }
+  .sg-sec.full { grid-column: 1 / -1; }
+  .sg-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .sg-sw { border-radius: var(--r-s); border: 1px solid var(--border-soft); overflow: hidden; font: 11px/1.3 var(--mono); }
+  .sg-sw > i { display: block; height: 32px; }
+  .sg-sw > span { display: block; padding: 4px 6px; color: var(--muted); }
+  .sg-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 4px; }
+  .sg-icon { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; border-radius: var(--r-s); color: var(--text); font: 10px/1.2 var(--mono); }
+  .sg-icon > span { color: var(--faint); text-align: center; word-break: break-all; }
+  .sg-icon:hover { background: var(--hover); }
+  .sg-static-menu { position: static !important; animation: none !important; }
+  .sg-static-dialog { position: static; display: flex; flex-direction: column; width: 100%; }
+  .sg-static-toast { position: static; transform: none; opacity: 1; visibility: visible; max-width: 100%; width: auto; }
+  .sg-type > * + * { margin-top: 6px; }
+</style>
+</head>
+<body>
+<header class="sg-top">
+  <h1><span data-i18n="common.app.name"></span> <span class="faint mono">ui.css</span></h1>
+  <div class="seg small" role="group" id="theme">
+    <button type="button" data-v="dark" data-i18n="common.theme.dark"></button>
+    <button type="button" data-v="light" data-i18n="common.theme.light"></button>
+  </div>
+  <div class="seg small" role="group" id="lang">
+    <button type="button" data-v="ru">RU</button>
+    <button type="button" data-v="en">EN</button>
+  </div>
+</header>
+<main class="sg-main" id="main"></main>
+
+<script src="/js/i18n.js"></script>
+<script src="/js/icons.js"></script>
+<script src="/js/api.js"></script>
+<script>
+(async function () {
+  'use strict';
+  await I18n.load(['common']);
+
+  // Tiny element builder: h('div.card', {attrs}, children). Strings become text nodes.
+  function h(sel, attrs, kids) {
+    const m = /^([a-z0-9]+)((?:\.[\w-]+)*)(?:#([\w-]+))?$/i.exec(sel);
+    const el = document.createElement(m[1]);
+    if (m[2]) el.className = m[2].slice(1).split('.').join(' ');
+    if (m[3]) el.id = m[3];
+    if (attrs && (attrs.nodeType || Array.isArray(attrs) || typeof attrs === 'string')) { kids = attrs; attrs = null; }
+    for (const k in attrs || {}) {
+      const v = attrs[k];
+      if (v == null || v === false) continue;
+      if (k === 'i18n') el.dataset.i18n = v;
+      else if (k === 'aria') el.dataset.i18nAria = v;
+      else if (k === 'ph') el.dataset.i18nPlaceholder = v;
+      else if (k === 'style') el.setAttribute('style', v);
+      else if (k === 'value') el.value = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k in el && typeof v !== 'string') el[k] = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of [].concat(kids || [])) if (c != null) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return el;
+  }
+  const ic = (n, s) => Icons.svg(n, { size: s || 20 });
+  const tx = key => h('span', { i18n: key });
+  const main = document.getElementById('main');
+  const sec = (title, kids, full) => main.append(h('section.sg-sec' + (full ? '.full' : ''), [h('h2', title)].concat(kids)));
+
+  // ---------- tokens ----------
+  const tokens = ['bg', 'panel', 'raised', 'hover', 'border', 'field', 'text', 'muted', 'faint', 'accent', 'ok', 'warn', 'danger', 'yt', 'tw', 'kk'];
+  sec('tokens', [h('div.sg-swatches', tokens.map(t => h('div.sg-sw', [h('i', { style: 'background:var(--' + t + ')' }), h('span', '--' + t)])))]);
+
+  sec('type: 18 / 15 / 13 / 12', [h('div.card.sg-type', [
+    h('h1', { i18n: 'common.chatOnStream' }), h('h2', { i18n: 'common.yourChat' }),
+    h('p', { i18n: 'common.offline' }), h('p.hint', { i18n: 'common.confirm.viewerVisible' }),
+    h('p', [h('span.kbd', 'Ctrl'), ' ', h('span.kbd', 'Enter'), ' ', h('span.code', '.ev-superchat'), ' ', h('a', { href: '#' }, tx('common.help'))]),
+  ])]);
+
+  // ---------- buttons ----------
+  sec('.btn', [h('div.card.stack', [
+    h('div.cluster', [h('button.btn.primary', { i18n: 'common.save' }), h('button.btn', { i18n: 'common.cancel' }),
+      h('button.btn.ghost', { i18n: 'common.more' }), h('button.btn.danger', { i18n: 'common.delete' }), h('button.btn.primary.danger', { i18n: 'common.delete' })]),
+    h('div.cluster', [h('button.btn.primary', [ic('plus', 18), tx('common.add')]), h('button.btn', [ic('refresh', 18), tx('common.reload')]),
+      h('button.btn.ghost', [ic('test', 18), tx('common.show')]), h('button.btn', { disabled: true }, [ic('upload', 18), tx('common.import')])]),
+    h('div.cluster', [h('button.btn.icon', { aria: 'common.settings' }, ic('gear')), h('button.btn.icon.ghost', { aria: 'common.more' }, ic('more')),
+      h('button.btn.icon.ghost', { aria: 'common.search' }, ic('search')), h('button.btn.icon.ghost', { 'aria-pressed': 'true', aria: 'common.show' }, ic('star')),
+      h('button.btn.icon.ghost.danger', { aria: 'common.delete' }, ic('trash')), h('button.btn', { 'aria-pressed': 'true' }, [ic('eye', 18), tx('common.show')])]),
+    h('div.cluster', [h('button.btn.small.primary', { i18n: 'common.apply' }), h('button.btn.small', { i18n: 'common.edit' }),
+      h('button.btn.small.ghost', [ic('copy', 16), tx('common.copy')]), h('button.btn.small.icon.ghost', { aria: 'common.close' }, ic('close', 16)),
+      h('button.btn.small.busy', [h('span.spinner'), tx('common.saving')]), h('button.link', { i18n: 'common.undo' })]),
+  ])]);
+
+  // ---------- switch, check, seg ----------
+  const seg = (keys, on, cls) => h('div.seg' + (cls || ''), { role: 'group' }, keys.map((k, i) => h('button', { type: 'button', 'aria-pressed': String(i === on), onclick: e => {
+    for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+  } }, k.includes('.') ? tx(k) : k)));
+  sec('.switch .check .seg', [h('div.card.stack', [
+    h('div.cluster', [h('input.switch', { type: 'checkbox', checked: true, aria: 'common.on' }), h('input.switch', { type: 'checkbox', aria: 'common.off' }),
+      h('input.switch', { type: 'checkbox', checked: true, disabled: true, aria: 'common.on' }), h('input.switch', { type: 'checkbox', disabled: true, aria: 'common.off' })]),
+    h('div.cluster', [h('label.check', [h('input', { type: 'checkbox', checked: true }), tx('common.platform.youtube')]),
+      h('label.check', [h('input', { type: 'checkbox' }), tx('common.platform.twitch')]), h('label.check', [h('input.switch', { type: 'checkbox', checked: true }), tx('common.platform.kick')])]),
+    seg(['common.theme.dark', 'common.theme.light'], 0),
+    seg(['common.platform.all', 'common.platform.youtube', 'common.platform.twitch', 'common.platform.kick'], 1, '.small'),
+    h('div.seg.block', { role: 'radiogroup' }, ['common.lang.auto', 'common.lang.ru', 'common.lang.en'].map((k, i) =>
+      h('label', [h('input', { type: 'radio', name: 'sg-r', checked: i === 0 }), h('span', { i18n: k })]))),
+  ])]);
+
+  // ---------- fields ----------
+  sec('.field .input .select .textarea', [h('div.card.stack', [
+    h('div.field', [h('label', { for: 'f1', i18n: 'common.platform.twitch' }), h('input.input#f1', { ph: 'common.searchPlaceholder', value: 'streamer' }), h('p.hint', { i18n: 'common.confirm.viewerVisible' })]),
+    h('div.field.error', [h('label', { for: 'f2', i18n: 'common.platform.youtube' }), h('input.input#f2', { 'aria-invalid': 'true', value: 'youtube.com/@' }), h('p.hint', { i18n: 'common.error.generic' })]),
+    h('div.input-wrap', [ic('search', 18), h('input.input', { ph: 'common.searchPlaceholder', aria: 'common.search' }), h('button.btn.icon.ghost', { aria: 'common.clearSearch' }, ic('close', 16))]),
+    h('div.cluster', [h('select.select', { style: 'width:auto', aria: 'common.lang.auto' }, ['common.lang.auto', 'common.lang.ru', 'common.lang.en'].map(k => h('option', { i18n: k }))),
+      h('input.input.small', { style: 'width:120px', disabled: true, ph: 'common.optional' }), h('input.color', { type: 'color', value: '#5b8cff', aria: 'common.custom' })]),
+    h('textarea.textarea.mono', { aria: 'common.advanced', value: '.msg { border-radius: 12px; }\n.name { text-transform: uppercase; }' }),
+  ])]);
+
+  // ---------- range ----------
+  const range = (min, max, val, unit) => {
+    const inp = h('input', { type: 'range', min, max, value: val, aria: 'common.value' });
+    const out = h('output');
+    const sync = () => { inp.style.setProperty('--p', ((inp.value - min) * 100 / (max - min)) + '%'); out.textContent = inp.value + (unit ? ' ' + unit : ''); };
+    inp.addEventListener('input', sync); sync();
+    return h('div.range', [inp, out]);
+  };
+  sec('.range', [h('div.card.stack', [range(8, 80, 20, 'px'), range(0, 100, 60, '%'), range(0, 3600, 0, 's')])]);
+
+  // ---------- card + rows ----------
+  sec('.card .card-head .row', [h('div.card', [
+    h('div.card-head', [h('div', [h('h2', { i18n: 'common.chatOnStream' }), h('p.hint', { i18n: 'common.confirm.viewerVisible' })]), h('button.btn.small.ghost', [ic('external', 16), tx('common.open')])]),
+    h('div.row', [h('label.row-label', { for: 'r1' }, [h('span.title', { i18n: 'common.platform.all' }), h('span.hint', { i18n: 'common.confirm.viewerVisible' })]), h('div.row-control', h('input.switch#r1', { type: 'checkbox', checked: true }))]),
+    h('div.row', [h('div.row-label', [h('span.title', { i18n: 'common.theme.dark' })]), h('div.row-control', seg(['common.on', 'common.off'], 0, '.small'))]),
+    h('div.row', [h('div.row-label', [h('span.title', { i18n: 'common.custom' })]), h('div.row-control.wide', range(0, 100, 35, '%'))]),
+    h('div.row', [h('div.row-label', [h('span.title', { i18n: 'common.lang.auto' }), h('span.hint', { i18n: 'common.offline' })]), h('div.row-control', h('select.select', { style: 'width:auto', aria: 'common.lang.auto' }, ['common.lang.auto', 'common.lang.ru', 'common.lang.en'].map(k => h('option', { i18n: k }))))]),
+  ])]);
+
+  // ---------- list ----------
+  const item = (p, title, meta, extra) => h('div.list-item', [Icons.platform(p, { size: 20 }), h('div.grow', [h('span.title', title), h('span.meta', meta)])].concat(extra || []));
+  sec('.list .list-item', [h('div.list', [
+    item('youtube', 'youtube.com/@streamer', h('span', { i18n: 'common.state.ok' }), h('span.pill.ok', [ic('check', 14), tx('common.state.ok')])),
+    item('twitch', 'streamer', h('span', { i18n: 'common.state.connecting' }), h('span.spinner')),
+    item('kick', 'some-streamer', h('span', { i18n: 'common.state.wait' }), h('button.btn.small.icon.ghost', { aria: 'common.more' }, ic('more', 16))),
+    h('button.list-item', { 'aria-selected': 'true' }, [ic('palette'), h('div.grow', [h('span.title', { i18n: 'common.custom' }), h('span.meta', { i18n: 'common.default' })]), ic('chevron-right', 16)]),
+    h('div.list-item.dim', [h('span.drag', ic('drag', 18)), ic('image'), h('div.grow', [h('span.title', 'KEKW → catJAM'), h('span.meta', { i18n: 'common.off' })]), h('input.switch', { type: 'checkbox', aria: 'common.on' })]),
+  ])]);
+
+  // ---------- pills, counts ----------
+  sec('.pill .count', [h('div.card.cluster', [
+    h('span.pill', { i18n: 'common.default' }), h('span.pill.ok', [ic('check', 14), tx('common.state.ok')]), h('span.pill.warn', [ic('clock', 14), tx('common.state.wait')]),
+    h('span.pill.danger', [ic('alert', 14), tx('common.state.error')]), h('span.pill.accent', { i18n: 'common.custom' }), h('span.pill.outline', { i18n: 'common.optional' }),
+    h('span.pill.yt', 'YouTube'), h('span.pill.tw', 'Twitch'), h('span.pill.kk', 'Kick'), h('span.pill.small.accent', 'beta'), h('span.count', '3'), h('span.count', '128'),
+  ])]);
+
+  // ---------- tabs ----------
+  const tabs = h('div.tabs', { role: 'tablist' }, ['common.yourChat', 'common.chatOnStream', 'common.settings', 'common.help'].map((k, i) =>
+    h('button', { role: 'tab', 'aria-selected': String(i === 0), onclick: e => { for (const b of tabs.children) b.setAttribute('aria-selected', String(b === e.currentTarget)); } }, i === 2 ? [ic('gear', 16), tx(k)] : i === 0 ? [tx(k), h('span.count', '4')] : tx(k))));
+  sec('.tabs', [h('div.card', tabs)]);
+
+  // ---------- menu ----------
+  const menuItems = () => [
+    { heading: I18n.t('common.yourChat') },
+    { label: I18n.t('common.show'), icon: 'star', hint: I18n.t('common.confirm.viewerVisible'), run: () => Api.toast(I18n.t('common.saved'), { kind: 'ok' }) },
+    { label: I18n.t('common.copy'), icon: 'copy', run() {} },
+    { label: I18n.t('common.reload'), icon: 'refresh', disabled: true },
+    { label: I18n.t('common.lang.auto'), checked: true, run() {} },
+    '-',
+    { label: I18n.t('common.delete'), icon: 'trash', danger: true, run: () => Api.toast(I18n.t('common.error.generic'), { kind: 'error' }) },
+  ];
+  const menuBtn = h('button.btn', { 'aria-haspopup': 'menu', 'aria-expanded': 'false', id: 'menu-open', onclick: e => Api.menu(e.currentTarget, menuItems(), { align: 'start' }) }, [tx('common.more'), ic('chevron-down', 16)]);
+  const staticMenu = h('div.menu.sg-static-menu', { role: 'menu' }, [
+    h('div.menu-label', { i18n: 'common.yourChat' }),
+    h('button.menu-item', [ic('star', 18), h('span.menu-text', [tx('common.show'), h('small', { i18n: 'common.confirm.viewerVisible' })])]),
+    h('button.menu-item', [ic('copy', 18), h('span.menu-text', tx('common.copy')), h('span.kbd', 'Ctrl C')]),
+    h('button.menu-item', { disabled: true }, [ic('refresh', 18), h('span.menu-text', tx('common.reload'))]),
+    h('div.menu-sep'),
+    h('button.menu-item.danger', [ic('trash', 18), h('span.menu-text', tx('common.delete'))]),
+  ]);
+  sec('.menu (Api.menu)', [h('div.card.stack', [h('div', menuBtn), staticMenu])]);
+
+  // ---------- dialog ----------
+  const dlg = h('dialog.dialog', { 'aria-labelledby': 'dlg-t' }, [
+    h('div.dialog-head', [h('h2#dlg-t', { i18n: 'common.confirm.title' }), h('button.btn.icon.ghost', { aria: 'common.closeDialog', onclick: () => dlg.close() }, ic('close'))]),
+    h('div.dialog-body', [h('p', { i18n: 'common.confirm.irreversible' }), h('div.notice.warn', [ic('alert'), h('div.grow', h('span', { i18n: 'common.confirm.viewerVisible' }))])]),
+    h('div.dialog-foot', [h('button.btn', { i18n: 'common.cancel', onclick: () => dlg.close() }), h('button.btn.primary.danger', { i18n: 'common.delete', onclick: () => dlg.close() })]),
+  ]);
+  document.body.append(dlg);
+  sec('.dialog', [h('div.stack', [
+    h('div', h('button.btn#dlg-open', { onclick: () => dlg.showModal() }, [ic('trash', 18), tx('common.delete')])),
+    h('div.dialog.sg-static-dialog', [
+      h('div.dialog-head', [h('h2', { i18n: 'common.confirm.title' }), h('button.btn.icon.ghost', { aria: 'common.closeDialog' }, ic('close'))]),
+      h('div.dialog-body', [h('p', { i18n: 'common.confirm.irreversible' })]),
+      h('div.dialog-foot', [h('button.btn', { i18n: 'common.cancel' }), h('button.btn.primary.danger', { i18n: 'common.delete' })]),
+    ]),
+  ])]);
+
+  // ---------- toast ----------
+  sec('.toast (Api.toast)', [h('div.card.stack', [
+    h('div.cluster', [
+      h('button.btn.small', { id: 'toast-ok', onclick: () => Api.toast(I18n.t('common.saved'), { kind: 'ok' }) }, 'ok'),
+      h('button.btn.small', { id: 'toast-info', onclick: () => Api.toast(I18n.t('common.reconnecting')) }, 'info'),
+      h('button.btn.small', { id: 'toast-err', onclick: () => Api.toast(I18n.t('common.offline'), { kind: 'error' }) }, 'error'),
+      h('button.btn.small', { id: 'toast-act', onclick: () => Api.toast(I18n.t('common.saved'), { kind: 'ok', action: { label: I18n.t('common.undo'), run: () => Api.toast(I18n.t('common.done')) } }) }, 'action'),
+      h('button.btn.small', { id: 'api-off', onclick: async () => { const r = await Api.get('/api/app'); Api.toast(r.ok === false ? r.error : r.version, { kind: r.ok === false ? 'error' : 'ok' }); } }, 'Api.get'),
+    ]),
+    h('div.toast.toast-ok.sg-static-toast', [ic('check', 18), h('span.toast-text', { i18n: 'common.saved' }), h('button.btn.small.ghost.toast-action', { i18n: 'common.undo' }), h('button.btn.icon.small.ghost', { aria: 'common.close' }, ic('close', 16))]),
+    h('div.toast.toast-error.sg-static-toast', [ic('alert', 18), h('span.toast-text', { i18n: 'common.offline' }), h('button.btn.icon.small.ghost', { aria: 'common.close' }, ic('close', 16))]),
+  ])]);
+
+  // ---------- notice, empty ----------
+  sec('.notice', [h('div.stack', [
+    h('div.notice', [ic('info'), h('div.grow', [h('span.title', { i18n: 'common.connected' }), h('span.hint', { i18n: 'common.time.justNow' })])]),
+    h('div.notice.info', [ic('info'), h('div.grow', h('span', { i18n: 'common.newVersion' })), h('button.btn.small', { i18n: 'common.reload' })]),
+    h('div.notice.ok', [ic('check'), h('div.grow', h('span', { i18n: 'common.saved' }))]),
+    h('div.notice.warn', [ic('alert'), h('div.grow', h('span', { i18n: 'common.confirm.viewerVisible' }))]),
+    h('div.notice.danger', [ic('alert'), h('div.grow', [h('span.title', { i18n: 'common.state.error' }), h('span', { i18n: 'common.offline' })]), h('button.btn.small', { i18n: 'common.retry' })]),
+  ])]);
+  sec('.empty', [h('div.card', h('div.empty', [ic('message', 24), h('p.title', { i18n: 'common.empty.nothing' }), h('p', { i18n: 'common.empty.noResults' }), h('button.btn.primary', [ic('plus', 18), tx('common.add')])]))]);
+
+  // ---------- progress, groups, plurals ----------
+  sec('.spinner .skeleton', [h('div.card.stack', [
+    h('div.cluster', [h('span.spinner'), h('span.spinner.large'), h('button.btn.primary.busy', [h('span.spinner'), tx('common.saving')]), h('span.muted', { i18n: 'common.loading' })]),
+    h('div.cluster', { style: 'flex-wrap:nowrap' }, [h('span.skeleton.circle'), h('div.grow.stack.tight', [h('span.skeleton'), h('span.skeleton.short')])]),
+    h('span.skeleton.block'),
+  ])]);
+  sec('details.group', [h('div.card', [
+    h('details.group', { open: true }, [h('summary', [ic('sliders', 18), tx('common.settings')]), h('div.group-body.stack', [range(0, 32, 8, 'px'), h('p.hint', { i18n: 'common.confirm.viewerVisible' })])]),
+    h('details.group', [h('summary', [ic('palette', 18), tx('common.theme.dark')]), h('div.group-body', h('p.hint', { i18n: 'common.offline' }))]),
+    h('details.group', [h('summary', [ic('shield', 18), tx('common.advanced')]), h('div.group-body', h('p.hint', { i18n: 'common.offline' }))]),
+  ])]);
+  const plurals = h('div.card.stack.tight');
+  const fillPlurals = () => {
+    plurals.textContent = '';
+    for (const n of [1, 3, 5, 21, 1.5]) plurals.append(h('div.cluster', [h('span.code', String(n)), h('span', I18n.n('common.n.messages', n)), h('span.muted', I18n.n('common.ago.minutes', n))]));
+    plurals.append(h('div.muted', I18n.time(Date.UTC(2026, 11, 4, 18, 5)) + ' · ' + I18n.dateTime(Date.UTC(2026, 11, 4, 18, 5))));
+  };
+  fillPlurals();
+  I18n.onchange(fillPlurals);
+  sec('I18n.n / I18n.time', [plurals]);
+
+  // ---------- marks and icons ----------
+  sec('Icons.platform / Icons.badge', [h('div.card.cluster', [
+    Icons.platform('youtube', { size: 20 }), Icons.platform('twitch', { size: 20 }), Icons.platform('kick', { size: 20 }),
+    h('span.sep', { style: 'width:1px;height:20px;margin:0 4px' }),
+  ].concat(Icons.badgeTypes.map(b => Icons.badge(b, { size: 18, label: b }))))]);
+  sec('Icons.svg (20 px, 1.75)', [h('div.card', h('div.sg-icons', Icons.names.map(n => h('div.sg-icon', { title: n }, [ic(n), h('span', n)]))))], true);
+
+  // ---------- controls of this page ----------
+  const root = document.documentElement;
+  const params = new URLSearchParams(location.search);
+  const setTheme = v => {
+    if (v === 'light') root.setAttribute('data-theme', 'light'); else root.removeAttribute('data-theme');
+    for (const b of document.querySelectorAll('#theme > button')) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  };
+  setTheme(params.get('theme') === 'light' || root.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+  document.getElementById('theme').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.v); });
+  const markLang = () => { for (const b of document.querySelectorAll('#lang > button')) b.setAttribute('aria-pressed', String(b.dataset.v === I18n.lang)); };
+  markLang();
+  I18n.onchange(markLang);
+  document.getElementById('lang').addEventListener('click', e => { const b = e.target.closest('button'); if (b) I18n.setLang(b.dataset.v); });
+  I18n.apply();
+})();
+</script>
+</body>
+</html>

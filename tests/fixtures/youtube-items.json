@@ -1,0 +1,375 @@
+{
+ "paid": {
+  "liveChatPaidMessageRenderer": {
+   "id": "ChwKGkNKeVBsNVRYbDVjREZSYmNsQWtkSU9NYjNR",
+   "timestampUsec": "1790818614421337",
+   "authorName": {
+    "simpleText": "@viewer07"
+   },
+   "purchaseAmountText": {
+    "simpleText": "5,00 R$"
+   },
+   "message": {
+    "runs": [
+     {
+      "text": "My msg got erased :V...For batteries you got to check the WH..Up to 100 watt-hours you are fine "
+     },
+     {
+      "emoji": {
+       "emojiId": "UCgnfPPb9JI3e9A4cXHnWbyg/7yNQZZ3ZAoOLgwPP1pDYBg",
+       "shortcuts": [
+        ":_shioriStare:",
+        ":shioriStare:",
+        ":_Stare:",
+        ":Stare:"
+       ],
+       "searchTerms": [
+        "_shioriStare",
+        "shioriStare",
+        "_Stare",
+        "Stare"
+       ],
+       "image": {
+        "thumbnails": [
+         {
+          "url": "https://yt3.ggpht.com/v0ZPMa-m3-t1lJ5RZdDAgf7TboC0sv_i9gz5Mxt-8gEbMqVR5hQ2myrg3CjARuEyg3d5X5pV=w24-h24-c-k-nd",
+          "width": 24,
+          "height": 24
+         },
+         {
+          "url": "https://yt3.ggpht.com/v0ZPMa-m3-t1lJ5RZdDAgf7TboC0sv_i9gz5Mxt-8gEbMqVR5hQ2myrg3CjARuEyg3d5X5pV=w48-h48-c-k-nd",
+          "width": 48,
+          "height": 48
+         }
+        ],
+        "accessibility": {
+         "accessibilityData": {
+          "label": "shioriStare"
+         }
+        }
+       },
+       "isCustomEmoji": true
+      }
+     }
+    ]
+   },
+   "headerBackgroundColor": 4278239141,
+   "headerTextColor": 4278190080,
+   "bodyBackgroundColor": 4280150454,
+   "bodyTextColor": 4278190080,
+   "authorExternalChannelId": "UCfixture0005xxxxxxxxxxx",
+   "authorNameTextColor": 2315255808,
+   "timestampColor": 2147483648,
+   "authorBadges": [
+    {
+     "liveChatAuthorBadgeRenderer": {
+      "customThumbnail": {
+       "thumbnails": [
+        {
+         "url": "https://yt3.ggpht.com/lGEILkYujgdq-CfddLhnGFm0-t3V0GhFjg7Xk8rSwUM3ui5mwLJEAHarJlKwHLVw-EDc18d22yc=s16-c-k",
+         "width": 16,
+         "height": 16
+        },
+        {
+         "url": "https://yt3.ggpht.com/lGEILkYujgdq-CfddLhnGFm0-t3V0GhFjg7Xk8rSwUM3ui5mwLJEAHarJlKwHLVw-EDc18d22yc=s32-c-k",
+         "width": 32,
+         "height": 32
+        }
+       ]
+      },
+      "tooltip": "Спонсор (2 года)",
+      "accessibility": {
+       "accessibilityData": {
+        "label": "Спонсор (2 года)"
+       }
+      }
+     }
+    }
+   ],
+   "textInputBackgroundColor": 822083583,
+   "isV2Style": true
+  }
+ },
+ "paidV2": {
+  "liveChatPaidMessageRenderer": {
+   "id": "ChwKGkNMUHo1OXJRbDVjREZRdkpjZ2tkRTlFYmlB",
+   "timestampUsec": "1790816882406336",
+   "authorName": {
+    "simpleText": "@viewer264"
+   },
+   "purchaseAmountText": {
+    "simpleText": "9,99 $"
+   },
+   "message": {
+    "runs": [
+     {
+      "text": "I understand mixed feelings and personally I feel this is a free pass out.. leave them until they experience the real, natural way that doesn’t happen instantly.. just my opinion "
+     }
+    ]
+   },
+   "headerBackgroundColor": 4294947584,
+   "headerTextColor": 3741319168,
+   "bodyBackgroundColor": 4294953512,
+   "bodyTextColor": 3741319168,
+   "authorExternalChannelId": "UCfixture0257xxxxxxxxxxx",
+   "authorNameTextColor": 2315255808,
+   "timestampColor": 2147483648,
+   "textInputBackgroundColor": 822083583,
+   "isV2Style": true
+  }
+ },
+ "member": {
+  "liveChatMembershipItemRenderer": {
+   "id": "Ci8KLUNNeVF1NWlLMTVZREZjT1hfUWNka3hReGVnLUxveU1lc0lELTM1ODE2Mzc2MQ%3D%3D",
+   "timestampUsec": "1790818806214291",
+   "authorExternalChannelId": "UCfixture0012xxxxxxxxxxx",
+   "headerPrimaryText": {
+    "runs": [
+     {
+      "text": "Спонсор ("
+     },
+     {
+      "text": "26"
+     },
+     {
+      "text": " месяцев)"
+     }
+    ]
+   },
+   "headerSubtext": {
+    "simpleText": "Bookwyrm"
+   },
+   "message": {
+    "runs": [
+     {
+      "text": "26 months? Good times-good times."
+     },
+     {
+      "emoji": {
+       "emojiId": "UCgnfPPb9JI3e9A4cXHnWbyg/UjoBZbLsL6SQ_9EP--ut8As",
+       "shortcuts": [
+        ":_shioriComfy:",
+        ":shioriComfy:",
+        ":_Comfy:",
+        ":Comfy:"
+       ],
+       "searchTerms": [
+        "_shioriComfy",
+        "shioriComfy",
+        "_Comfy",
+        "Comfy"
+       ],
+       "image": {
+        "thumbnails": [
+         {
+          "url": "https://yt3.ggpht.com/FxZF2WR4YP9bR_aB2yT3gl7ABnH3OWr7Fg7qukNgbQFqwNHfIzIA4oPwfSgkxBQ8L0Tb-vv7mg=w24-h24-c-k-nd",
+          "width": 24,
+          "height": 24
+         },
+         {
+          "url": "https://yt3.ggpht.com/FxZF2WR4YP9bR_aB2yT3gl7ABnH3OWr7Fg7qukNgbQFqwNHfIzIA4oPwfSgkxBQ8L0Tb-vv7mg=w48-h48-c-k-nd",
+          "width": 48,
+          "height": 48
+         }
+        ],
+        "accessibility": {
+         "accessibilityData": {
+          "label": "shioriComfy"
+         }
+        }
+       },
+       "isCustomEmoji": true
+      }
+     }
+    ]
+   },
+   "authorName": {
+    "simpleText": "@viewer14"
+   },
+   "authorBadges": [
+    {
+     "liveChatAuthorBadgeRenderer": {
+      "customThumbnail": {
+       "thumbnails": [
+        {
+         "url": "https://yt3.ggpht.com/lGEILkYujgdq-CfddLhnGFm0-t3V0GhFjg7Xk8rSwUM3ui5mwLJEAHarJlKwHLVw-EDc18d22yc=s16-c-k",
+         "width": 16,
+         "height": 16
+        },
+        {
+         "url": "https://yt3.ggpht.com/lGEILkYujgdq-CfddLhnGFm0-t3V0GhFjg7Xk8rSwUM3ui5mwLJEAHarJlKwHLVw-EDc18d22yc=s32-c-k",
+         "width": 32,
+         "height": 32
+        }
+       ]
+      },
+      "tooltip": "Спонсор (2 года)",
+      "accessibility": {
+       "accessibilityData": {
+        "label": "Спонсор (2 года)"
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "gift": {
+  "giftMessageViewModel": {
+   "text": {
+    "content": "отправлен подарок \"Звезда\"",
+    "styleRuns": [
+     {
+      "startIndex": 0,
+      "length": 26
+     }
+    ]
+   },
+   "authorName": {
+    "content": "@viewer263 ",
+    "styleRuns": [
+     {
+      "startIndex": 0,
+      "length": 14
+     }
+    ]
+   },
+   "id": "ChwKGkNPbXdwSjI0bDVjREZhbnpQd1FkWXdZU2Vn",
+   "giftImage": {
+    "sources": [
+     {
+      "url": "//www.gstatic.com/youtube/img/pdg/gift/assets/silver_star_v2_320x320.png=w480-h480",
+      "width": 480,
+      "height": 480
+     },
+     {
+      "url": "//www.gstatic.com/youtube/img/pdg/gift/assets/silver_star_v2_320x320.png=w640-h640",
+      "width": 640,
+      "height": 640
+     }
+    ]
+   },
+   "giftImageA11yLabel": "Пользователь @viewer263 отправил подарок: Звезда"
+  }
+ },
+ "giftPurchase": {
+  "liveChatSponsorshipsGiftPurchaseAnnouncementRenderer": {
+   "id": "ChwKGkNGSVhUVVJFLUdJRlQtUFVSQ0hBU0UtMDE",
+   "timestampUsec": "1790818678000000",
+   "authorExternalChannelId": "UCfixture0001xxxxxxxxxxx",
+   "header": {
+    "liveChatSponsorshipsHeaderRenderer": {
+     "authorName": {
+      "simpleText": "@viewer01"
+     },
+     "primaryText": {
+      "runs": [
+       {
+        "text": "Этот пользователь подарил некоторым зрителям (всего их ",
+        "bold": true
+       },
+       {
+        "text": "50",
+        "bold": true
+       },
+       {
+        "text": ") спонсорство канала \"",
+        "bold": true
+       },
+       {
+        "text": "Shiori Novella Ch. hololive",
+        "bold": true
+       },
+       {
+        "text": "\"",
+        "bold": true
+       }
+      ]
+     },
+     "authorBadges": [
+      {
+       "liveChatAuthorBadgeRenderer": {
+        "customThumbnail": {
+         "thumbnails": [
+          {
+           "url": "https://yt3.ggpht.com/lGEILkYujgdq-CfddLhnGFm0-t3V0GhFjg7Xk8rSwUM3ui5mwLJEAHarJlKwHLVw-EDc18d22yc=s16-c-k",
+           "width": 16,
+           "height": 16
+          },
+          {
+           "url": "https://yt3.ggpht.com/lGEILkYujgdq-CfddLhnGFm0-t3V0GhFjg7Xk8rSwUM3ui5mwLJEAHarJlKwHLVw-EDc18d22yc=s32-c-k",
+           "width": 32,
+           "height": 32
+          }
+         ]
+        },
+        "tooltip": "Спонсор (2 года)",
+        "accessibility": {
+         "accessibilityData": {
+          "label": "Спонсор (2 года)"
+         }
+        }
+       }
+      }
+     ],
+     "image": {
+      "thumbnails": [
+       {
+        "url": "https://www.gstatic.com/youtube/img/sponsorships/sponsorships_gift_purchase_announcement_artwork.png"
+       }
+      ]
+     }
+    }
+   }
+  }
+ },
+ "memberNew": {
+  "liveChatMembershipItemRenderer": {
+   "id": "ChwKGkNJVGtoODdXbDVjREZabnp3Z1FkM2RNbW9B",
+   "timestampUsec": "1790818453164936",
+   "authorExternalChannelId": "UCfixture0002xxxxxxxxxxx",
+   "headerSubtext": {
+    "runs": [
+     {
+      "text": "Добро пожаловать на уровень \""
+     },
+     {
+      "text": "Page"
+     },
+     {
+      "text": "\"!"
+     }
+    ]
+   },
+   "authorName": {
+    "simpleText": "@viewer04"
+   },
+   "authorBadges": [
+    {
+     "liveChatAuthorBadgeRenderer": {
+      "customThumbnail": {
+       "thumbnails": [
+        {
+         "url": "https://yt3.ggpht.com/B6h_9JEHE0BXwlZbTG9hsn7L4p-t4hJDQ680oCtA65nSmlM3vTVsr15kyJFJ8KjrJgH5zd-bjQ=s16-c-k",
+         "width": 16,
+         "height": 16
+        },
+        {
+         "url": "https://yt3.ggpht.com/B6h_9JEHE0BXwlZbTG9hsn7L4p-t4hJDQ680oCtA65nSmlM3vTVsr15kyJFJ8KjrJgH5zd-bjQ=s32-c-k",
+         "width": 32,
+         "height": 32
+        }
+       ]
+      },
+      "tooltip": "Новый спонсор",
+      "accessibility": {
+       "accessibilityData": {
+        "label": "Новый спонсор"
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,13 @@
+{
+  "chat.combo": "×{n}",
+  "chat.viaUnknown": "Из чата партнёра",
+  "chat.via": "Из чата {name}",
+  "chat.desk.hint": "Тяните за эту полосу, чтобы подвинуть; за край или угол — чтобы растянуть.",
+  "chat.sample.name1": "Pixel_Pirate",
+  "chat.sample.text1": "Всем привет, отличный стрим сегодня",
+  "chat.sample.name2": "lena.plays",
+  "chat.sample.text2": "А какие настройки графики стоят?",
+  "chat.sample.name3": "StarDust",
+  "chat.sample.event3": "Super Chat · 500,00 ₽",
+  "chat.sample.text3": "Спасибо за стрим, так держать"
+}

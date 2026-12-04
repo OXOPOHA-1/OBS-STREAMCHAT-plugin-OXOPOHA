@@ -1,0 +1,13 @@
+{
+  "chat.combo": "×{n}",
+  "chat.viaUnknown": "From a partner's chat",
+  "chat.via": "From the chat of {name}",
+  "chat.desk.hint": "Drag this bar to move the chat; drag an edge or a corner to resize it.",
+  "chat.sample.name1": "Pixel_Pirate",
+  "chat.sample.text1": "Hi everyone, great stream today",
+  "chat.sample.name2": "lena.plays",
+  "chat.sample.text2": "What graphics settings are you on?",
+  "chat.sample.name3": "StarDust",
+  "chat.sample.event3": "Super Chat · $5.00",
+  "chat.sample.text3": "Thanks for the stream, keep it up"
+}

@@ -1,0 +1,1254 @@
+{
+ "current": {
+  "censor": {
+   "enabled": true,
+   "mode": "stars",
+   "whitelist": "кот"
+  },
+  "rules": [
+   {
+    "id": "r1",
+    "pattern": "один",
+    "image": {
+     "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+     "name": "n",
+     "source": "7tv",
+     "id": "AAA"
+    },
+    "at": 5
+   },
+   {
+    "id": "r2",
+    "pattern": "два",
+    "image": {
+     "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+     "name": "n",
+     "source": "7tv",
+     "id": "AAA"
+    },
+    "at": 5
+   }
+  ],
+  "antispam": {
+   "enabled": true,
+   "repeats": 3
+  },
+  "commands": {
+   "who": "owner"
+  }
+ },
+ "cases": [
+  {
+   "patch": {},
+   "ops": null,
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {
+    "censor": {
+     "mode": "hide"
+    }
+   },
+   "ops": null,
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "hide",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {
+    "censor": 5,
+    "commands": [
+     1
+    ],
+    "antispam": {
+     "repeats": 500
+    }
+   },
+   "ops": null,
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 20,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {
+    "rules": [
+     {
+      "id": "n",
+      "pattern": "new",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "at": 5
+     }
+    ]
+   },
+   "ops": null,
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "n",
+      "kind": "word",
+      "pattern": "new",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {
+    "rules": {
+     "a": 1
+    }
+   },
+   "ops": null,
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {
+    "rules": []
+   },
+   "ops": null,
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {
+    "antispam": {
+     "window": 10,
+     "combo": "count"
+    }
+   },
+   "ops": null,
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 10,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {},
+   "ops": [
+    {
+     "op": "upsert",
+     "rule": {
+      "id": "r1",
+      "pattern": "первый",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "at": 5
+     }
+    },
+    {
+     "op": "upsert",
+     "rule": {
+      "id": "r3",
+      "pattern": "три",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "at": 5
+     }
+    },
+    {
+     "op": "remove",
+     "id": "r2"
+    }
+   ],
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "первый",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r3",
+      "kind": "word",
+      "pattern": "три",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {},
+   "ops": [
+    {
+     "op": "remove",
+     "id": "zzz"
+    },
+    {
+     "op": "remove"
+    },
+    {
+     "op": "upsert"
+    },
+    {
+     "op": "upsert",
+     "rule": []
+    },
+    null,
+    5,
+    {
+     "op": "x"
+    }
+   ],
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {
+    "rules": [
+     {
+      "id": "x",
+      "pattern": "old",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "at": 5
+     }
+    ]
+   },
+   "ops": [
+    {
+     "op": "upsert",
+     "rule": {
+      "id": "x",
+      "pattern": "new",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "at": 5
+     }
+    }
+   ],
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "x",
+      "kind": "word",
+      "pattern": "new",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {
+    "highlight": {
+     "words": "a,b"
+    },
+    "commands": {
+     "add": "!x"
+    }
+   },
+   "ops": [],
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!x",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [
+      "a",
+      "b"
+     ],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": 7,
+   "ops": null,
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": null,
+   "ops": null,
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {},
+   "ops": "x",
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {},
+   "ops": [
+    {
+     "op": "upsert",
+     "rule": {
+      "id": "r1",
+      "pattern": "",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "at": 5
+     }
+    }
+   ],
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "два",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  },
+  {
+   "patch": {},
+   "ops": [
+    {
+     "op": "upsert",
+     "rule": {
+      "id": "r2",
+      "pattern": "sameid-new",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "at": 5
+     }
+    },
+    {
+     "op": "upsert",
+     "rule": {
+      "id": "r2",
+      "pattern": "again",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "at": 5
+     }
+    }
+   ],
+   "out": {
+    "censor": {
+     "enabled": true,
+     "mode": "stars",
+     "image": null,
+     "groups": {},
+     "extra": [],
+     "whitelist": "кот"
+    },
+    "rules": [
+     {
+      "id": "r1",
+      "kind": "word",
+      "pattern": "один",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     },
+     {
+      "id": "r2",
+      "kind": "word",
+      "pattern": "again",
+      "anyCase": false,
+      "forms": false,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      },
+      "enabled": true,
+      "by": "панель",
+      "at": 5
+     }
+    ],
+    "commands": {
+     "enabled": true,
+     "add": "!замена",
+     "remove": "!убрать",
+     "who": "owner"
+    },
+    "antispam": {
+     "enabled": true,
+     "repeats": 3,
+     "window": 60,
+     "flood": 0,
+     "exemptMods": true,
+     "dock": "dim"
+    },
+    "highlight": {
+     "enabled": true,
+     "words": [],
+     "users": [],
+     "overlay": false,
+     "color": "#FFB020"
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,7607 @@
+[
+ {
+  "input": null,
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": null,
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {},
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": [],
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": "x",
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": 5,
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": "x"
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": null,
+   "rules": [
+    null,
+    1
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "kind": "phrase"
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "kind": "text"
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "text",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "!cmd",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "command",
+     "pattern": "!cmd",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "a b",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "phrase",
+     "pattern": "a b",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "<3",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "text",
+     "pattern": "<3",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "  😂  ",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "text",
+     "pattern": "😂",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "text",
+     "pattern": "😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂😂",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": " a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b ",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "phrase",
+     "pattern": "a b a b a b a b a b a b a b a b a b a b a b a b a b a b a b",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": 123,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "123",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": 1.5,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "text",
+     "pattern": "1.5",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": 1e+21,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "1e+21",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": 1e-7,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "1e-7",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": true,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": [
+      "a"
+     ],
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "anyCase": "true",
+     "forms": "1",
+     "enabled": "false"
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": true,
+     "forms": true,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": false,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "anyCase": 1,
+     "forms": 1,
+     "enabled": 0
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": true,
+     "forms": true,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": false,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "anyCase": null,
+     "enabled": null
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": false,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "anyCase": "yes",
+     "forms": 2
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "два слова",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "forms": true
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "phrase",
+     "pattern": "два слова",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "forms": true,
+     "kind": "text"
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "text",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "by": "  me  "
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "me",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "by": ""
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "by": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "5",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5,
+     "by": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 0
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": "NOW"
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": -1
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": "NOW"
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": "17"
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 17
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 1.5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 2
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 2.5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 3
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": [
+      9
+     ]
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 9
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": true
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 1
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": null
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": "NOW"
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "bad id",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r_08182eb9286b",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "ok_id-1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "ok_id-1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxxx",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r_82155a33336d",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "xxxxxxxxxxxxxxxxxxxxxxxx",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": 7,
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r_efe2a2b27485",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    },
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    },
+    {
+     "id": "r2",
+     "pattern": "кот",
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    },
+    {
+     "id": "r_69e4562409f9",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    },
+    {
+     "id": "r2",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+      "name": "n",
+      "source": "7tv",
+      "id": "AAA"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": null,
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "http://x.com/a.png"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://x.com/a.png"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://x.com/a.png",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "HTTPS://X.COM:443/a b.png?q=1#h"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://x.com/a%20b.png?q=1#h",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://x.com/a.png",
+      "source": "upload"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://x.com/a.png",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "/img/0123456789abcdef.png",
+      "source": "emote"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "/img/0123456789abcdef.png",
+      "name": "",
+      "source": "upload"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "/img/0123456789abcdef.PNG"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://u:p@x.com/"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://x.com/a'b"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://x.com/日本語"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://x.com/%E6%97%A5%E6%9C%AC%E8%AA%9E",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://日本語.jp/"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://xn--wgv71a119e.jp/",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://[::1]:8080/a"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://[::1]:8080/a",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://x.com/%zz"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://x.com/%zz",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://x.com/a\\b"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://x.com/a/b",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://localhost/"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://localhost/",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://x.com/",
+      "name": " \t a\n b ",
+      "id": "AB_-1"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://x.com/",
+      "name": "a b",
+      "source": "url",
+      "id": "AB_-1"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://x.com/",
+      "id": "a b"
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://x.com/",
+      "name": "",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": {
+      "url": "https://x.com/",
+      "name": 5
+     },
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [
+    {
+     "id": "r1",
+     "kind": "word",
+     "pattern": "кот",
+     "anyCase": false,
+     "forms": false,
+     "image": {
+      "url": "https://x.com/",
+      "name": "5",
+      "source": "url"
+     },
+     "enabled": true,
+     "by": "панель",
+     "at": 5
+    }
+   ],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": [],
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "rules": [
+    {
+     "id": "r1",
+     "pattern": "кот",
+     "image": "https://x.com/",
+     "at": 5
+    }
+   ]
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": {
+    "enabled": "true",
+    "mode": "hide",
+    "whitelist": "a\r\nb\rc\td\u0001ef\u000bg",
+    "image": {
+     "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+     "name": "n",
+     "source": "7tv",
+     "id": "AAA"
+    }
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": true,
+    "mode": "hide",
+    "image": {
+     "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+     "name": "n",
+     "source": "7tv",
+     "id": "AAA"
+    },
+    "groups": {},
+    "extra": [],
+    "whitelist": "a\nb\nc d e f g"
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": {
+    "mode": "bogus",
+    "whitelist": 5,
+    "enabled": null
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": {
+    "enabled": null
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": []
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": "x"
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": {
+    "groups": {
+     "hui": {
+      "enabled": false
+     },
+     "shluha": {},
+     "english": {
+      "enabled": "true"
+     },
+     "zzz": {
+      "enabled": null
+     },
+     "Bad": {},
+     "1x": {},
+     "ok_1": {
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      }
+     },
+     "arr": [],
+     "str": "x",
+     "nul": null
+    }
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {
+     "hui": {
+      "enabled": false,
+      "image": null
+     },
+     "shluha": {
+      "enabled": false,
+      "image": null
+     },
+     "english": {
+      "enabled": true,
+      "image": null
+     },
+     "zzz": {
+      "enabled": false,
+      "image": null
+     },
+     "ok_1": {
+      "enabled": true,
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      }
+     },
+     "arr": {
+      "enabled": true,
+      "image": null
+     }
+    },
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": {
+    "groups": [
+     1,
+     2
+    ]
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": {
+    "groups": null
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": {
+    "extra": [
+     {
+      "id": "a",
+      "word": " Hi "
+     },
+     {
+      "id": "a",
+      "word": "dup"
+     },
+     {
+      "word": 5
+     },
+     {
+      "word": ""
+     },
+     null,
+     "x",
+     {
+      "word": "z",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      }
+     },
+     {
+      "id": "bad id",
+      "word": "q"
+     }
+    ]
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [
+     {
+      "id": "a",
+      "word": "Hi",
+      "image": null
+     },
+     {
+      "id": "w_64a752ba9df3",
+      "word": "dup",
+      "image": null
+     },
+     {
+      "id": "w_80bae8790ebe",
+      "word": "5",
+      "image": null
+     },
+     {
+      "id": "w_5231b66f1384",
+      "word": "z",
+      "image": {
+       "url": "https://cdn.7tv.app/emote/AAA/2x.webp",
+       "name": "n",
+       "source": "7tv",
+       "id": "AAA"
+      }
+     },
+     {
+      "id": "w_2b4e376ca0c8",
+      "word": "q",
+      "image": null
+     }
+    ],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": {
+    "extra": "x"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "censor": {
+    "extra": {
+     "0": {
+      "word": "a"
+     }
+    }
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!a",
+    "remove": "!b",
+    "who": "owner",
+    "enabled": false
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": false,
+    "add": "!a",
+    "remove": "!b",
+    "who": "owner"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!A",
+    "remove": "!a"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!A",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!замена",
+    "remove": "!ЗАМЕНА"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!убрать"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "remove": "!замена"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!убрать",
+    "remove": "!замена"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!убрать",
+    "remove": "!замена",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "a"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!a b"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": " !x "
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!x",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!x\u0001y"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!xy",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!ыыыыыыыыыыыыыыыыыыыыыыыыыыыыы"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!ыыыыыыыыыыыыыыыыыыыыыыыыыыыыы",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!ыыыыыыыыыыыыыыыыыыыыыыыыыыыыыы"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!😂😂"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!😂😂",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": "!a b"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "add": 5
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "who": "all"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "commands": {
+    "enabled": "no"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": false,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "enabled": 1,
+    "repeats": 5,
+    "window": 120,
+    "flood": 3,
+    "exemptMods": false,
+    "dock": "hide"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": true,
+    "repeats": 5,
+    "window": 120,
+    "flood": 3,
+    "exemptMods": false,
+    "dock": "hide"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": 0
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 1,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": 21
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 20,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": "5"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 5,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": "x"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": ""
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": null
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": 2.5
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 3,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": 3.5
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 4,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": [
+     3
+    ]
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 3,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": []
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 1,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": {}
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": true
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 1,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": false
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 1,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": "0x5"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 5,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": " 7 "
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 7,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": "1e1"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 10,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": "Infinity"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "repeats": "-Infinity"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "window": 4
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 5,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "window": 3601
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 3600,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "window": "0b101"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 5,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "window": "0o17"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 15,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "flood": 1
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 2,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "flood": 0.4
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "flood": 0.5
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 2,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "flood": 1.4
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 2,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "flood": 50.4
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 50,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "flood": 51
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 50,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "flood": -2
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "flood": "3"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 3,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "dock": "other"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "exemptMods": "true"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "exemptMods": "TRUE"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": false,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "antispam": {
+    "exemptMods": null
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": false,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "enabled": false,
+    "words": "a, b\nA,,c",
+    "users": [
+     "@x",
+     "@@y",
+     "@",
+     "X"
+    ],
+    "overlay": 1,
+    "color": "#abc"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": false,
+    "words": [
+     "a",
+     "b",
+     "c"
+    ],
+    "users": [
+     "x",
+     "y",
+     "X"
+    ],
+    "overlay": true,
+    "color": "#abc"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "words": [
+     "a",
+     "A",
+     5,
+     null,
+     {},
+     " b "
+    ],
+    "users": "@a,@A,b"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [
+     "a",
+     "5",
+     "b"
+    ],
+    "users": [
+     "a",
+     "b"
+    ],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "color": "#ABCDEF"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#ABCDEF"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "color": " #abc "
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#abc"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "color": "#abcd"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "color": "red"
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "color": 5
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "words": [
+     "w0",
+     "w1",
+     "w2",
+     "w3",
+     "w4",
+     "w5",
+     "w6",
+     "w7",
+     "w8",
+     "w9",
+     "w10",
+     "w11",
+     "w12",
+     "w13",
+     "w14",
+     "w15",
+     "w16",
+     "w17",
+     "w18",
+     "w19",
+     "w20",
+     "w21",
+     "w22",
+     "w23",
+     "w24",
+     "w25",
+     "w26",
+     "w27",
+     "w28",
+     "w29",
+     "w30",
+     "w31",
+     "w32",
+     "w33",
+     "w34",
+     "w35",
+     "w36",
+     "w37",
+     "w38",
+     "w39",
+     "w40",
+     "w41",
+     "w42",
+     "w43",
+     "w44",
+     "w45",
+     "w46",
+     "w47",
+     "w48",
+     "w49",
+     "w50",
+     "w51",
+     "w52",
+     "w53",
+     "w54",
+     "w55",
+     "w56",
+     "w57",
+     "w58",
+     "w59",
+     "w60",
+     "w61",
+     "w62",
+     "w63",
+     "w64",
+     "w65",
+     "w66",
+     "w67",
+     "w68",
+     "w69",
+     "w70",
+     "w71",
+     "w72",
+     "w73",
+     "w74",
+     "w75",
+     "w76",
+     "w77",
+     "w78",
+     "w79",
+     "w80",
+     "w81",
+     "w82",
+     "w83",
+     "w84",
+     "w85",
+     "w86",
+     "w87",
+     "w88",
+     "w89",
+     "w90",
+     "w91",
+     "w92",
+     "w93",
+     "w94",
+     "w95",
+     "w96",
+     "w97",
+     "w98",
+     "w99",
+     "w100",
+     "w101",
+     "w102",
+     "w103",
+     "w104",
+     "w105",
+     "w106",
+     "w107",
+     "w108",
+     "w109",
+     "w110",
+     "w111",
+     "w112",
+     "w113",
+     "w114",
+     "w115",
+     "w116",
+     "w117",
+     "w118",
+     "w119",
+     "w120",
+     "w121",
+     "w122",
+     "w123",
+     "w124",
+     "w125",
+     "w126",
+     "w127",
+     "w128",
+     "w129",
+     "w130",
+     "w131",
+     "w132",
+     "w133",
+     "w134",
+     "w135",
+     "w136",
+     "w137",
+     "w138",
+     "w139",
+     "w140",
+     "w141",
+     "w142",
+     "w143",
+     "w144",
+     "w145",
+     "w146",
+     "w147",
+     "w148",
+     "w149"
+    ]
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [
+     "w0",
+     "w1",
+     "w2",
+     "w3",
+     "w4",
+     "w5",
+     "w6",
+     "w7",
+     "w8",
+     "w9",
+     "w10",
+     "w11",
+     "w12",
+     "w13",
+     "w14",
+     "w15",
+     "w16",
+     "w17",
+     "w18",
+     "w19",
+     "w20",
+     "w21",
+     "w22",
+     "w23",
+     "w24",
+     "w25",
+     "w26",
+     "w27",
+     "w28",
+     "w29",
+     "w30",
+     "w31",
+     "w32",
+     "w33",
+     "w34",
+     "w35",
+     "w36",
+     "w37",
+     "w38",
+     "w39",
+     "w40",
+     "w41",
+     "w42",
+     "w43",
+     "w44",
+     "w45",
+     "w46",
+     "w47",
+     "w48",
+     "w49",
+     "w50",
+     "w51",
+     "w52",
+     "w53",
+     "w54",
+     "w55",
+     "w56",
+     "w57",
+     "w58",
+     "w59",
+     "w60",
+     "w61",
+     "w62",
+     "w63",
+     "w64",
+     "w65",
+     "w66",
+     "w67",
+     "w68",
+     "w69",
+     "w70",
+     "w71",
+     "w72",
+     "w73",
+     "w74",
+     "w75",
+     "w76",
+     "w77",
+     "w78",
+     "w79",
+     "w80",
+     "w81",
+     "w82",
+     "w83",
+     "w84",
+     "w85",
+     "w86",
+     "w87",
+     "w88",
+     "w89",
+     "w90",
+     "w91",
+     "w92",
+     "w93",
+     "w94",
+     "w95",
+     "w96",
+     "w97",
+     "w98",
+     "w99"
+    ],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "users": [
+     "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+    ]
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [
+     "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+    ],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "words": [
+     "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+    ]
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [
+     "яяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяяя"
+    ],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "words": 5
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": {
+    "words": null
+   }
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ },
+ {
+  "input": {
+   "highlight": []
+  },
+  "out": {
+   "censor": {
+    "enabled": false,
+    "mode": "image",
+    "image": null,
+    "groups": {},
+    "extra": [],
+    "whitelist": ""
+   },
+   "rules": [],
+   "commands": {
+    "enabled": true,
+    "add": "!замена",
+    "remove": "!убрать",
+    "who": "mods"
+   },
+   "antispam": {
+    "enabled": false,
+    "repeats": 2,
+    "window": 60,
+    "flood": 0,
+    "exemptMods": true,
+    "dock": "dim"
+   },
+   "highlight": {
+    "enabled": true,
+    "words": [],
+    "users": [],
+    "overlay": false,
+    "color": "#FFB020"
+   }
+  }
+ }
+]

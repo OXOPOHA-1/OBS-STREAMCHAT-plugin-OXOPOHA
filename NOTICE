@@ -1,0 +1,27 @@
+Stream Chat (OBS-STREAMCHAT-plugin-OXOPOHA)
+Copyright (C) 2026 OXOPOHA
+https://github.com/OXOPOHA-1/OBS-STREAMCHAT-plugin-OXOPOHA
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, version 3.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+See the GNU General Public License in the LICENSE file for more details.
+
+Additional term under section 7(b) of the licence: every copy and every work based on this
+program must keep this notice and credit the author, OXOPOHA, where it lists its authors or
+credits.
+
+Third-party parts
+-----------------
+
+The libraries built into the plugin and the bundled Monocraft font are listed, with their
+licences, in THIRD-PARTY.md.
+
+OBS Studio is a project of the OBS Project (https://obsproject.com), licensed under the GNU
+General Public License version 2 or later. This plugin is not affiliated with or endorsed by
+the OBS Project.
+
+Stream Chat is an unofficial tool. It is not affiliated with or endorsed by YouTube, Google,
+Twitch, Amazon or Kick. All names and marks belong to their owners.
