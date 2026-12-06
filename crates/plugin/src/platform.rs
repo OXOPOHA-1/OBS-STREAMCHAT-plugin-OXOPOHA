@@ -13,6 +13,8 @@ pub enum Library {
     Frontend,
     /// Qt's widget library, as shipped with OBS Studio.
     QtWidgets,
+    /// Qt's core library.
+    QtCore,
 }
 
 #[cfg(windows)]
@@ -75,6 +77,7 @@ mod imp {
             Library::Obs => "obs.dll",
             Library::Frontend => "obs-frontend-api.dll",
             Library::QtWidgets => "Qt6Widgets.dll",
+            Library::QtCore => "Qt6Core.dll",
         };
         let file = wide(file);
         // SAFETY: both strings are NUL-terminated; GetModuleHandleW does not change ref counts.

@@ -108,6 +108,15 @@ impl QtWidgets {
         }
     }
 
+    /// `QWidget::show()` alone, without raising or activating.
+    ///
+    /// # Safety
+    /// UI thread; `widget` is a live `QWidget*`.
+    pub unsafe fn show_widget(&self, widget: *mut c_void) {
+        // SAFETY: caller's contract.
+        unsafe { (self.show)(widget) }
+    }
+
     /// # Safety
     /// UI thread; `widget` is a live `QWidget*`.
     pub unsafe fn set_minimum_size(&self, widget: *mut c_void, width: i32, height: i32) {
@@ -171,4 +180,40 @@ pub unsafe fn win_id(widget: *mut c_void) -> usize {
 pub fn get() -> Option<&'static QtWidgets> {
     static QT: OnceLock<Option<QtWidgets>> = OnceLock::new();
     QT.get_or_init(QtWidgets::resolve).as_ref()
+}
+
+/// Puts `new` into the dock widget `dock` in place of `old`, and has Qt delete `old` (with the
+/// browser in it) from the event loop. Optional like [`hide`]: `false`, and nothing changed, if
+/// this Qt does not export the two functions.
+///
+/// # Safety
+/// UI thread; `dock` is a live `QDockWidget*` whose widget is `old`; `new` is a live widget
+/// without a parent.
+pub unsafe fn swap_dock_widget(dock: *mut c_void, old: *mut c_void, new: *mut c_void) -> bool {
+    type SetWidget = unsafe extern "C" fn(this: *mut c_void, widget: *mut c_void);
+    #[cfg(windows)]
+    const SET_WIDGET: &CStr = c"?setWidget@QDockWidget@@QEAAXPEAVQWidget@@@Z";
+    #[cfg(not(windows))]
+    const SET_WIDGET: &CStr = c"_ZN11QDockWidget9setWidgetEP7QWidget";
+    #[cfg(windows)]
+    const DELETE_LATER: &CStr = c"?deleteLater@QObject@@QEAAXXZ";
+    #[cfg(not(windows))]
+    const DELETE_LATER: &CStr = c"_ZN7QObject11deleteLaterEv";
+    static FOUND: OnceLock<Option<(SetWidget, Action)>> = OnceLock::new();
+    let found = FOUND.get_or_init(|| {
+        let set = platform::find_symbol(Library::QtWidgets, SET_WIDGET);
+        let delete = platform::find_symbol(Library::QtCore, DELETE_LATER);
+        // SAFETY: each address is cast to the prototype of the Qt function its name encodes.
+        (!set.is_null() && !delete.is_null()).then(|| unsafe {
+            (std::mem::transmute::<*mut c_void, SetWidget>(set), std::mem::transmute::<*mut c_void, Action>(delete))
+        })
+    });
+    let Some((set_widget, delete_later)) = found else { return false };
+    // SAFETY: caller's contract. setWidget leaves the old widget alive as a child of the dock;
+    // deleteLater frees it once control is back in the event loop, not inside this call.
+    unsafe {
+        set_widget(dock, new);
+        delete_later(old);
+    }
+    true
 }

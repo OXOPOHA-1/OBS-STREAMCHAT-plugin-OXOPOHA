@@ -2526,7 +2526,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "streamchat-accounts"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "log",
  "parking_lot",
@@ -2540,7 +2540,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-core"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "log",
  "parking_lot",
@@ -2551,7 +2551,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-emotes"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "log",
  "parking_lot",
@@ -2566,7 +2566,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-kick"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "log",
  "serde",
@@ -2578,7 +2578,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-net"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "arc-swap",
  "async-compression",
@@ -2605,7 +2605,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-obs"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "cc",
  "log",
@@ -2616,7 +2616,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-overlay"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "serde_json",
  "tao",
@@ -2625,7 +2625,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-pics"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "log",
  "parking_lot",
@@ -2639,7 +2639,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-rules"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "log",
  "serde",
@@ -2651,7 +2651,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-server"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "axum",
  "bytes",
@@ -2680,7 +2680,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-standalone"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "log",
  "streamchat-core",
@@ -2689,7 +2689,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-twitch"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "log",
  "parking_lot",
@@ -2700,7 +2700,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-youtube"
-version = "2.0.0-beta.1"
+version = "2.0.0-beta.2"
 dependencies = [
  "log",
  "parking_lot",

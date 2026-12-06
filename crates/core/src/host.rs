@@ -163,6 +163,11 @@ pub trait Backend: Send + Sync + 'static {
     /// Runs a named action: `clear`, `feature-clear`, `feature-next`, `test` (bound to host
     /// hotkeys) or `open-styles` (show the style editor in the dock).
     fn action(&self, name: &str);
+    /// How many dock pages are connected to the engine right now; `None` if this engine cannot
+    /// tell. The host uses it to notice a dock whose page never loaded.
+    fn dock_pages(&self) -> Option<u32> {
+        None
+    }
     /// Stops everything and waits (briefly) until it has stopped.
     fn shutdown(&self);
 }

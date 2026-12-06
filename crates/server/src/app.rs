@@ -357,6 +357,10 @@ impl Backend for App {
         }
     }
 
+    fn dock_pages(&self) -> Option<u32> {
+        Some(self.shared.hub.counts().dock)
+    }
+
     fn shutdown(&self) {
         // Idempotent: the host calls it at exit, and dropping the handle calls it again.
         let Some(rt) = self.runtime.lock().take() else { return };

@@ -29,6 +29,14 @@ const MIN_WIDTH: i32 = 360;
 const MIN_HEIGHT: i32 = 320;
 /// Marker file in the data folder: the dock has been shown once.
 const SHOWN_MARKER: &str = "dock-shown";
+/// How long the dock may be on screen without its page connected to the engine before its
+/// browser is made again (see [`watch_repaint`]). The page normally connects in 2 to 8 seconds.
+const NO_PAGE_LIMIT: Duration = Duration::from_secs(20);
+/// How many times per OBS session the browser is made again; after that it is left alone.
+const MAX_REMAKES: u32 = 3;
+/// Test switch: the first browser of the dock opens this address instead of the dock page, so
+/// that a dock whose page never loads can be checked (`STREAM_CHAT_TEST_DOCK_URL=http://127.0.0.1:9/`).
+const TEST_URL_VAR: &str = "STREAM_CHAT_TEST_DOCK_URL";
 
 struct Dock {
     /// obs-browser's `QCef*`, ours to delete.
@@ -93,7 +101,11 @@ pub fn create() {
         log::warn!(target: "plugin", "obs-browser returned no browser panel interface: no dock");
         return;
     }
-    let url = cstring(&dock_url(state::port()));
+    let url = std::env::var(TEST_URL_VAR).ok().filter(|u| u.starts_with("http://127.0.0.1:"));
+    if let Some(test) = &url {
+        log::warn!(target: "plugin", "{TEST_URL_VAR}: the dock first opens {test}");
+    }
+    let url = cstring(&url.unwrap_or_else(|| dock_url(state::port())));
     // SAFETY: live QCef on the UI thread; the shim catches C++ exceptions.
     let widget = unsafe { sys::sc_qcef_create_widget(qcef, url.as_ptr()) };
     if widget.is_null() {
@@ -172,14 +184,21 @@ pub fn show_first_time() {
     }
 }
 
-/// Keeps the dock from staying blank.
+/// Keeps the dock from staying blank, in two ways.
 ///
 /// OBS's embedded browser sometimes shows nothing but white in a dock that has just come back on
 /// screen: after OBS starts, or after its window was minimised and restored (seen with OBS 33.0.3
 /// and a floating dock on 2026-12-04; the page itself was running and connected the whole time).
 /// Any resize of the dock brings the picture back. So a small thread watches whether the dock is
 /// on screen and, each time it appears, refits the browser's window to its place, which is what a
-/// resize does. It asks the system twice a second and does nothing else; it ends with the dock.
+/// resize does. It asks the system twice a second; it ends with the dock.
+///
+/// Second, the dock's browser sometimes never opens its page at all (seen on 2026-12-06 in the
+/// streamer's own OBS 33.0.3, on the first start of the plugin: the browser window was there, the
+/// page was never requested, and the dock stayed white for eleven minutes, while the same setup
+/// loaded it in 3 seconds on every later try). So while the dock is on screen the watcher also
+/// asks the engine whether a dock page is connected; after [`NO_PAGE_LIMIT`] without one it makes
+/// the browser again ([`remake_browser`]), at most [`MAX_REMAKES`] times per session.
 fn watch_repaint() {
     const EVERY: Duration = Duration::from_millis(500);
     // The picture is sometimes lost a moment after the window appears: refit then, and again later.
@@ -187,6 +206,9 @@ fn watch_repaint() {
     let started = std::thread::Builder::new().name("stream-chat dock repaint".into()).spawn(|| {
         let mut shown = false;
         let mut since = u32::MAX;
+        let limit = (NO_PAGE_LIMIT.as_millis() / EVERY.as_millis()) as u32;
+        let mut without_page = 0u32;
+        let mut remakes = 0u32;
         while HAS_DOCK.load(Ordering::Acquire) {
             std::thread::sleep(EVERY);
             let hwnd = WIDGET_WINDOW.load(Ordering::Acquire);
@@ -217,11 +239,61 @@ fn watch_repaint() {
                     since = u32::MAX;
                 }
             }
+            // Only time on screen counts: a hidden dock may well have no page yet.
+            match state::backend().and_then(|b| b.dock_pages()) {
+                Some(0) if now => without_page += 1,
+                Some(0) => {}
+                _ => without_page = 0,
+            }
+            if without_page >= limit && remakes < MAX_REMAKES {
+                without_page = 0;
+                remakes += 1;
+                log::warn!(target: "plugin", "the dock has shown no page for {} s: making its browser again ({remakes} of {MAX_REMAKES})", NO_PAGE_LIMIT.as_secs());
+                ui::post(remake_browser);
+            }
         }
     });
     if let Err(e) = started {
         log::warn!(target: "plugin", "the dock repaint watcher did not start: {e}");
     }
+}
+
+/// Replaces the dock's browser widget with a new one that opens the dock page. UI thread.
+///
+/// The old widget, with its browser, is deleted by Qt from the event loop (obs-browser closes the
+/// browser in its destructor, as when a custom browser dock is removed).
+fn remake_browser() {
+    let Some(qt) = qt::get() else { return };
+    let mut guard = dock();
+    let Some(dock) = guard.as_mut() else { return };
+    // SAFETY: UI thread; the widget lives until `destroy`, which also runs on this thread.
+    let holder = unsafe { qt.parent_widget(dock.widget) };
+    if holder.is_null() {
+        return;
+    }
+    let url = cstring(&dock_url(state::port()));
+    // SAFETY: live QCef on the UI thread; the shim catches C++ exceptions.
+    let widget = unsafe { sys::sc_qcef_create_widget(dock.qcef, url.as_ptr()) };
+    if widget.is_null() {
+        log::warn!(target: "plugin", "obs-browser could not create a new dock browser");
+        return;
+    }
+    // SAFETY: UI thread; `holder` is the QDockWidget OBS made around `dock.widget`, and `widget`
+    // is new and has no parent yet.
+    let swapped = unsafe {
+        qt.set_minimum_size(widget, MIN_WIDTH, MIN_HEIGHT);
+        qt::swap_dock_widget(holder, dock.widget, widget)
+    };
+    if !swapped {
+        // This Qt cannot swap widgets: the new one is not used. Qt frees it with the application.
+        log::warn!(target: "plugin", "the dock browser could not be replaced (Qt functions missing)");
+        return;
+    }
+    // SAFETY: as above; a widget put into a visible dock must be shown by hand.
+    unsafe { qt.show_widget(widget) };
+    dock.widget = widget;
+    WIDGET_WINDOW.store(0, Ordering::Release);
+    log::info!(target: "plugin", "dock browser made again");
 }
 
 /// Hides the OBS main window before the dock is removed at exit.
