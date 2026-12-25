@@ -1,0 +1,2 @@
+# The same line ends everywhere: tests and shaders read the files as they are.
+* text=auto eol=lf

@@ -28,7 +28,7 @@ jobs:
       - run: cargo +1.99 clippy --locked --workspace --all-targets
       # The oldest version that is promised in Cargo.toml.
       - run: rustup toolchain install 1.96 --profile minimal
-      - run: cargo +1.96 test --locked --workspace
+      - run: cargo +1.96 test --locked --workspace --no-fail-fast
       - run: node tools/third-party.mjs --check
 
   pages:
