@@ -26,7 +26,7 @@ js/stage-view.js  StageView: a chat drawn by the program, on a canvas of any pag
 js/look/          the designer of chat looks: its parts, controls, gallery and moving picture
 js/settings/      one file per settings section, each calls Settings.register({...})
 locale/<lang>/<area>.json   areas: common, chat, dock, settings, filters, look (ru, uk and en, same keys)
-fonts/            Monocraft (the "Pixel" style), SIL Open Font License
+fonts/            the 12 fonts that come with the plugin (css/fonts.css), SIL Open Font License
 dev/              mock engine, screenshot tool, style guide, dictionary check; never embedded
 ```
 

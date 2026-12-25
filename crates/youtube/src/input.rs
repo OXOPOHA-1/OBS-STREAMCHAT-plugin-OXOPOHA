@@ -259,7 +259,7 @@ mod tests {
             parse_input("Мой.канал", false),
             ch("https://www.youtube.com/@%D0%9C%D0%BE%D0%B9.%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB", "@Мой.канал")
         );
-        let id = "UCgnfPPb9JI3e9A4cXHnWbyg";
+        let id = "UCaaaaaaaaaaaaaaaaaaaaaa";
         assert_eq!(parse_input(id, false), Some(ChannelEntry::id(id)));
         assert_eq!(parse_input(&format!("youtube.com/channel/{id}/streams"), false), Some(ChannelEntry::id(id)));
         assert_eq!(parse_input("", false), None);
@@ -324,8 +324,8 @@ mod tests {
     fn keys() {
         assert_eq!(parse_input("@a_b", false).unwrap().key(), "youtube:ch:https://www.youtube.com/@a_b");
         assert_eq!(
-            parse_input("UCgnfPPb9JI3e9A4cXHnWbyg", false).unwrap().key(),
-            "youtube:ch:UCgnfPPb9JI3e9A4cXHnWbyg"
+            parse_input("UCaaaaaaaaaaaaaaaaaaaaaa", false).unwrap().key(),
+            "youtube:ch:UCaaaaaaaaaaaaaaaaaaaaaa"
         );
         assert_eq!(parse_input("youtu.be/dQw4w9WgXcQ", false).unwrap().key(), "youtube:ch:v:dQw4w9WgXcQ");
         assert_eq!(parse_input("youtu.be/dQw4w9WgXcQ", true).unwrap().key(), "youtube:v:dQw4w9WgXcQ");

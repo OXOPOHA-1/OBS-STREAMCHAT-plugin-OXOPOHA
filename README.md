@@ -162,6 +162,7 @@ They open with the gear in the dock. Everything is saved as you change it.
 | Kick chat is a few seconds late | Kick changed its chat service; until the plugin reconnects it reads the message list instead. It recovers by itself. |
 | The chat on the scene is empty | Check that the channels are entered and connected (*Settings → Channels and sign-in*), then send test messages from the dock's "⋯" menu. |
 | The dock stays white | Change its size a little. If that does not help, restart OBS and make a report. |
+| The OBS window no longer fits its contents after a dock was dragged | Restart OBS. |
 | Something else | *Settings → App → Make a report*, and attach the file to an [issue](../../issues). |
 
 ## ▲ How it works
