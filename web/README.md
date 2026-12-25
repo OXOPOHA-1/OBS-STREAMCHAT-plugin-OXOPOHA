@@ -32,8 +32,6 @@ dev/              mock engine, screenshot tool, style guide, dictionary check; n
 
 ## Contracts
 
-In short:
-
 - **Text.** Every visible string comes from `I18n.t` / `I18n.n` or a `data-i18n*` attribute.
   One key per whole sentence; Russian and English files have identical keys
   (`node web/dev/check-locales.mjs` checks keys and `{placeholders}`).
@@ -64,7 +62,7 @@ node web/dev/mock-server.mjs --port 8100
 Open `http://127.0.0.1:8100/` for links to every page. Switches in the page address:
 `?lang=ru|uk|en`, `?theme=light`, `?scenario=calm|busy|empty`, `?account=out|pending|in`,
 `?offline=1`, `?fail=1`, `?host=standalone`, `?firstrun=1`; the overlay also takes `?style=<id>`
-and any look key. Use ports 8100-8199 (4777-4780 belong to the real app).
+and any look key. Use ports 8100-8199.
 
 Screenshots with headless Edge: `node web/dev/shot.mjs --url "<url>" --out <file.png> --width 320,420,1100`
 (see `dev/README.md`). Edge is newer than Chromium 103 and will not warn about new features:

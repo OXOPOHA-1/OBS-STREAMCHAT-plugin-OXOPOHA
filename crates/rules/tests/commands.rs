@@ -273,7 +273,7 @@ fn seventv_ids() {
 async fn ported_command_scenarios() {
     let _g = lang(Lang::Ru).await;
     let base = json!({ "rules": [
-        rule("r_flag", FLAG0, false), rule("r_ev", "ЕВГЕХА", false), rule("r_yo", "ухтрём", false), rule("r_joy", ":joy:", false)
+        rule("r_flag", FLAG0, false), rule("r_ev", "АНТОХА", false), rule("r_yo", "ухтрём", false), rule("r_joy", ":joy:", false)
     ], "commands": { "enabled": true } });
     let r = rig(base);
 
@@ -293,12 +293,12 @@ async fn ported_command_scenarios() {
     assert_eq!(r.find("😎").len(), 1);
     assert_eq!(r.find("😎")[0]["kind"], "text", "an emoji becomes a symbols rule");
 
-    let e = r.say(Platform::Kick, vec![text("!замена евгеха "), kick_emote()]).await;
+    let e = r.say(Platform::Kick, vec![text("!замена антоха "), kick_emote()]).await;
     assert!(e.ok, "{e:?}");
-    assert_eq!(r.find("евгеха").len(), 1);
-    assert_eq!(r.find("евгеха")[0]["id"], "r_ev");
-    assert_eq!(r.find("евгеха")[0]["anyCase"], true);
-    assert!(r.find("ЕВГЕХА").is_empty(), "the exact rule was updated, not duplicated");
+    assert_eq!(r.find("антоха").len(), 1);
+    assert_eq!(r.find("антоха")[0]["id"], "r_ev");
+    assert_eq!(r.find("антоха")[0]["anyCase"], true);
+    assert!(r.find("АНТОХА").is_empty(), "the exact rule was updated, not duplicated");
 
     let e = r.say(Platform::Kick, vec![text("!замена точно синема "), kick_emote()]).await;
     assert!(e.ok && e.text.contains("точно как написано"), "{e:?}");

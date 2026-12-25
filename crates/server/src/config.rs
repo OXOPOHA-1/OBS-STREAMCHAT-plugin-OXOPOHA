@@ -24,7 +24,7 @@ use tokio::sync::Notify;
 
 use crate::styles::{self, Style, saved};
 
-/// The port tried first. Deliberately not 4777, which version 1 uses and may still be running.
+/// The port tried first.
 pub const DEFAULT_PORT: u16 = 4790;
 const MAX_CHANNELS: usize = 30;
 const KEEP_CONFIG_COPIES: usize = 14;
@@ -424,7 +424,7 @@ pub fn from_value(value: Value) -> Parsed {
             o.insert(key.into(), list);
         }
     }
-    // A version 1 file carries the port of the old program; this one has its own.
+    // The port in a version 1 file is not taken over.
     if v1_look.is_some() || !o.contains_key("defaultStyle") {
         o.remove("port");
     }

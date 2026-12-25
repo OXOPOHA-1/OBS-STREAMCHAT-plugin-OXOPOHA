@@ -24,7 +24,7 @@ use crate::poll::Window;
 use crate::target::KickTarget;
 
 fn slug() -> String {
-    std::env::var("KICK_LIVE_SLUG").unwrap_or_else(|_| "maddyson".into())
+    std::env::var("KICK_LIVE_SLUG").unwrap_or_else(|_| "kick".into())
 }
 
 /// When each message read from the list arrived (wall clock) and when Kick says it was written, in ms.

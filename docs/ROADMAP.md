@@ -11,9 +11,7 @@ Writing and moderating from the dock on YouTube and Kick. Put off for now; what 
   shipping a secret if Kick asks for one.
 * YouTube's official API gives one application 10,000 units a day for all of its users together
   (a message costs 20, a ban 200), so one shared key cannot serve every streamer. The choices are
-  a key each streamer creates in Google's console, a quota increase from Google, or acting through
-  a YouTube chat page signed in inside OBS's embedded browser (unofficial, and Google may refuse
-  that sign-in).
+  a key each streamer creates in Google's console or a quota increase from Google.
 
 Until then the plugin reads those chats without an account.
 

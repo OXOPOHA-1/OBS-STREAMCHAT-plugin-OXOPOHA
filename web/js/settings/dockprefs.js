@@ -36,7 +36,6 @@
 //                                         or commands); validated by config::clean_dock
 // Repeated messages in the dock are not a dock key: they follow filters.antispam.comboDock
 // (true = the dock does what the stream does with repeats, false = the dock shows every message).
-// Sound: the dock makes none, by design; there is deliberately no key for it.
 (function () {
   'use strict';
   const { h, icon } = Settings;

@@ -237,7 +237,7 @@ fn js_text(v: &Value) -> String {
 
 /// Finds messages that mention the streamer or a word of theirs.
 ///
-/// Whole words in any case; from five letters on in other forms too («Максос» → «Максосу»), shorter
+/// Whole words in any case; from five letters on in other forms too («Стример» → «Стримеру»), shorter
 /// ones not: «макс» does not find «максимум».
 pub struct Mentions {
     patterns: Vec<Pattern>,

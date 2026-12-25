@@ -1,7 +1,7 @@
 // Settings section "Spam" (id "antispam"). Uses FilterKit from settings/filters.js.
 //
 // filters.antispam = {
-//   combo: count|row|hide|off (count: the ×N combo card of the overlay; row: one row with ×N), comboWindow: 5..600 s, comboDock: bool      repeats by *different* people (api-v2.md)
+//   combo: count|row|hide|off (count: the ×N combo card of the overlay; row: one row with ×N), comboWindow: 5..600 s, comboDock: bool      repeats by *different* people
 //   enabled, repeats: 1..20, window: 5..3600 s, flood: 0|2..50 per 10 s, exemptMods, dock: dim|hide
 // }                                                                    one person's repeats and flood
 (function () {

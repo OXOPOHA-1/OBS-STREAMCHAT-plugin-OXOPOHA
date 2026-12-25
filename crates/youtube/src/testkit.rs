@@ -35,8 +35,8 @@ fn jsonl(name: &str) -> Vec<Value> {
     fixture(name).lines().filter(|l| !l.trim().is_empty()).map(|l| serde_json::from_str(l).unwrap()).collect()
 }
 
-pub fn shiori() -> Vec<Value> {
-    jsonl("youtube-shiori.jsonl")
+pub fn history() -> Vec<Value> {
+    jsonl("youtube-history.jsonl")
 }
 
 pub fn moderated() -> Vec<Value> {

@@ -39,7 +39,6 @@ const argv = process.argv.slice(2);
 const flag = name => argv.includes(name);
 const opt = (name, def) => { const i = argv.indexOf(name); return i >= 0 && argv[i + 1] ? argv[i + 1] : def; };
 const PORT = parseInt(opt('--port', '8100'), 10);
-if (PORT >= 4777 && PORT <= 4780) { console.error('Ports 4777-4780 belong to the real app. Use 8100-8199.'); process.exit(2); }
 const LANGS = ['en', 'ru', 'uk'];
 const DEFAULT_LANG = LANGS.includes(opt('--lang', '')) ? opt('--lang') : 'ru';
 const SCENARIOS = ['calm', 'busy', 'stream', 'empty'];

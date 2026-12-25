@@ -37,7 +37,7 @@ fn superchat(id: &str) -> Value {
         "user": { "id": "UCfixture0189xxxxxxxxxxx", "name": "@viewer191", "color": "#33d7c9",
                   "badges": [{ "type": "member", "url": "https://yt3.ggpht.com/x=s32-c-k", "title": "2" }] },
         "parts": [
-            { "t": "text", "v": "Hey shiori " },
+            { "t": "text", "v": "Hey marina " },
             { "t": "emote", "name": ":backhand_index_pointing_right:", "emoji": true, "char": "👉",
               "url": "https://fonts.gstatic.com/s/e/notoemoji/15.1/1f449/72.png" }
         ],

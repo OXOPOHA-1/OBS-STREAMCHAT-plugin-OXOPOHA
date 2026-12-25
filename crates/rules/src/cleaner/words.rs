@@ -59,7 +59,7 @@ impl Item {
 #[derive(Debug)]
 pub(super) struct Pattern {
     items: Vec<Item>,
-    /// After the last item more letters may follow, also after a hyphen («Евгех»: Евгеху, Евгехой).
+    /// After the last item more letters may follow, also after a hyphen («Антох»: Антоху, Антохой).
     forms: bool,
 }
 
@@ -249,8 +249,8 @@ mod tests {
 
     #[test]
     fn forms_take_the_whole_word() {
-        let pattern = Pattern::text(stem("Евгеха"), true, true);
-        assert_eq!(word(&pattern, "привет евгехой-кот!").as_deref(), Some("евгехой-кот"));
+        let pattern = Pattern::text(stem("Антоха"), true, true);
+        assert_eq!(word(&pattern, "привет антохой-кот!").as_deref(), Some("антохой-кот"));
         assert_eq!(stem("кот"), "кот");
         assert_eq!(stem("мяу"), "мяу");
     }

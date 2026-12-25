@@ -18,7 +18,7 @@
 // so moving a slider never rebuilds rows. Rows are rebuilt only when the *set* of visible messages
 // changes (platforms, events, commands, max, fade time, hidden users, filters, repeats).
 //
-// Performance properties kept from version 1: the DOM holds at most `max` rows; a new message with
+// What keeps it fast: the DOM holds at most `max` rows; a new message with
 // pictures waits for them (at most 2 s) so it never flashes empty; the dock scrolls at most once per
 // frame; no layout is read while writing rows (except in the dock while it holds still, see
 // "dock scrolling").
@@ -69,7 +69,7 @@
     comboBgColor: '#14161b', comboBg: 86, comboTint: 'tiers', comboTintColor: '#ffd23f', comboGlow: true,
     featured: 'top', featLayout: 'push', featSpace: 25, css: '',
   });
-  // Global keys merged into every look by the engine (api-v2.md, "SSE"): hidden users and how long
+  // Global keys merged into every look by the engine: hidden users and how long
   // "show on screen" stays.
   const GLOBAL_KEYS = ['bots', 'featuredSec', 'featuredOn'];
 

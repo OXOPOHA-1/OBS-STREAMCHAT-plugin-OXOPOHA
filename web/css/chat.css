@@ -171,8 +171,8 @@ html.overlay-page, html.overlay-page body {
    Two shapes:
      bar-shape-edge  a bracket on the very edge that curls round the message's rounded corners.
                      Drawn as a one-sided border of a box with the message's own shape: an inset
-                     shadow gives the same bracket, but leaves a hairline along the whole top and
-                     bottom edge on fractional positions, which shimmered while the chat moved
+                     shadow would leave a hairline along the whole top and bottom edge on
+                     fractional positions
      bar-shape-bar   a straight bar of its own, set inside the corners
    Colour: --stripe (platform, name, chosen; events and mentions have their own). Thickness:
    --c-stripe. Roundness of its ends: --c-bar-round (0 square … 1 fully round). */

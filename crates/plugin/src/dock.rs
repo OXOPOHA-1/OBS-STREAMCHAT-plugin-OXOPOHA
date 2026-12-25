@@ -636,11 +636,10 @@ pub fn theme_changed() {
 
 /// Hides the OBS main window before the dock is removed at exit.
 ///
-/// Removing a browser dock takes OBS's embedded browser a while (seconds, here up to twenty), and
+/// Removing a browser dock takes OBS's embedded browser a while (seconds, sometimes many), and
 /// it waits in an event loop of its own. OBS announces its exit with the main window still shown
-/// and its scenes already freed, so in that time a click, a move or a resize of the window reached
-/// OBS code that used freed objects: OBS crashed while closing (seen twice on 2026-12-04, crash
-/// address in qt6core under obs64's own handler). Qt hides the window by itself as soon as the
+/// and its scenes already freed, so in that time a click, a move or a resize of the window can
+/// reach OBS code that uses freed objects, and OBS crashes while closing. Qt hides the window by itself as soon as the
 /// close event returns; this only does it before the slow part instead of after.
 fn hide_main_window(qt: &qt::Qt) {
     // SAFETY: UI thread, frontend alive (this runs from the EXIT event); the main window outlives it.

@@ -202,8 +202,8 @@ html.dock-page body { min-width: 0; }
 .mode-dock .chat-list > :first-child { margin-top: 0; }
 /* the combo place of the own chat: above the messages, one compact line per combo (the cards are
    drawn by js/chat-core.js exactly as on stream; nothing in them is clickable) */
-/* They lie over the top rows instead of taking room from the list: a list whose height changed
-   with every card that came or went had to re-pin its scroll each time, and twitched. */
+/* They lie over the top rows instead of taking room from the list: otherwise its height would change
+   with every card that comes or goes, and its scroll would have to be pinned again each time. */
 .chat.mode-dock { position: relative; }
 .mode-dock .chat-combos {
   position: absolute; left: 0; right: 0; top: 0; z-index: 3;

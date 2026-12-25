@@ -68,7 +68,6 @@ mod tests {
             ("@viewer78", "#eddc7d"),
             ("Макс", "#ef61df"),
             ("xQc", "#58ee5d"),
-            ("bratishkinoff", "#c3bf41"),
             ("nightbot", "#b573f2"),
             ("Zoë", "#f254c3"),
             ("日本語", "#77eea5"),

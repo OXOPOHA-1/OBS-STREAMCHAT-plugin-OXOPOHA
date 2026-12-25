@@ -499,18 +499,18 @@ fn pattern_keys_and_same_rule() {
     assert_eq!(pattern_key("\u{fe0e}a", true), "a");
 
     let rules = vec![
-        json!({ "pattern": "ЕВГЕХА", "anyCase": false }),
+        json!({ "pattern": "АНТОХА", "anyCase": false }),
         json!({ "pattern": "кот", "anyCase": true }),
         json!({ "pattern": "Кот", "anyCase": false }),
         json!({ "pattern": flag0, "anyCase": false }),
     ];
-    assert_eq!(find_same_rule(&rules, "евгеха", true), Some(0), "any case finds the exact rule of another case");
-    assert_eq!(find_same_rule(&rules, "евгеха", false), None);
-    assert_eq!(find_same_rule(&rules, "ЕВГЕХА", true), Some(0));
+    assert_eq!(find_same_rule(&rules, "антоха", true), Some(0), "any case finds the exact rule of another case");
+    assert_eq!(find_same_rule(&rules, "антоха", false), None);
+    assert_eq!(find_same_rule(&rules, "АНТОХА", true), Some(0));
     assert_eq!(find_same_rule(&rules, "Кот", false), Some(2));
     assert_eq!(find_same_rule(&rules, "КОТ", true), Some(1));
     assert_eq!(find_same_rule(&rules, flag, true), Some(3));
-    assert_eq!(find_same_rule(&rules, "ЕВГЕХА", false), Some(0));
+    assert_eq!(find_same_rule(&rules, "АНТОХА", false), Some(0));
     assert_eq!(find_same_rule(&rules, "кот", false), Some(1), "identical text in another mode");
     assert_eq!(find_same_rule(&[json!(null), json!(5), json!({ "pattern": "a" })], "a", false), Some(2));
     assert_eq!(find_same_rule(&[], "a", true), None);

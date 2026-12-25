@@ -1,5 +1,5 @@
 //! The chat reader on recorded `get_live_chat` answers (`tests/fixtures/youtube-*`: viewer names
-//! and channel ids replaced, tracking fields removed). `youtube-shiori.jsonl` is a run of answers
+//! and channel ids replaced, tracking fields removed). `youtube-history.jsonl` is a run of answers
 //! (the first one is the chat history), `youtube-moderated.jsonl` holds gifts, an approved message,
 //! deletions and bans, `youtube-items.json` single items.
 
@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::chat::{ChatReader, ChatSetup};
 use crate::context::YouTube;
-use crate::testkit::{Kit, NOW, fresh, items, moderated, shiori};
+use crate::testkit::{Kit, NOW, fresh, history, items, moderated};
 
 const SHOWN: &[&str] = &[
     "liveChatTextMessageRenderer",
@@ -103,7 +103,7 @@ async fn every_message_after_connecting_is_shown() {
     let c = Chat::new();
     let mut l = c.kit.listen();
     let chat = c.reader("fixture0001", 0);
-    let all = shiori();
+    let all = history();
     chat.take(&all[0], false);
     for res in &all[1..] {
         assert!(chat.take(res, false).is_some(), "has a continuation");
@@ -147,7 +147,7 @@ async fn emoji_standard_ones_keep_the_character_custom_ones_are_learned() {
     let c = Chat::new();
     let mut l = c.kit.listen();
     let chat = c.reader("fixture0002", 0);
-    for res in shiori() {
+    for res in history() {
         chat.take(&res, false);
     }
     let parts: Vec<Value> =
@@ -178,7 +178,7 @@ async fn placeholders_tickers_notices_and_unknown_actions_are_not_shown() {
     let c = Chat::new();
     let mut l = c.kit.listen();
     let chat = c.reader("fixture0003", 0);
-    let mut odd: Vec<Value> = shiori()
+    let mut odd: Vec<Value> = history()
         .iter()
         .chain(moderated().iter())
         .flat_map(actions_of)
@@ -215,7 +215,7 @@ async fn no_continuation_or_a_replay_continuation_ends_the_chat() {
     let replay = json!({ "continuationContents": { "liveChatContinuation": {
         "continuations": [{ "liveChatReplayContinuationData": { "continuation": "x" } }], "actions": [] } } });
     assert_eq!(chat.take(&replay, false), None);
-    assert_eq!(chat.take(&shiori()[1], false).unwrap().continuation, "fixture-continuation-1");
+    assert_eq!(chat.take(&history()[1], false).unwrap().continuation, "fixture-continuation-1");
 }
 
 // ---- history
@@ -225,7 +225,7 @@ async fn started_mid_stream_old_messages_are_not_shown_new_ones_are() {
     let c = Chat::new();
     let mut l = c.kit.listen();
     let chat = c.reader("fixture0005", 0);
-    let all = shiori();
+    let all = history();
     chat.take(&fresh(&all[0], 2000), true);
     assert!(l.pushed().is_empty());
     chat.take(&fresh(&all[1], 0), false);
@@ -249,7 +249,7 @@ fn times(items: &[Value]) -> Vec<i64> {
 
 #[tokio::test]
 async fn stream_found_while_running_everything_since_the_last_check_is_shown() {
-    let res = fresh(&shiori()[0], 1000);
+    let res = fresh(&history()[0], 1000);
     let items = shown_items(&res);
     let times = times(&items);
     let since = times[times.len() / 2];
@@ -263,7 +263,7 @@ async fn stream_found_while_running_everything_since_the_last_check_is_shown() {
 
 #[tokio::test]
 async fn history_older_than_three_minutes_is_never_shown() {
-    let res = fresh(&shiori()[0], 4 * 60_000);
+    let res = fresh(&history()[0], 4 * 60_000);
     let c = Chat::new();
     let mut l = c.kit.listen();
     c.reader("fixture0007", NOW as i64 - 60 * 60_000).take(&res, true);
@@ -273,7 +273,7 @@ async fn history_older_than_three_minutes_is_never_shown() {
 #[tokio::test]
 async fn reconnecting_to_the_same_stream_shows_only_what_was_not_shown() {
     let c = Chat::new();
-    let all = shiori();
+    let all = history();
     let first = fresh(&all[0], 5000);
     let a = c.reader("fixtureRECN", 0);
     let mut la = c.kit.listen();
@@ -293,7 +293,7 @@ async fn reconnecting_to_the_same_stream_shows_only_what_was_not_shown() {
 
 #[tokio::test]
 async fn after_a_restart_only_unseen_items_are_shown_and_a_stale_record_is_ignored() {
-    let res = fresh(&shiori()[0], 3000);
+    let res = fresh(&history()[0], 3000);
     let items = shown_items(&res);
     let half = items.len() / 2;
     let last_ts = item_ms(&items[half - 1]);
@@ -375,11 +375,11 @@ async fn old_style_deletions() {
 // ---- held messages (replaceChatItemAction)
 
 fn text0() -> Value {
-    shown_items(&shiori()[1])[0].clone()
+    shown_items(&history()[1])[0].clone()
 }
 
 fn placeholder() -> Value {
-    actions_of(&shiori()[0])
+    actions_of(&history()[0])
         .into_iter()
         .map(|a| a["addChatItemAction"]["item"].clone())
         .find(|i| type_of(i) == "liveChatPlaceholderItemRenderer")
@@ -492,7 +492,7 @@ async fn super_chat_amount_colour_text_and_emoji() {
     let m = one(&fx["paid"]).await;
     // YouTube puts a no-break space into the amount: "5,00 R$".
     assert_eq!(m["event"], json!({ "type": "superchat", "label": "Super Chat · 5,00\u{a0}R$", "color": "#1de9b6" }));
-    assert!(text(&m["parts"]).starts_with("My msg got erased"));
+    assert!(text(&m["parts"]).starts_with("hello everyone"));
     assert_eq!(m["parts"].as_array().unwrap().last().unwrap()["t"], "emote");
     assert_eq!(m["user"]["badges"][0]["type"], "member");
     let v2 = one(&fx["paidV2"]).await;
@@ -521,7 +521,7 @@ async fn memberships_renewed_and_new() {
     let fx = items();
     let m = one(&fx["member"]).await;
     assert_eq!(m["event"], json!({ "type": "member", "label": "Спонсор (26 месяцев)" }));
-    assert!(text(&m["parts"]).starts_with("26 months?"));
+    assert!(text(&m["parts"]).starts_with("that was close"));
     let nw = one(&fx["memberNew"]).await;
     assert_eq!(nw["event"], json!({ "type": "member", "label": "Добро пожаловать на уровень \"Page\"!" }));
     assert_eq!(nw["parts"], json!([]));
@@ -594,7 +594,7 @@ async fn sets_enabled_for_youtube_apply_after_custom_emoji() {
 async fn every_answer_goes_to_the_raw_event_log() {
     let c = Chat::new();
     let chat = c.reader("fixture0023", 0);
-    let res = shiori()[1].clone();
+    let res = history()[1].clone();
     chat.take(&res, false);
     chat.take(&json!({}), false);
     let got = c.kit.raw.0.lock().clone();
@@ -658,7 +658,7 @@ async fn a_computer_clock_minutes_ahead_does_not_hide_a_fresh_history() {
     assert_eq!(c.yt.yt_now(), NOW as i64 - 600_000 + 500);
     let mut l = c.kit.listen();
     // The stream was found 30 s ago (local clock), its history is a second old on YouTube's clock.
-    let res = fresh(&shiori()[0], 600_000 + 1000);
+    let res = fresh(&history()[0], 600_000 + 1000);
     c.reader("fixtureSKEW", c.yt.to_yt(NOW - 30_000)).take(&res, true);
     assert!(!l.pushed().is_empty());
 }

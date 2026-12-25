@@ -13,8 +13,7 @@
 //! is white until then. The cover is taken away when the page has connected to the engine.
 //!
 //! The browser is made again when its page never loads (the embedded browser is there, but no
-//! page has connected for [`NO_PAGE_LIMIT`]; seen on a first start, where the dock then stayed
-//! white) and when a loaded page is gone for as long. Only time on screen counts.
+//! page has connected for [`NO_PAGE_LIMIT`]; the dock would stay white) and when a loaded page is gone for as long. Only time on screen counts.
 //!
 //! A browser that has not appeared yet is still being made on obs-browser's own thread by a task
 //! that holds a plain pointer to the dock's widget. Deleting the widget would not cancel that
@@ -291,7 +290,7 @@ impl DockWatch {
 ///
 /// OBS's embedded browser sometimes shows nothing but white in a dock that has just come back on
 /// screen: after OBS starts, or after its window was minimised and restored (seen with OBS 33.0.3
-/// and a floating dock on 2026-12-04; the page itself was running and connected the whole time).
+/// and a floating dock; the page itself keeps running and stays connected).
 /// Any resize of the dock brings the picture back.
 #[derive(Debug, Default)]
 pub struct Repaint {

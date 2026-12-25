@@ -276,8 +276,8 @@ const allGroups = enabled => Object.fromEntries(SF.CENSOR_GROUPS.map(g => [g.id,
 const rule = (pattern, more) => ({ id: 'r', pattern, image: image('p' + pattern.length), enabled: true, ...more });
 const OWN = ['редиска', 'хрен', 'сам дурак', 'Ё-моё', 'ванна', 'крах', 'ааа', '😀', 'щука', '666', 'b4d', '日本', 'иди ты лесом', 'длинношеее', 'х.р.ю', '{}', 'ы'];
 const RULES = [
-  rule('Евгеха', { anyCase: true, forms: true }), rule('кот', { forms: true }), rule('кот', { image: image('') }), rule('синема', { anyCase: true }),
-  rule('VS'), rule('1337'), rule('ёлка'), rule('Максос-кот', { anyCase: true }), rule('ухтрём', { anyCase: true }), rule('日本'), rule('кто'),
+  rule('Антоха', { anyCase: true, forms: true }), rule('кот', { forms: true }), rule('кот', { image: image('') }), rule('синема', { anyCase: true }),
+  rule('VS'), rule('1337'), rule('ёлка'), rule('Стример-кот', { anyCase: true }), rule('ухтрём', { anyCase: true }), rule('日本'), rule('кто'),
   rule('доброе утро', { anyCase: true }), rule('сам дурак'), rule('я <3 тебя'), rule('gg wp', { anyCase: true }), rule('!!'), rule('а б в'),
   rule('<3'), rule(':/'), rule('🔥'), rule('🏳️‍🌈'), rule('))'), rule('100%'), rule('😂😂'), rule('+', { kind: 'word' }), rule('лол', { kind: 'text', anyCase: true }),
   rule('!discord', { anyCase: true }), rule('!дс'), rule('!Ёж'), rule('!'), rule('выкл', { enabled: false }), rule('без картинки', { image: null }),
@@ -365,7 +365,7 @@ class Cases {
   }
 }
 
-const NAMES = ['Максос', 'Костя', 'Коля', 'максос', '@Евгеха', 'макс', 'Иван Петров', 'VS', 'ёлка', 'Shiori', 'O\'Neil', 'Анна-Мария', 'кот', '日本語', '🔥', 'И.В. Стример', 'Straße', ''];
+const NAMES = ['Стример', 'Костя', 'Коля', 'стример', '@Антоха', 'макс', 'Иван Петров', 'VS', 'ёлка', 'Marina', 'O\'Neil', 'Анна-Мария', 'кот', '日本語', '🔥', 'И.В. Стример', 'Straße', ''];
 function mentionText(words) {
   return several(1 + below(3), () => (chance(0.6) ? disguiseLightly(pick(words)) : pick(ORDINARY))).join(pick([' ', ', ', '']));
 }

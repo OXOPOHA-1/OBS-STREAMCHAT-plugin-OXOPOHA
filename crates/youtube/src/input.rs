@@ -252,9 +252,9 @@ mod tests {
 
     #[test]
     fn handles_and_channel_ids() {
-        assert_eq!(parse_input("  @Shiori ", false), ch("https://www.youtube.com/@Shiori", "@Shiori"));
+        assert_eq!(parse_input("  @Marina ", false), ch("https://www.youtube.com/@Marina", "@Marina"));
         assert_eq!(parse_input("@Макс", false), ch("https://www.youtube.com/@%D0%9C%D0%B0%D0%BA%D1%81", "@Макс"));
-        assert_eq!(parse_input("shiori_ch", false), ch("https://www.youtube.com/@shiori_ch", "@shiori_ch"));
+        assert_eq!(parse_input("marina_ch", false), ch("https://www.youtube.com/@marina_ch", "@marina_ch"));
         assert_eq!(
             parse_input("Мой.канал", false),
             ch("https://www.youtube.com/@%D0%9C%D0%BE%D0%B9.%D0%BA%D0%B0%D0%BD%D0%B0%D0%BB", "@Мой.канал")
@@ -270,8 +270,8 @@ mod tests {
     #[test]
     fn links() {
         assert_eq!(
-            parse_input("https://www.youtube.com/@Shiori/streams", false),
-            ch("https://www.youtube.com/@Shiori", "@Shiori")
+            parse_input("https://www.youtube.com/@Marina/streams", false),
+            ch("https://www.youtube.com/@Marina", "@Marina")
         );
         assert_eq!(
             parse_input("https://youtube.com/@%D0%9C%D0%B0%D0%BA%D1%81", false),
@@ -294,7 +294,7 @@ mod tests {
         assert_eq!(parse_input("https://www.youtube.com/results", false), None);
         assert_eq!(parse_input("https://www.youtube.com/lofigirl/random", false), None);
         assert_eq!(parse_input("https://studio.youtube.com/channel/x", false), None);
-        assert_eq!(parse_input("https://example.com/@Shiori", false), None);
+        assert_eq!(parse_input("https://example.com/@Marina", false), None);
         assert_eq!(parse_input("https://", false), None);
         assert_eq!(parse_input("https://www.youtube.com/@%E0%A4", false), None, "broken escape");
     }

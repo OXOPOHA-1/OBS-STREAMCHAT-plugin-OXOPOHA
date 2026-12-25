@@ -1542,11 +1542,11 @@ mod tests {
         let (hub, _) = hub();
         let mut dock = hub.subscribe(client(ClientKind::Dock));
         hub.set_me(vec!["macksos".into()]);
-        hub.set_status("youtube:ch:UCabc", Status::new("youtube", "Максос", State::Ok, "В эфире"));
-        hub.set_status("youtube:ch:UCabc", Status::new("youtube", "Максос", State::Ok, "В эфире"));
+        hub.set_status("youtube:ch:UCabc", Status::new("youtube", "Стример", State::Ok, "В эфире"));
+        hub.set_status("youtube:ch:UCabc", Status::new("youtube", "Стример", State::Ok, "В эфире"));
         let all = drain(&mut dock);
         let me: Vec<&Value> = all.iter().filter(|(e, _)| e == "me").map(|(_, d)| d).collect();
-        assert_eq!(me, [&json!({ "me": ["macksos"] }), &json!({ "me": ["macksos", "Максос"] })]);
+        assert_eq!(me, [&json!({ "me": ["macksos"] }), &json!({ "me": ["macksos", "Стример"] })]);
         hub.drop_status("youtube:ch:UCabc");
         assert_eq!(events(&mut dock, "me"), [json!({ "me": ["macksos"] })]);
         assert!(hub.statuses().is_empty());

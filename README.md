@@ -89,7 +89,7 @@ Most styles suit a tall narrow chat. Some are made for another shape: *Around th
 
 *Chat on stream → Change* shows the chat as viewers see it. Click a name, a message, the picture of a viewer: what can be changed about it appears below. Drag things where you want them. **Undo** takes back every step, and the ready style you began with stays as it was: yours is saved separately, under *Styles → Mine*.
 
-The chat in the preview writes by itself, from calm to a crowd, so you see at once how a style copes with a fast chat. While you are changing a part, it stands still. Viewers without a picture, or all of them, can get heads you add yourself.
+The chat in the preview writes by itself, from calm to a crowd, so you see at once how a style copes with a fast chat. While you are changing a part, it stands still. Viewers without a picture, or all of them, can get pictures you add yourself.
 
 <div align="center"><img src="docs/images/editor-en.webp" alt="Three pages of the settings: the ready styles, a style's colours, one part of it" width="820"></div>
 
@@ -161,6 +161,7 @@ They open with the gear in the dock. Everything is saved as you change it.
 | No dock | OBS menu *Docks → Stream Chat*. |
 | Kick chat is a few seconds late | Kick changed its chat service; until the plugin reconnects it reads the message list instead. It recovers by itself. |
 | The chat on the scene is empty | Check that the channels are entered and connected (*Settings → Channels and sign-in*), then send test messages from the dock's "⋯" menu. |
+| The dock stays white | Change its size a little. If that does not help, restart OBS and make a report. |
 | Something else | *Settings → App → Make a report*, and attach the file to an [issue](../../issues). |
 
 ## ▲ How it works
@@ -212,11 +213,6 @@ Developed and tested with **OBS Studio 33.0.3 on Windows 11**. It declares compa
 - Twitch moderation (delete, time out, ban) is written against Twitch's API but has not yet been exercised on a channel with real viewers.
 - The interface is in English, Russian and Ukrainian and follows the language of OBS.
 - The window over the game was checked on Windows 11 over ordinary windows; with games in their various modes, not yet.
-
-Known problems of this version:
-
-- After a dock was dragged with the mouse, the OBS window sometimes stops fitting its contents to its size. The cause is not established; restarting OBS puts everything back.
-- A dock in a window of its own may stay white after OBS was minimised: OBS's embedded browser gives no picture. The plugin works around it by itself; if the dock is white all the same, resize it a little and report it.
 
 Not supported: macOS and Linux; writing and moderating on YouTube and Kick (see [the roadmap](docs/ROADMAP.md)).
 

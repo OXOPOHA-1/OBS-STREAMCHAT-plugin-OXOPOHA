@@ -58,10 +58,10 @@ async fn live_twitch_irc_websocket() {
     let client = client();
     let mut conn = client.connect("wss://irc-ws.chat.twitch.tv:443", &[], Duration::from_secs(15)).await.unwrap();
     assert!(conn.send("NICK justinfan12345").await);
-    assert!(conn.send("JOIN #bratishkinoff").await);
+    assert!(conn.send("JOIN #twitch").await);
     let mut lines = String::new();
     let deadline = tokio::time::Instant::now() + Duration::from_secs(15);
-    while !lines.contains("JOIN #bratishkinoff") {
+    while !lines.contains("JOIN #twitch") {
         match tokio::time::timeout_at(deadline, conn.next()).await {
             Ok(WsEvent::Text(text)) => lines.push_str(&text),
             other => panic!("no JOIN confirmation: {other:?}; got {lines}"),

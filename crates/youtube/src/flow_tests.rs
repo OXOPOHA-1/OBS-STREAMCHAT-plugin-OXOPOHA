@@ -306,7 +306,7 @@ fn script_channel(kit: &Kit, player: Vec<Value>) {
     let http = &kit.http;
     http.on(
         "navigation/resolve_url",
-        Some("@shiori"),
+        Some("@marina"),
         vec![Reply::json(&json!({ "endpoint": { "browseEndpoint": { "browseId": UC } } }))],
     );
     http.on(
@@ -318,7 +318,7 @@ fn script_channel(kit: &Kit, player: Vec<Value>) {
         "youtubei/v1/browse",
         None,
         vec![Reply::json(
-            &json!({ "contents": {}, "metadata": { "channelMetadataRenderer": { "title": "Shiori Ch." } } }),
+            &json!({ "contents": {}, "metadata": { "channelMetadataRenderer": { "title": "Marina Ch." } } }),
         )],
     );
     http.on("youtubei/v1/player", Some(VID), player.iter().map(Reply::json).collect());
@@ -334,11 +334,11 @@ fn script_channel(kit: &Kit, player: Vec<Value>) {
 }
 
 fn live() -> Value {
-    json!({ "videoDetails": { "title": "Стрим", "author": "Shiori", "channelId": UC, "isLive": true, "isLiveContent": true } })
+    json!({ "videoDetails": { "title": "Стрим", "author": "Marina", "channelId": UC, "isLive": true, "isLiveContent": true } })
 }
 
 fn not_live() -> Value {
-    json!({ "videoDetails": { "title": "Стрим", "author": "Shiori", "channelId": UC, "isLiveContent": true } })
+    json!({ "videoDetails": { "title": "Стрим", "author": "Marina", "channelId": UC, "isLiveContent": true } })
 }
 
 /// The player's answer to an anonymous viewer it does not trust.
@@ -362,12 +362,12 @@ async fn a_channel_watcher_finds_the_broadcast_and_reads_its_chat() {
     script_channel(&kit, vec![live()]);
     let yt = YouTube::new(kit.svc.clone());
     let mut l = kit.listen();
-    let w = channel(&yt, "@shiori");
-    assert_eq!(w.key(), "youtube:ch:https://www.youtube.com/@shiori");
+    let w = channel(&yt, "@marina");
+    assert_eq!(w.key(), "youtube:ch:https://www.youtube.com/@marina");
     w.clone().start();
     sleep(5_000).await;
     let st = kit.svc.hub.status(w.key()).unwrap();
-    assert_eq!((st.state, st.text.as_str(), st.channel.as_str()), (State::Ok, "Подключено к эфиру", "Shiori"));
+    assert_eq!((st.state, st.text.as_str(), st.channel.as_str()), (State::Ok, "Подключено к эфиру", "Marina"));
     let streams = st.streams.unwrap();
     assert_eq!(streams.len(), 1);
     assert_eq!((streams[0].id.as_str(), streams[0].url.as_str()), (VID, "https://youtu.be/LIVEVIDEO01"));
@@ -377,7 +377,7 @@ async fn a_channel_watcher_finds_the_broadcast_and_reads_its_chat() {
     );
     let pushed = l.pushed();
     assert_eq!(pushed.len(), 1, "a broadcast that started after the watcher: its new messages are shown");
-    assert_eq!(pushed[0]["channel"], "Shiori");
+    assert_eq!(pushed[0]["channel"], "Marina");
 
     w.stop();
     assert!(kit.svc.hub.status(w.key()).is_none());
@@ -430,7 +430,7 @@ async fn a_channel_entered_twice_is_polled_once_and_a_link_to_its_broadcast_defe
     script_channel(&kit, vec![live()]);
     let yt = YouTube::new(kit.svc.clone());
     let by_id = channel(&yt, UC);
-    let by_handle = channel(&yt, "@shiori");
+    let by_handle = channel(&yt, "@marina");
     by_id.clone().start();
     by_handle.clone().start();
     sleep(5_000).await;
@@ -456,13 +456,13 @@ async fn the_other_entry_of_a_channel_takes_over_when_the_one_in_use_is_removed(
     let kit = Kit::new();
     script_channel(&kit, vec![live()]);
     let yt = YouTube::new(kit.svc.clone());
-    let (by_id, by_handle) = (channel(&yt, UC), channel(&yt, "@shiori"));
+    let (by_id, by_handle) = (channel(&yt, UC), channel(&yt, "@marina"));
     by_id.clone().start();
     sleep(1_000).await;
     by_handle.clone().start();
     sleep(60_000).await;
     assert!(kit.svc.hub.status(by_handle.key()).is_none());
-    let handles = kit.http.sent.lock().iter().filter(|(_, r)| body_of(r).contains("@shiori")).count();
+    let handles = kit.http.sent.lock().iter().filter(|(_, r)| body_of(r).contains("@marina")).count();
     assert_eq!(handles, 1, "the entry that waits asks nothing");
 
     by_id.stop();
@@ -482,7 +482,7 @@ async fn messages_name_the_channel_they_were_read_in_whichever_entry_reads_them(
     let seen = sources.clone();
     kit.svc.hub.add_push_hook(move |m| seen.lock().push(m.source.clone()));
     let yt = YouTube::new(kit.svc.clone());
-    let (by_id, by_handle) = (channel(&yt, UC), channel(&yt, "@shiori"));
+    let (by_id, by_handle) = (channel(&yt, UC), channel(&yt, "@marina"));
     by_id.clone().start();
     sleep(1_000).await;
     by_handle.clone().start();
@@ -607,7 +607,7 @@ async fn the_channel_of_a_link_is_asked_for_until_it_is_known() {
         assert_eq!(kit.http.count("youtubei/v1/player"), 3, "not asked any more");
         assert_eq!(kit.http.count("/live_chat?v="), 1, "the reading goes on undisturbed");
         let st = kit.svc.hub.status(video.key()).unwrap();
-        assert_eq!((st.text.as_str(), st.channel.as_str()), ("Подключено", "Shiori"));
+        assert_eq!((st.text.as_str(), st.channel.as_str()), ("Подключено", "Marina"));
         video.stop();
     }
 }
@@ -770,7 +770,7 @@ async fn a_video_link_reads_the_chat_itself_when_its_channel_is_not_watched() {
     video.clone().start();
     sleep(5_000).await;
     let st = kit.svc.hub.status(video.key()).unwrap();
-    assert_eq!((st.state, st.text.as_str(), st.channel.as_str()), (State::Ok, "Подключено", "Shiori"));
+    assert_eq!((st.state, st.text.as_str(), st.channel.as_str()), (State::Ok, "Подключено", "Marina"));
     assert_eq!(st.streams.map(|s| s.len()), Some(1));
     assert!(yt.is_reading(VID));
     video.stop();
