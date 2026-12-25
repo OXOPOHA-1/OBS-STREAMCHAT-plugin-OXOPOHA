@@ -1,0 +1,403 @@
+{
+ "id": "outline",
+ "group": "bubbles",
+ "order": 60,
+ "name": {
+  "en": "Outline",
+  "ru": "Контур",
+  "uk": "Контур"
+ },
+ "about": {
+  "en": "Bubbles drawn with one line, a donation is filled in",
+  "ru": "Пузыри одной линией, донат закрашен целиком",
+  "uk": "Бульбашки однією лінією, донат зафарбований повністю"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 8,
+   "pad": 14
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "title",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 60,
+    "frost": 6,
+    "radius": 20,
+    "padX": 18,
+    "padY": 9,
+    "border": 2,
+    "borderPaint": "text",
+    "borderAlpha": 100,
+    "tail": "none",
+    "sharp": [
+     "bottomLeft"
+    ],
+    "sharpRadius": 4
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": "text",
+     "alpha": 86,
+     "line": 122,
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "alpha": 45
+     }
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 23,
+     "weight": 600,
+     "line": 128,
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "alpha": 45
+     }
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 17,
+     "weight": 600,
+     "paint": "text",
+     "line": 122
+    }
+   },
+   "value": {
+    "face": {
+     "size": 17,
+     "weight": 800,
+     "paint": "text",
+     "line": 122
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "frame": {
+      "borderPaint": "second"
+     },
+     "name": {
+      "face": {
+       "size": 21,
+       "paint": "second",
+       "alpha": 100
+      }
+     },
+     "title": {
+      "face": {
+       "size": 21,
+       "paint": "second"
+      }
+     },
+     "value": {
+      "face": {
+       "size": 21,
+       "paint": "second"
+      }
+     }
+    }
+   },
+   {
+    "id": "subs with a message",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "name": {
+      "face": {
+       "size": 17
+      }
+     },
+     "title": {
+      "face": {
+       "size": 17
+      }
+     },
+     "value": {
+      "face": {
+       "size": 17
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "frost": 0,
+      "borderPaint": "accent"
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent",
+       "alpha": 100,
+       "shadow": {
+        "alpha": 0
+       }
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent",
+       "shadow": {
+        "alpha": 0
+       }
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "borderPaint": "second"
+     },
+     "name": {
+      "face": {
+       "paint": "second",
+       "alpha": 100
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 200,
+    "x": "-w*.04",
+    "y": "h*.06",
+    "scale": 90,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 150
+   },
+   "shift": 200
+  },
+  "spot": {
+   "card": {
+    "frame": {
+     "fit": "hug"
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 25,
+    "weight": 800,
+    "italic": false,
+    "paint": "second"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "padX": 24
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "own",
+   "name": {
+    "en": "Own colours",
+    "ru": "Свой цвет",
+    "uk": "Свій колір"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#08090c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "borderPaint": "soft",
+      "alpha": 66
+     },
+     "name": {
+      "face": {
+       "paint": "soft",
+       "alpha": 100
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffdc64",
+    "base": "#000000",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "paper",
+   "name": {
+    "en": "Black on white",
+    "ru": "Чёрным по белому",
+    "uk": "Чорним по білому"
+   },
+   "colors": {
+    "accent": "#111114",
+    "second": "#c61550",
+    "base": "#ffffff",
+    "text": "#111114"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 92,
+      "frost": 0
+     },
+     "name": {
+      "face": {
+       "shadow": {
+        "alpha": 0
+       }
+      }
+     },
+     "text": {
+      "face": {
+       "shadow": {
+        "alpha": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "lime",
+   "name": {
+    "en": "Lime",
+    "ru": "Лайм",
+    "uk": "Лайм"
+   },
+   "colors": {
+    "accent": "#c9f53b",
+    "second": "#ffffff",
+    "base": "#0a0d05",
+    "text": "#ccf840"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 66
+     }
+    }
+   }
+  },
+  {
+   "id": "coral",
+   "name": {
+    "en": "Coral",
+    "ru": "Коралл",
+    "uk": "Корал"
+   },
+   "colors": {
+    "accent": "#ffa594",
+    "second": "#ffffff",
+    "base": "#1a0a0a",
+    "text": "#ffa594"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 84
+     }
+    }
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "en": "Sky",
+    "ru": "Небо",
+    "uk": "Небо"
+   },
+   "colors": {
+    "accent": "#a6dcff",
+    "second": "#ffffff",
+    "base": "#04101c",
+    "text": "#a6dcff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 73
+     }
+    }
+   }
+  }
+ ]
+}

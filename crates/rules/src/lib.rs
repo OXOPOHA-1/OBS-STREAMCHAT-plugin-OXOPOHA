@@ -11,6 +11,7 @@
 //! messages are translated.
 
 pub mod antispam;
+pub mod cleaner;
 pub mod commands;
 pub mod demo;
 pub mod filters;
@@ -20,7 +21,7 @@ mod unicode_tables;
 
 pub use antispam::{Antispam, AntispamSettings, repeat_key, spam_key};
 pub use commands::{CommandSettings, Commands, EmoteImage, EmoteLookup, LookupError, RulesSink, SevenTvEmote};
-pub use demo::{filters_demo_message, test_messages};
+pub use demo::filters_demo_message;
 
 use streamchat_core::i18n::{self, Lang};
 
@@ -28,4 +29,5 @@ use streamchat_core::i18n::{self, Lang};
 pub fn register_locales() {
     i18n::register(Lang::En, include_str!("../locale/en-US.ini"));
     i18n::register(Lang::Ru, include_str!("../locale/ru-RU.ini"));
+    i18n::register(Lang::Uk, include_str!("../locale/uk-UA.ini"));
 }

@@ -107,6 +107,16 @@ fn via(tags: &Tags) -> Option<Via> {
     (source != ours).then(|| Via { room: source.to_string(), name: None, avatar: None })
 }
 
+/// What a `USERNOTICE` announces. In a shared chat session an event from a partner's channel
+/// arrives as `msg-id=sharedchatnotice` with the real kind in `source-msg-id` (the other tags are
+/// the original's).
+pub fn notice_kind(tags: &Tags) -> &str {
+    match tags.get("msg-id").unwrap_or("") {
+        "sharedchatnotice" => tags.get("source-msg-id").unwrap_or(""),
+        kind => kind,
+    }
+}
+
 /// A chat message. Without an `id` tag there is nothing to dedupe or delete by, so it is dropped.
 pub fn privmsg(line: &IrcLine, cx: &Context<'_>) -> Option<Message> {
     let tags = &line.tags;
@@ -133,22 +143,16 @@ pub fn privmsg(line: &IrcLine, cx: &Context<'_>) -> Option<Message> {
 }
 
 /// Subscriptions, gifts, raids, announcements and anything else Twitch announces with a system
-/// message. Unknown kinds show Twitch's own wording; with none, they are skipped.
-///
-/// In a shared chat session an event from a partner's channel arrives here as
-/// `msg-id=sharedchatnotice` with the real kind in `source-msg-id` (the other tags are the
-/// original's), so it is shown once, like the same event in its own channel.
+/// message. Unknown kinds show Twitch's own wording as a plain `notice`; with none, they are
+/// skipped. An event from a partner's channel in a shared chat session is shown like the same
+/// event in its own channel (see [`notice_kind`]).
 pub fn usernotice(line: &IrcLine, cx: &Context<'_>) -> Option<Message> {
     let tags = &line.tags;
     let id = message_id(tags)?;
-    let kind = match tags.get("msg-id").unwrap_or("") {
-        "sharedchatnotice" => tags.get("source-msg-id").unwrap_or(""),
-        kind => kind,
-    };
     let param = |key: &str| tags.get(&format!("msg-param-{key}")).unwrap_or("");
     let count = |key: &str| tags.count(&format!("msg-param-{key}"));
     let mut user = user(line);
-    let (label, event_kind) = match kind {
+    let (label, event_kind) = match notice_kind(tags) {
         "sub" => (t!("Twitch.Event.Sub"), "sub"),
         "resub" => (t!("Twitch.Event.Resub", months = count("cumulative-months")), "sub"),
         "subgift" => (gift_label(param("recipient-display-name")), "sub"),
@@ -161,13 +165,18 @@ pub fn usernotice(line: &IrcLine, cx: &Context<'_>) -> Option<Message> {
             (tn!("Twitch.Event.Raid", count("viewerCount")), "raid")
         }
         "announcement" => (t!("Twitch.Event.Announcement"), "announce"),
-        _ => (tags.non_empty("system-msg")?.to_string(), "sub"),
+        // Several streams in a row watched. Twitch's own sentence repeats the viewer's name.
+        "viewermilestone" if param("category") == "watch-streak" && count("value") > 0 => {
+            (tn!("Twitch.Event.WatchStreak", count("value")), "notice")
+        }
+        _ => (tags.non_empty("system-msg")?.to_string(), "notice"),
     };
     let text = line.trailing.as_deref().unwrap_or("");
     let parts = if text.is_empty() { Vec::new() } else { message_parts(text, tags, cx) };
     let mut msg = Message::new(id, Platform::Twitch, cx.channel, user, parts);
     msg.via = via(tags);
-    msg.event = Some(event(event_kind, label));
+    let gift = matches!(notice_kind(tags), "subgift" | "submysterygift");
+    msg.event = Some(EventInfo { gift, ..event(event_kind, label) });
     Some(msg)
 }
 
@@ -180,7 +189,7 @@ fn gift_label(recipient: &str) -> String {
 }
 
 fn event(kind: &str, label: String) -> EventInfo {
-    EventInfo { kind: kind.to_string(), label, color: None }
+    EventInfo { kind: kind.to_string(), label, ..Default::default() }
 }
 
 fn user(line: &IrcLine) -> User {
@@ -201,9 +210,14 @@ fn user(line: &IrcLine) -> User {
 }
 
 /// Text as parts: Twitch emotes cut out and cleaned of invisible characters, then third-party
-/// emotes, then adjacent text merged.
+/// emotes, then adjacent text merged. A viewer can pay Bits to have the last emote shown giant.
 fn message_parts(text: &str, tags: &Tags, cx: &Context<'_>) -> Vec<Part> {
-    let parts = split_text(text, tags.get("emotes").unwrap_or(""));
+    let mut parts = split_text(text, tags.get("emotes").unwrap_or(""));
+    if tags.get("msg-id") == Some("gigantified-emote-message")
+        && let Some(Part::Emote(emote)) = parts.iter_mut().rfind(|p| matches!(p, Part::Emote(_)))
+    {
+        emote.big = true;
+    }
     normalize_parts(cx.emotes.apply(parts, cx.emote_key))
 }
 

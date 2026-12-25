@@ -1,0 +1,973 @@
+{
+ "id": "tint",
+ "group": "cards",
+ "order": 100,
+ "name": {
+  "en": "Pastel",
+  "ru": "Пастель",
+  "uk": "Пастель"
+ },
+ "about": {
+  "en": "Every writer has cards in a colour of their own",
+  "ru": "У каждого автора карточки своего цвета",
+  "uk": "У кожного автора картки свого кольору"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 8,
+   "pad": 14
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 10,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "paint": "soft",
+    "alpha": 100,
+    "wash": "base",
+    "washAlpha": 56,
+    "radius": 16,
+    "padX": 0,
+    "padY": 0
+   },
+   "head": {
+    "on": true,
+    "fit": "wide",
+    "paint": "base",
+    "alpha": 50,
+    "wash": "soft",
+    "washAlpha": 28,
+    "radius": 16,
+    "sharp": [
+     "bottomLeft",
+     "bottomRight"
+    ],
+    "sharpRadius": 0,
+    "padX": 17,
+    "padY": 10,
+    "drop": -10
+   },
+   "bubble": {
+    "on": true,
+    "fit": "hug",
+    "alpha": 0,
+    "radius": 16,
+    "padX": 17,
+    "padY": 0,
+    "drop": 12
+   },
+   "name": {
+    "face": {
+     "size": 18,
+     "weight": 700,
+     "paint": "soft",
+     "line": 128
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 500,
+     "line": 130
+    }
+   },
+   "title": {
+    "face": {
+     "size": 18,
+     "weight": 500,
+     "paint": "text",
+     "alpha": 76
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 18,
+     "weight": 700,
+     "paint": "text"
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "shadow": {
+       "x": 0,
+       "y": 0,
+       "blur": 0,
+       "spread": 3,
+       "paint": "text",
+       "alpha": 100
+      }
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "washAlpha": 14
+     },
+     "head": {
+      "alpha": 0,
+      "washAlpha": 0,
+      "drop": 2
+     },
+     "name": {
+      "face": {
+       "paint": "text"
+      },
+      "tag": {
+       "on": false
+      }
+     }
+    }
+   },
+   {
+    "id": "subs-text",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "head": {
+      "drop": -10
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "base",
+      "alpha": 50,
+      "wash": "soft",
+      "washAlpha": 100
+     },
+     "head": {
+      "alpha": 0,
+      "washAlpha": 0,
+      "drop": 2
+     },
+     "name": {
+      "face": {
+       "paint": "base"
+      },
+      "tag": {
+       "on": false
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "base"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "base",
+       "size": 21
+      }
+     }
+    }
+   },
+   {
+    "id": "paid-text",
+    "when": {
+     "events": [
+      "paid"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "head": {
+      "drop": -10
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 200,
+    "y": 8,
+    "scale": 96,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 150
+   },
+   "shift": 200
+  },
+  "spot": {
+   "card": {
+    "frame": {
+     "padX": 0,
+     "padY": 0
+    },
+    "bubble": {
+     "on": true
+    }
+   }
+  },
+  "combo": {
+   "tiers": false,
+   "count": {
+    "italic": false,
+    "paint": "text"
+   },
+   "card": {
+    "frame": {
+     "padX": 17,
+     "padY": 10
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "milk",
+   "name": {
+    "en": "Light",
+    "ru": "Светлая",
+    "uk": "Світла"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#7a4dff",
+    "base": "#ffffff",
+    "text": "#1b1b20"
+   }
+  },
+  {
+   "id": "vivid",
+   "name": {
+    "en": "Vivid",
+    "ru": "Сочная",
+    "uk": "Соковита"
+   },
+   "colors": {
+    "accent": "#ffd84d",
+    "second": "#7a4dff",
+    "base": "#ffffff",
+    "text": "#131317"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#ff8577",
+        "#ffae5c",
+        "#ffd84d",
+        "#9be15d",
+        "#4fdcb5",
+        "#63bfff",
+        "#a897ff",
+        "#ff93d0"
+       ],
+       "by": "person"
+      },
+      "washAlpha": 0
+     },
+     "head": {
+      "alpha": 0,
+      "washAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     }
+    },
+    "special": [
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "shadow": {
+         "x": 0,
+         "y": 0,
+         "blur": 0,
+         "spread": 3,
+         "paint": "text",
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "title",
+        "space",
+        "value"
+       ],
+       "frame": {
+        "paint": "base"
+       },
+       "head": {
+        "drop": 2
+       },
+       "name": {
+        "tag": {
+         "on": false
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "head": {
+        "drop": -10
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "space",
+        "value"
+       ],
+       "frame": {
+        "paint": "text"
+       },
+       "head": {
+        "drop": 2
+       },
+       "name": {
+        "face": {
+         "paint": "base"
+        },
+        "tag": {
+         "on": false
+        }
+       },
+       "text": {
+        "face": {
+         "paint": "base"
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "accent",
+         "size": 21
+        }
+       }
+      }
+     },
+     {
+      "id": "paid-text",
+      "when": {
+       "events": [
+        "paid"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "head": {
+        "drop": -10
+       }
+      }
+     }
+    ],
+    "combo": {
+     "card": {
+      "frame": {
+       "paint": "base"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "night",
+   "name": {
+    "en": "Dark",
+    "ru": "Тёмная",
+    "uk": "Темна"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#7a4dff",
+    "base": "#0b0b0e",
+    "text": "#f3f3f6"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": "user",
+      "washAlpha": 76
+     },
+     "head": {
+      "alpha": 0,
+      "washAlpha": 0
+     }
+    },
+    "special": [
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "shadow": {
+         "x": 0,
+         "y": 0,
+         "blur": 0,
+         "spread": 3,
+         "paint": "text",
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "title",
+        "space",
+        "value"
+       ],
+       "frame": {
+        "washAlpha": 54
+       },
+       "head": {
+        "drop": 2
+       },
+       "name": {
+        "face": {
+         "paint": "text"
+        },
+        "tag": {
+         "on": false
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "head": {
+        "drop": -10
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "space",
+        "value"
+       ],
+       "frame": {
+        "paint": "soft",
+        "washAlpha": 0
+       },
+       "head": {
+        "drop": 2
+       },
+       "name": {
+        "face": {
+         "paint": "base"
+        },
+        "tag": {
+         "on": false
+        }
+       },
+       "text": {
+        "face": {
+         "paint": "base"
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "base",
+         "size": 21
+        }
+       }
+      }
+     },
+     {
+      "id": "paid-text",
+      "when": {
+       "events": [
+        "paid"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "head": {
+        "drop": -10
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "lilac",
+   "name": {
+    "en": "Lilac",
+    "ru": "Сирень",
+    "uk": "Бузок"
+   },
+   "colors": {
+    "accent": "#b39cff",
+    "second": "#5527d8",
+    "base": "#ffffff",
+    "text": "#1d1433"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#ddd3ff",
+        "#f0d2ff",
+        "#cfdaff",
+        "#ffd3ee",
+        "#e8e1ff"
+       ],
+       "by": "person"
+      },
+      "washAlpha": 0
+     },
+     "head": {
+      "alpha": 0,
+      "washAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": {
+        "any": [
+         "#5527d8",
+         "#8a1fc0",
+         "#2b45cf",
+         "#b01a7d",
+         "#5f3fb8"
+        ],
+        "by": "person"
+       }
+      }
+     }
+    },
+    "special": [
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "shadow": {
+         "x": 0,
+         "y": 0,
+         "blur": 0,
+         "spread": 3,
+         "paint": "second",
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "title",
+        "space",
+        "value"
+       ],
+       "frame": {
+        "paint": "accent"
+       },
+       "head": {
+        "drop": 2
+       },
+       "name": {
+        "face": {
+         "paint": "text"
+        },
+        "tag": {
+         "on": false
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "head": {
+        "drop": -10
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "space",
+        "value"
+       ],
+       "frame": {
+        "paint": "second"
+       },
+       "head": {
+        "drop": 2
+       },
+       "name": {
+        "face": {
+         "paint": "onSecond"
+        },
+        "tag": {
+         "on": false
+        }
+       },
+       "text": {
+        "face": {
+         "paint": "onSecond"
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "onSecond",
+         "size": 21
+        }
+       }
+      }
+     },
+     {
+      "id": "paid-text",
+      "when": {
+       "events": [
+        "paid"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "head": {
+        "drop": -10
+       }
+      }
+     }
+    ],
+    "combo": {
+     "count": {
+      "paint": "second"
+     }
+    }
+   }
+  },
+  {
+   "id": "peach",
+   "name": {
+    "en": "Peach",
+    "ru": "Персик",
+    "uk": "Персик"
+   },
+   "colors": {
+    "accent": "#ffa27a",
+    "second": "#b0341a",
+    "base": "#ffffff",
+    "text": "#33150c"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#ffd5c2",
+        "#ffe0ad",
+        "#ffcdd2",
+        "#ffe9d6",
+        "#f9d6a8"
+       ],
+       "by": "person"
+      },
+      "washAlpha": 0
+     },
+     "head": {
+      "alpha": 0,
+      "washAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": {
+        "any": [
+         "#b0341a",
+         "#95540a",
+         "#b3203c",
+         "#a34718",
+         "#7d5200"
+        ],
+        "by": "person"
+       }
+      }
+     }
+    },
+    "special": [
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "shadow": {
+         "x": 0,
+         "y": 0,
+         "blur": 0,
+         "spread": 3,
+         "paint": "second",
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "title",
+        "space",
+        "value"
+       ],
+       "frame": {
+        "paint": "accent"
+       },
+       "head": {
+        "drop": 2
+       },
+       "name": {
+        "face": {
+         "paint": "text"
+        },
+        "tag": {
+         "on": false
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "head": {
+        "drop": -10
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "space",
+        "value"
+       ],
+       "frame": {
+        "paint": "second"
+       },
+       "head": {
+        "drop": 2
+       },
+       "name": {
+        "face": {
+         "paint": "onSecond"
+        },
+        "tag": {
+         "on": false
+        }
+       },
+       "text": {
+        "face": {
+         "paint": "onSecond"
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "onSecond",
+         "size": 21
+        }
+       }
+      }
+     },
+     {
+      "id": "paid-text",
+      "when": {
+       "events": [
+        "paid"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "head": {
+        "drop": -10
+       }
+      }
+     }
+    ],
+    "combo": {
+     "count": {
+      "paint": "second"
+     }
+    }
+   }
+  }
+ ]
+}

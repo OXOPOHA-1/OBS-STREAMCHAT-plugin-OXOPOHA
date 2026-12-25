@@ -38,11 +38,12 @@ struct EventSpec {
     label: String,
     text: Option<String>,
     color: Option<String>,
+    gift: bool,
 }
 
 impl EventSpec {
     fn new(id: String, user: Option<String>, kind: &'static str, label: String) -> EventSpec {
-        EventSpec { id, user, user_id: None, user_color: None, kind, label, text: None, color: None }
+        EventSpec { id, user, user_id: None, user_color: None, kind, label, text: None, color: None, gift: false }
     }
 }
 
@@ -277,7 +278,8 @@ impl KickChat {
             }
             None => self.event_id(&format!("gift:{room}:{}:{n}", js::text(gifter).to_lowercase())),
         };
-        self.push_event(EventSpec::new(id, js::truthy_text(gifter), "sub", tn!("Kick.Event.GiftSubs", n)));
+        let spec = EventSpec::new(id, js::truthy_text(gifter), "sub", tn!("Kick.Event.GiftSubs", n));
+        self.push_event(EventSpec { gift: true, ..spec });
     }
 
     /// Kicks: paid gifts (`KicksGifted`). Leaderboards and goals are not shown.
@@ -335,7 +337,7 @@ impl KickChat {
             .map(|c| {
                 let n = js::number_or_zero(c.get("total_months"));
                 let label = if n >= 1.0 { tn!("Kick.Event.SubMonths", n as u64) } else { t!("Kick.Event.Sub") };
-                EventInfo { kind: "sub".into(), label, color: None }
+                EventInfo { kind: "sub".into(), label, ..Default::default() }
             });
         let color = js::truthy_text(identity.and_then(|i| i.get("color"))).unwrap_or_else(|| name_color(&name));
         let user = User {
@@ -374,7 +376,7 @@ impl KickChat {
         };
         let user = User { id: spec.user_id, name, color, badges: Vec::new(), avatar: None };
         let mut msg = Message::new(format!("kk:ev:{}", spec.id), Platform::Kick, self.slug(), user, parts);
-        msg.event = Some(EventInfo { kind: spec.kind.into(), label: spec.label, color: spec.color });
+        msg.event = Some(EventInfo { kind: spec.kind.into(), label: spec.label, color: spec.color, gift: spec.gift });
         self.push(msg);
     }
 

@@ -4,11 +4,15 @@
 //! `unsafe`.
 
 mod data;
+mod graphics;
+mod profile;
 mod properties;
 mod source;
 mod text;
 
 pub use data::{Data, DataArray};
+pub use graphics::Graphics;
+pub use profile::Measured;
 pub use properties::{InfoKind, Properties};
-pub use source::{Source, SourcePtr, SourceRef, add_to_scene, canvas_size, current_scene};
+pub use source::{Source, SourcePtr, SourceRef, add_to_scene, canvas_size};
 pub use text::{cstring, intern, take_bstr, to_string};

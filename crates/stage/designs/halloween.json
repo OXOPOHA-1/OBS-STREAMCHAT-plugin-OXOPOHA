@@ -1,0 +1,279 @@
+{
+ "id": "halloween",
+ "group": "season",
+ "order": 90,
+ "name": {
+  "en": "Halloween",
+  "ru": "Хэллоуин",
+  "uk": "Гелловін"
+ },
+ "about": {
+  "en": "Bats and the light of pumpkins",
+  "ru": "Летучие мыши и тыквенный свет",
+  "uk": "Кажани і гарбузове світло"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 9,
+   "pad": 16
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 95,
+    "radius": 11,
+    "padX": 18,
+    "padY": 11,
+    "border": 1.5,
+    "borderPaint": "accent",
+    "borderAlpha": 55,
+    "glow": {
+     "size": 14,
+     "paint": "accent",
+     "power": 22
+    }
+   },
+   "badge": {
+    "size": 92
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "soft",
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 600,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 600,
+     "paint": "text",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 800,
+     "paint": "text",
+     "line": 130
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "washAlpha": 0,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 160
+   },
+   "shift": 240
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  },
+  "scene": {
+   "air": {
+    "kind": "bats",
+    "count": 10,
+    "size": 46,
+    "speed": 60,
+    "wind": 20,
+    "paint": {
+     "any": [
+      "accent",
+      "second+15",
+      "accent-25"
+     ],
+     "by": "message"
+    },
+    "alpha": 92
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "pumpkin",
+   "name": {
+    "en": "Pumpkin",
+    "ru": "Тыква",
+    "uk": "Гарбуз"
+   },
+   "colors": {
+    "accent": "#ff8a1f",
+    "second": "#5b21b6",
+    "base": "#140a1f",
+    "text": "#fbeede"
+   }
+  },
+  {
+   "id": "ghost",
+   "name": {
+    "en": "Ghost",
+    "ru": "Призрак",
+    "uk": "Привид"
+   },
+   "colors": {
+    "accent": "#ff7a1a",
+    "second": "#2a1640",
+    "base": "#f7f3ff",
+    "text": "#20112f"
+   },
+   "changes": {
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  },
+  {
+   "id": "poison",
+   "name": {
+    "en": "Potion",
+    "ru": "Зелье",
+    "uk": "Зілля"
+   },
+   "colors": {
+    "accent": "#8dff5a",
+    "second": "#6a1fd0",
+    "base": "#0c140c",
+    "text": "#ecffe6"
+   }
+  },
+  {
+   "id": "blood",
+   "name": {
+    "en": "Blood",
+    "ru": "Кровь",
+    "uk": "Кров"
+   },
+   "colors": {
+    "accent": "#ff3b3b",
+    "second": "#6b0f1a",
+    "base": "#12070a",
+    "text": "#ffe9e6"
+   }
+  }
+ ]
+}

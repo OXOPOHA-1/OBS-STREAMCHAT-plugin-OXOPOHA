@@ -178,6 +178,8 @@ async function main() {
       }
     });
     cdp.on('Log.entryAdded', p => { if (p.entry.level === 'error') problems.push('log: ' + p.entry.text + (p.entry.url ? ' (' + p.entry.url + ')' : '')); });
+    // A tab behind another one counts as hidden, and a hidden dock draws nothing.
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
     await cdp.send('Log.enable');

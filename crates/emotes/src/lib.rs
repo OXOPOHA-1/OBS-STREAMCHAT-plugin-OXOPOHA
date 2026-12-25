@@ -29,4 +29,5 @@ pub fn register_locales() {
     use streamchat_core::i18n::{Lang, register};
     register(Lang::En, include_str!("../locale/en-US.ini"));
     register(Lang::Ru, include_str!("../locale/ru-RU.ini"));
+    register(Lang::Uk, include_str!("../locale/uk-UA.ini"));
 }

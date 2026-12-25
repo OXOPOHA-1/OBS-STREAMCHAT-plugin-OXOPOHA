@@ -1,45 +1,55 @@
 /* Stream Chat design system: tokens and components.
-   Contract: the design notes ("ui-design", kept outside this repository). Chromium 103: no nesting, :has(), color-mix(), @layer,
+   Has to work in Chromium 103 (OBS 30): no nesting, :has(), color-mix(), @layer,
    container queries. Dark is the default; light is <html data-theme="light">. */
 
-/* ---------- tokens ---------- */
+/* ---------- tokens ----------
+   Text on every surface it is used on keeps 4.5:1: web/dev/check-contrast.mjs */
 :root {
   color-scheme: dark;
-  --bg: #15171c;
-  --panel: #1e2128;
-  --raised: #272b34;
-  --hover: #2f343f;
-  --border: #343944;
-  --border-soft: #2a2e37;
-  --field: #181a20;
-  --text: #e9ecf2;
-  --muted: #9aa2b1;
-  --faint: #6b7382;
-  --accent: #5b8cff;
-  --accent-hover: #7aa2ff;
-  --accent-text: #ffffff;
-  --accent-soft: rgba(91, 140, 255, .16);
-  --accent-line: rgba(91, 140, 255, .45);
-  --ok: #4adb8b;
-  --warn: #f5bb45;
-  --danger: #ff6b6b;
-  --ok-soft: rgba(74, 219, 139, .13);
-  --warn-soft: rgba(245, 187, 69, .14);
-  --danger-soft: rgba(255, 107, 107, .14);
-  --danger-hover: #ff8585;
+  --bg: #0c0c0d;
+  --panel: #171718;
+  --raised: #232325;
+  --hover: #2e2e31;
+  --hover-raised: #38383c;
+  --border: #2f2f32;
+  --border-soft: #232325;
+  --field: #0f0f10;
+  --text: #eeeef0;
+  --muted: #a2a2a8;
+  --faint: #8b8b91;
+  --accent: #a3e635;      /* letters, signs, frames */
+  --accent-fill: #a3e635; /* buttons, switches, counters: --accent-text on it, --accent-edge around it */
+  --accent-edge: #a3e635;
+  --accent-hover: #b7ef5c;
+  --accent-text: #10130a;
+  --accent-soft: rgba(163, 230, 53, .13);
+  --accent-line: rgba(163, 230, 53, .42);
+  --ok: #3dd68c;
+  --warn: #f5b94a;
+  --danger: #f2747e;
+  --ok-soft: rgba(61, 214, 140, .13);
+  --warn-soft: rgba(245, 185, 74, .14);
+  --danger-soft: rgba(242, 116, 126, .14);
+  --danger-hover: #f69099;
+  --danger-text: #1a0709;
   --yt: #ff4e45;
   --tw: #a970ff;
   --kk: #53fc18;
-  --track: #3a3f4b;
+  --track: #3a3a3e;
   --knob: #ffffff;
-  --scroll: rgba(154, 162, 177, .28);
-  --scroll-hover: rgba(154, 162, 177, .45);
-  --toast-bg: #2b303b;
-  --toast-text: #eef1f6;
-  --backdrop: rgba(6, 8, 12, .62);
+  --scroll: rgba(162, 162, 168, .26);
+  --scroll-hover: rgba(162, 162, 168, .45);
+  --toast-bg: #2a2a2d;
+  --toast-text: #f1f1f3;
+  --toast-muted: #c4c4c9;
+  --toast-hover: rgba(255, 255, 255, .1);
+  --toast-accent: #a3e635;
+  --toast-ok: #4adb8b;
+  --toast-danger: #ff8080;
+  --backdrop: rgba(0, 0, 0, .66);
   --shadow-s: 0 1px 2px rgba(0, 0, 0, .3);
   --shadow-l: 0 12px 32px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3);
-  --skeleton: #2a2e37;
+  --skeleton: #232325;
 
   --r-s: 6px;
   --r-m: 10px;
@@ -62,43 +72,50 @@
   --slow: 180ms;
   --ease: cubic-bezier(.2, .7, .3, 1);
 
-  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa2b1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 9.5l5.5 5.5 5.5-5.5'/%3E%3C/svg%3E");
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a2a2a8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 9.5l5.5 5.5 5.5-5.5'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f5f6f8;
+  --bg: #f3f3f4;
   --panel: #ffffff;
-  --raised: #f0f2f5;
-  --hover: #e7eaef;
-  --border: #d9dde4;
-  --border-soft: #e6e9ee;
+  --raised: #efeff1;
+  --hover: #e5e5e8;
+  --hover-raised: #dcdce0;
+  --border: #d9d9de;
+  --border-soft: #e6e6ea;
   --field: #ffffff;
-  --text: #1b1e24;
-  --muted: #5d6675;
-  --faint: #8a93a3;
-  --accent: #2f6bff;
-  --accent-hover: #1f5ae6;
-  --accent-soft: rgba(47, 107, 255, .1);
-  --accent-line: rgba(47, 107, 255, .4);
-  --ok: #13925a;
-  --warn: #a86a00;
-  --danger: #d93636;
+  --text: #19191b;
+  --muted: #5c5c64;
+  --faint: #6b6b74;
+  --accent: #456f0d;
+  --accent-fill: #456f0d;
+  --accent-edge: #456f0d;
+  --accent-hover: #385b0b;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(101, 163, 13, .13);
+  --accent-line: rgba(101, 163, 13, .5);
+  --ok: #0f7145;
+  --warn: #8e5a00;
+  --danger: #bf2424;
   --ok-soft: rgba(19, 146, 90, .1);
   --warn-soft: rgba(214, 140, 0, .12);
-  --danger-soft: rgba(217, 54, 54, .09);
-  --danger-hover: #c22a2a;
-  --kk: #2fb800;
-  --track: #c9ced7;
-  --scroll: rgba(93, 102, 117, .3);
-  --scroll-hover: rgba(93, 102, 117, .5);
-  --toast-bg: #1f232b;
-  --toast-text: #f3f5f8;
-  --backdrop: rgba(20, 24, 33, .4);
+  --danger-soft: rgba(191, 36, 36, .09);
+  --danger-hover: #a51e1e;
+  --danger-text: #ffffff;
+  --yt: #f5362d;
+  --tw: #9146ff;
+  --kk: #289e00;
+  --track: #cbcbd1;
+  --scroll: rgba(92, 92, 100, .3);
+  --scroll-hover: rgba(92, 92, 100, .5);
+  --toast-bg: #232325;
+  --toast-text: #f4f4f6;
+  --backdrop: rgba(20, 20, 22, .42);
   --shadow-s: 0 1px 2px rgba(20, 24, 33, .08);
   --shadow-l: 0 12px 32px rgba(20, 24, 33, .16), 0 2px 6px rgba(20, 24, 33, .08);
-  --skeleton: #e9ecf0;
-  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d6675' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 9.5l5.5 5.5 5.5-5.5'/%3E%3C/svg%3E");
+  --skeleton: #e8e8eb;
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c5c64' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 9.5l5.5 5.5 5.5-5.5'/%3E%3C/svg%3E");
 }
 
 /* ---------- base ---------- */
@@ -123,7 +140,7 @@ button { cursor: pointer; }
 img, svg { vertical-align: middle; }
 svg.icon { flex: none; }
 ::selection { background: var(--accent-line); }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-fill); }
 [hidden] { display: none !important; }
 
 /* Focus ring: keyboard only. */
@@ -186,9 +203,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .btn > svg { margin: 0 -2px; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.btn.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-.btn.primary:active { background: var(--accent); }
+.btn.primary { background: var(--accent-fill); border-color: var(--accent-edge); color: var(--accent-text); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.primary:active { background: var(--accent-fill); }
 
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 .btn.ghost:hover { background: var(--hover); color: var(--text); }
@@ -197,7 +214,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .btn.danger { color: var(--danger); }
 .btn.danger:hover { background: var(--danger-soft); border-color: var(--danger); }
 .btn.ghost.danger:hover { border-color: transparent; color: var(--danger); }
-.btn.primary.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.primary.danger { background: var(--danger); border-color: var(--danger); color: var(--danger-text); }
 .btn.primary.danger:hover { background: var(--danger-hover); border-color: var(--danger-hover); }
 
 .btn.icon { width: 32px; padding: 0; }
@@ -242,7 +259,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
   transition: background-color var(--fast) ease-out, background-position var(--fast) var(--ease);
 }
 .switch:hover { background-color: var(--faint); }
-.switch:checked { background-color: var(--accent); background-position: 16px 50%; }
+.switch:checked { --knob: var(--accent-text); background-color: var(--accent-fill); background-position: 16px 50%; box-shadow: inset 0 0 0 1px var(--accent-edge); }
 .switch:checked:hover { background-color: var(--accent-hover); }
 .switch:disabled { opacity: .45; cursor: default; }
 .switch:focus-visible { outline-offset: 3px; }
@@ -390,7 +407,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
 .range > input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(to right, var(--accent) 0, var(--accent) var(--p, 0%), var(--track) var(--p, 0%), var(--track) 100%);
+  background:
+    linear-gradient(to right, var(--accent-fill) var(--p, 0%), transparent var(--p, 0%)) 0 50% / 100% 2px no-repeat,
+    linear-gradient(to right, var(--accent-edge) var(--p, 0%), var(--track) var(--p, 0%));
 }
 .range > input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -483,10 +502,9 @@ label.row-label { cursor: pointer; }
 }
 .row-control.wide { flex: 1 1 220px; }
 .row-control.wide > .range, .row-control.wide > .input, .row-control.wide > .select { flex: 1 1 auto; }
-@media (max-width: 360px) {
-  .row { flex-direction: column; align-items: stretch; }
-  .row-label { flex-basis: auto; }
-  .row-control, .row-control.wide { flex-basis: auto; justify-content: flex-start; }
+@media (max-width: 420px) {
+  .row { column-gap: var(--s3); }
+  .row-label { flex-basis: 120px; } /* a short control stays beside its label, a long one goes below */
 }
 
 /* ---------- list ---------- */
@@ -565,7 +583,7 @@ button.list-item:focus-visible, a.list-item:focus-visible { outline-offset: -2px
 .count {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 18px; height: 18px; padding: 0 5px;
-  border-radius: 9px; background: var(--accent); color: var(--accent-text);
+  border-radius: 9px; background: var(--accent-fill); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--accent-edge);
   font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1;
 }
 
@@ -641,7 +659,7 @@ button.list-item:focus-visible, a.list-item:focus-visible { outline-offset: -2px
 }
 .menu-item > svg { color: var(--muted); }
 .menu-item:hover, .menu-item:focus { background: var(--hover); outline: none; }
-:root:not([data-theme="light"]) .menu-item:hover, :root:not([data-theme="light"]) .menu-item:focus { background: #343a46; }
+:root:not([data-theme="light"]) .menu-item:hover, :root:not([data-theme="light"]) .menu-item:focus { background: var(--hover-raised); }
 .menu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
 .menu-item:disabled { opacity: .45; background: transparent; }
 .menu-item.danger, .menu-item.danger > svg { color: var(--danger); }
@@ -722,14 +740,14 @@ button.list-item:focus-visible, a.list-item:focus-visible { outline-offset: -2px
   transition: opacity var(--slow) ease-out, transform var(--slow) var(--ease), visibility 0s;
 }
 .toast-icon { flex: none; }
-.toast-ok .toast-icon { color: #4adb8b; }
-.toast-error .toast-icon { color: #ff8080; }
-.toast-info .toast-icon { color: #8fb0ff; }
+.toast-ok .toast-icon { color: var(--toast-ok); }
+.toast-error .toast-icon { color: var(--toast-danger); }
+.toast-info .toast-icon { color: var(--toast-accent); }
 .toast-text { flex: 1 1 auto; min-width: 0; padding: 4px 0; line-height: 1.4; }
-.toast .btn.ghost { color: #c3cad6; }
-.toast .btn.ghost:hover { background: rgba(255, 255, 255, .1); color: #fff; }
-.toast .toast-action { color: #a9c2ff; font-size: var(--fs-m); }
-.toast .toast-action:hover { color: #cddbff; }
+.toast .btn.ghost { color: var(--toast-muted); }
+.toast .btn.ghost:hover { background: var(--toast-hover); color: var(--toast-text); }
+.toast .toast-action { color: var(--toast-accent); font-size: var(--fs-m); }
+.toast .toast-action:hover { color: var(--toast-text); }
 .toast-close { margin-left: -4px; }
 
 /* ---------- notice (a message inside a page: offline, warnings, tips) ---------- */
@@ -814,7 +832,8 @@ button.list-item:focus-visible, a.list-item:focus-visible { outline-offset: -2px
   vertical-align: middle;
   animation: ui-spin .8s linear infinite;
 }
-.btn.primary .spinner { border-color: rgba(255, 255, 255, .35); border-top-color: #fff; }
+/* in the colour of the button's text, with a gap: white could not be seen on the light accent */
+.btn.primary .spinner { border-color: currentColor; border-top-color: transparent; }
 .spinner.large { width: 28px; height: 28px; border-width: 3px; }
 
 .skeleton {
@@ -825,6 +844,7 @@ button.list-item:focus-visible, a.list-item:focus-visible { outline-offset: -2px
 }
 .skeleton.short { width: 40%; }
 .skeleton.block { height: 64px; border-radius: var(--r-m); }
+.skeleton.block + .skeleton.block { margin-top: var(--s3); }
 .skeleton.circle { width: 32px; height: 32px; border-radius: 50%; }
 
 /* ---------- disclosure group (<details class="group"><summary>…</summary><div class="group-body">) ---------- */

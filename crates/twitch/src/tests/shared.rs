@@ -340,6 +340,26 @@ async fn bans_and_cleared_chat_reach_partner_messages_shown_in_this_room() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_gift_to_many_viewers_is_one_event() {
+    let (s, mut servers) = rig();
+    let (chat, server) = join(&s.services, &mut servers, "somechan").await;
+    let notice = |tags: &str| line("USERNOTICE", "somechan", OURS, tags);
+
+    server.say(&notice("id=g0;msg-id=submysterygift;msg-param-mass-gift-count=3;msg-param-community-gift-id=77")).await;
+    for i in 1..=3 {
+        let tags =
+            format!("id=g{i};msg-id=subgift;msg-param-recipient-display-name=V{i};msg-param-community-gift-id=77");
+        server.say(&notice(&tags)).await;
+    }
+    server.say(&notice("id=own;msg-id=subgift;msg-param-recipient-display-name=Zed")).await;
+    let history = s.services.hub.history();
+    let labels: Vec<_> = history.iter().map(|m| m.event.as_ref().unwrap().label.as_str()).collect();
+    assert_eq!(labels, ["Дарит 3 подписки", "Дарит подписку → Zed"]);
+    assert!(history.iter().all(|m| m.source == "twitch:somechan"));
+    chat.stop();
+}
+
+#[tokio::test(start_paused = true)]
 async fn the_same_message_heard_in_two_connected_rooms_is_shown_once() {
     let (s, mut servers) = rig();
     let (a, server_a) = join(&s.services, &mut servers, "somechan").await;

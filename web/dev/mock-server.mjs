@@ -1,30 +1,38 @@
 #!/usr/bin/env node
 // Mock engine for developing the pages in web/ without OBS (Node 24, no dependencies).
 // Serves web/ with the <meta name="build"> and <meta name="lang"> tags injected and fakes the API
-// of the design notes ("api-v2", kept outside this repository) in memory. Never used by the product.
+// of the engine in memory. Never used by the product.
 //
-//   node web/dev/mock-server.mjs [--port 8100] [--lang ru|en] [--scenario calm|busy|empty]
-//                                [--real-pics] [--ignore-stdin] [--quiet]
+//   node web/dev/mock-server.mjs [--port 8100] [--lang ru|en] [--scenario calm|busy|stream|empty]
+//                                [--real-pics] [--ignore-stdin] [--quiet] [--engine 4985]
+//
+// --engine: the port of a real one, which answers what the mock cannot: the chat as the program draws it (/stage),
+// pictures of styles and the list of all settings of a style.
 //
 // Page URL switches (read from the page address, so they also apply to its API calls):
 //   ?lang=ru|en             page language                ?theme=light      host.dark = false
 //   ?scenario=readme-ru|readme-en|readme-uk  the still chat of the README pictures (see README.md here)
 //   ?scenario=calm|busy|empty  demo traffic              ?account=out|pending|in   Twitch account
+//   ?scenario=stream        a big channel for hours: 5 messages a second, hundreds of viewers, 120 animated emotes
 //   ?offline=1              the engine "cannot be reached" (API and events connections are dropped)
 //   ?fail=1                 every POST answers {ok:false, error}
 //   ?host=standalone        not inside OBS               ?firstrun=1       first start, no sources
 //   ?chats=0|1|2|3          how many chat sources "OBS" has (default 2; the second is selected)
+// A WebSocket handshake does not say which page it comes from, so served pages get a small script
+// that adds their address to it.
+//
 // Exits on Ctrl+C or when stdin closes (unless --ignore-stdin).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import net from 'node:net';
+import { fileURLToPath } from 'node:url';
+import { mockStyles } from './mock-styles.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.resolve(HERE, '..');
 const REPO = path.resolve(WEB, '..');
-const NODE_APP = path.resolve(REPO, '..');
 
 // ---------- arguments ----------
 const argv = process.argv.slice(2);
@@ -32,21 +40,18 @@ const flag = name => argv.includes(name);
 const opt = (name, def) => { const i = argv.indexOf(name); return i >= 0 && argv[i + 1] ? argv[i + 1] : def; };
 const PORT = parseInt(opt('--port', '8100'), 10);
 if (PORT >= 4777 && PORT <= 4780) { console.error('Ports 4777-4780 belong to the real app. Use 8100-8199.'); process.exit(2); }
-const DEFAULT_LANG = opt('--lang', 'ru') === 'en' ? 'en' : 'ru';
-const DEFAULT_SCENARIO = ['calm', 'busy', 'empty'].includes(opt('--scenario', '')) ? opt('--scenario') : 'calm';
+const LANGS = ['en', 'ru', 'uk'];
+const DEFAULT_LANG = LANGS.includes(opt('--lang', '')) ? opt('--lang') : 'ru';
+const SCENARIOS = ['calm', 'busy', 'stream', 'empty'];
+const DEFAULT_SCENARIO = SCENARIOS.includes(opt('--scenario', '')) ? opt('--scenario') : 'calm';
 const REAL_PICS = flag('--real-pics');
 const QUIET = flag('--quiet');
+const ENGINE = parseInt(opt('--engine', '0'), 10);
 const VERSION = '2.0.0-dev';
 const BUILD = VERSION + '-mock' + Date.now().toString(36);
 const log = (...a) => { if (!QUIET) console.log(new Date().toISOString().slice(11, 19), ...a); };
 
-// ---------- reference code from the Node app (read only), with fallbacks ----------
-async function tryImport(file) {
-  try { return fs.existsSync(file) ? await import(pathToFileURL(file).href) : null; } catch (e) { log('could not load', file, e.message); return null; }
-}
-const filtersMod = await tryImport(path.join(NODE_APP, 'server', 'filtersSettings.js'));
-const testdataMod = await tryImport(path.join(NODE_APP, 'server', 'testdata.js'));
-
+// ---------- the filters, with only as many checks as the pages need (the real ones: crates/rules) ----------
 const ANTISPAM_EXTRA = { combo: 'count', comboWindow: 30, comboDock: false };
 function cleanAntispamExtra(src, base) {
   const s = src && typeof src === 'object' ? src : {};
@@ -59,25 +64,32 @@ function cleanAntispamExtra(src, base) {
   };
 }
 function sanitizeFiltersV2(input) {
-  const base = filtersMod ? filtersMod.sanitizeFilters(input) : fallbackFilters(input);
-  base.antispam = Object.assign(base.antispam, cleanAntispamExtra(input && input.antispam));
-  return base;
-}
-function mergeFiltersV2(current, patch, ruleOps) {
-  const merged = filtersMod ? filtersMod.mergeFilters(current, patch, ruleOps) : fallbackFilters(Object.assign({}, current, patch));
-  merged.antispam = Object.assign(merged.antispam,
-    cleanAntispamExtra(Object.assign({}, current.antispam, patch && patch.antispam), current.antispam));
-  return merged;
-}
-function fallbackFilters(input) {
-  const d = { censor: { enabled: false, mode: 'image', image: null, groups: {}, extra: [], whitelist: '' }, rules: [],
-    commands: { enabled: true, add: '!замена', remove: '!убрать', who: 'mods' },
-    antispam: { enabled: false, repeats: 2, window: 60, flood: 0, exemptMods: true, dock: 'dim' },
-    highlight: { enabled: true, words: [], users: [], overlay: false, color: '#FFB020' } };
   const s = input || {};
-  return { censor: Object.assign(d.censor, s.censor), rules: Array.isArray(s.rules) ? s.rules : [],
-    commands: Object.assign(d.commands, s.commands), antispam: Object.assign(d.antispam, s.antispam),
-    highlight: Object.assign(d.highlight, s.highlight) };
+  const out = {
+    censor: Object.assign({ enabled: false, mode: 'image', image: null, groups: {}, extra: [], whitelist: '' }, s.censor),
+    rules: Array.isArray(s.rules) ? s.rules : [],
+    commands: Object.assign({ enabled: true, add: '!замена', remove: '!убрать', who: 'mods' }, s.commands),
+    antispam: Object.assign({ enabled: false, repeats: 2, window: 60, flood: 0, exemptMods: true, dock: 'dim' }, s.antispam),
+    highlight: Object.assign({ enabled: true, words: [], users: [], overlay: false, color: '#FFB020' }, s.highlight),
+  };
+  Object.assign(out.antispam, cleanAntispamExtra(s.antispam));
+  return out;
+}
+// The sections that were sent, laid over those that are there, then the changes of single rules.
+function mergeFiltersV2(current, patch, ruleOps) {
+  const next = Object.assign({}, current);
+  for (const [key, v] of Object.entries(patch || {})) {
+    if (key === 'rules') { if (Array.isArray(v)) next.rules = v; } else if (key in current && v) next[key] = Object.assign({}, current[key], v);
+  }
+  next.rules = next.rules.slice();
+  for (const op of ruleOps || []) {
+    const id = op.op === 'remove' ? op.id : op.rule && op.rule.id;
+    const at = next.rules.findIndex(r => r.id === id);
+    if (op.op === 'remove') { if (at >= 0) next.rules.splice(at, 1); continue; }
+    const rule = Object.assign({ enabled: true, by: '', at: Date.now() }, op.rule, { id: id || 'r_' + crypto.randomBytes(6).toString('hex') });
+    if (at >= 0) next.rules[at] = rule; else next.rules.push(rule);
+  }
+  return sanitizeFiltersV2(next);
 }
 const FILTERS_DEFAULTS = sanitizeFiltersV2({});
 
@@ -86,7 +98,7 @@ const M = {
   ru: {
     fail: 'Не получилось сохранить. Это проверочная ошибка (?fail=1).',
     forbidden: 'Запрос отклонён: страница открыта не с этого компьютера.',
-    noAccount: 'Чтобы писать в чат, войдите в Twitch в разделе «Аккаунты».',
+    noAccount: 'Чтобы писать в чат, войдите в Twitch: Настройки → Каналы.',
     onlyTwitch: 'Писать и модерировать отсюда пока можно только в Twitch.',
     noSend: 'Этому аккаунту нельзя писать в этот канал.',
     noMod: 'У вашего аккаунта нет прав модератора в этом канале.',
@@ -94,12 +106,15 @@ const M = {
     empty: 'Пустое сообщение.',
     badProxy: 'Не понял адрес прокси. Пример: 127.0.0.1:1080 или socks5://127.0.0.1:1080',
     gone: 'Этого сообщения в чате уже нет',
-    featuredOff: 'Показ сообщения на экране выключен в стиле.',
+    featuredOff: 'Показ сообщений на экране выключен в настройках.',
     queueFull: 'Очередь показа заполнена: в ней уже 20 сообщений.',
-    styleName: 'Название стиля — от 1 до 40 символов.',
-    styleBuiltin: 'Встроенный стиль нельзя удалить.',
-    styleLimit: 'Можно сохранить не больше 50 своих стилей.',
-    styleUnknown: 'Такого стиля нет.',
+    styleName: 'Дайте стилю название.',
+    styleBuiltin: 'Готовые стили удалить нельзя.',
+    styleLimit: 'У вас уже 50 своих стилей. Удалите ненужный.',
+    styleUnknown: 'Такого стиля уже нет.',
+    styleNew: 'Мой стиль',
+    styleFile: 'В этом файле нет стиля Stream Chat.',
+    needsEngine: 'Это умеет только настоящая программа: запустите её и добавьте --engine <порт>.',
     badImage: 'Это не картинка PNG, JPG, GIF или WebP.',
     tooBig: 'Картинка больше 5 МБ.',
     badZip: 'Это не файл с настройками Stream Chat.',
@@ -107,16 +122,14 @@ const M = {
     noAddSource: 'Добавить источник можно только в OBS.',
     no7tv: 'Не нашёл такой смайл в 7TV. Вставьте ссылку вида 7tv.app/emotes/…',
     stOk: 'Подключено', stWait: 'Ждёт начала эфира', stConn: 'Подключаюсь…', stLive: 'Идёт эфир',
-    stYtOne: 'Нашёл эфир', stErr: 'Канал не найден. Проверьте ссылку.', stApp: 'YouTube отвечает медленно, картинки могут грузиться дольше.',
-    styles: { classic: 'Классика', inline: 'Поверх игры', cards: 'Карточки', bubbles: 'Пузыри', minimal: 'Минимум',
-      neon: 'Неон', light: 'Светлый', terminal: 'Терминал', compact: 'Компактный', pixel: 'Пиксели', big: 'Крупный' },
+    stYtOne: 'Нашёл эфир', stErr: 'Канал не найден. Проверьте ссылку.', stBad: 'Нужен @ник или ссылка, а не название канала.', stApp: 'YouTube отвечает медленно, картинки могут грузиться дольше.',
     reward: 'Награда', raid: 'Рейд · {n} зрителей', sub: 'Подписка · {n} мес.', giftSubs: 'Дарит {n} подписок',
     member: 'Новый спонсор', bits: '{n} битов', announce: 'Объявление',
   },
   en: {
     fail: "Couldn't save. This is a test error (?fail=1).",
     forbidden: 'Request refused: the page was not opened from this computer.',
-    noAccount: 'Sign in to Twitch under Accounts to write in chat.',
+    noAccount: 'Sign in to Twitch to write in chat: Settings → Channels.',
     onlyTwitch: 'Writing and moderating from here works on Twitch only for now.',
     noSend: "This account can't write in that channel.",
     noMod: "Your account isn't a moderator in this channel.",
@@ -124,12 +137,15 @@ const M = {
     empty: 'The message is empty.',
     badProxy: "That proxy address doesn't look right. Example: 127.0.0.1:1080 or socks5://127.0.0.1:1080",
     gone: 'This message is no longer in the chat',
-    featuredOff: '"Show on screen" is turned off in this style.',
+    featuredOff: 'Showing messages on screen is turned off in the settings.',
     queueFull: 'The queue is full: it already holds 20 messages.',
-    styleName: 'A style name is 1 to 40 characters long.',
-    styleBuiltin: "Built-in styles can't be deleted.",
-    styleLimit: 'You can keep up to 50 styles of your own.',
-    styleUnknown: 'There is no such style.',
+    styleName: 'Give the style a name.',
+    styleBuiltin: 'Built-in styles cannot be deleted.',
+    styleLimit: 'You already have 50 saved styles. Delete one you no longer use.',
+    styleUnknown: 'This style no longer exists.',
+    styleNew: 'My style',
+    styleFile: 'There is no Stream Chat style in this file.',
+    needsEngine: 'Only the real program can do this: start it and add --engine <port>.',
     badImage: 'This is not a PNG, JPG, GIF or WebP picture.',
     tooBig: 'The picture is larger than 5 MB.',
     badZip: "This isn't a Stream Chat settings file.",
@@ -137,138 +153,77 @@ const M = {
     noAddSource: 'Sources can only be added inside OBS.',
     no7tv: "Couldn't find that emote on 7TV. Paste a link like 7tv.app/emotes/…",
     stOk: 'Connected', stWait: 'Waiting for the stream to start', stConn: 'Connecting…', stLive: 'Live',
-    stYtOne: 'Found the stream', stErr: "Channel not found. Check the link.", stApp: 'YouTube is slow right now; pictures may take longer to load.',
-    styles: { classic: 'Classic', inline: 'Over the game', cards: 'Cards', bubbles: 'Bubbles', minimal: 'Minimal',
-      neon: 'Neon', light: 'Light', terminal: 'Terminal', compact: 'Compact', pixel: 'Pixel', big: 'Big' },
+    stYtOne: 'Found the stream', stErr: "Channel not found. Check the link.", stBad: 'Enter the @handle or a link, not the channel title.', stApp: 'YouTube is slow right now; pictures may take longer to load.',
     reward: 'Reward', raid: 'Raid · {n} viewers', sub: 'Subscribed · {n} months', giftSubs: 'Gifted {n} subs',
     member: 'New member', bits: '{n} bits', announce: 'Announcement',
+  },
+  uk: {
+    fail: 'Не вдалося зберегти. Це перевірочна помилка (?fail=1).',
+    forbidden: 'Запит відхилено: сторінку відкрито не з цього комп’ютера.',
+    noAccount: 'Щоб писати в чат, увійдіть у Twitch: Налаштування → Канали.',
+    onlyTwitch: 'Писати й модерувати звідси поки можна лише в Twitch.',
+    noSend: 'Цьому акаунту не можна писати в цей канал.',
+    noMod: 'Ваш акаунт не має прав модератора в цьому каналі.',
+    tooLong: 'Повідомлення довше за 500 символів.',
+    empty: 'Порожнє повідомлення.',
+    badProxy: 'Не вдалося розібрати адресу проксі. Приклад: 127.0.0.1:1080 або socks5://127.0.0.1:1080',
+    gone: 'Цього повідомлення в чаті вже немає',
+    featuredOff: 'Показ повідомлень на екрані вимкнено в налаштуваннях.',
+    queueFull: 'Черга показу заповнена: у ній уже 20 повідомлень.',
+    styleName: 'Дайте стилю назву.',
+    styleBuiltin: 'Готові стилі видалити не можна.',
+    styleLimit: 'У вас уже 50 своїх стилів. Видаліть непотрібний.',
+    styleUnknown: 'Такого стилю вже немає.',
+    styleNew: 'Мій стиль',
+    styleFile: 'У цьому файлі немає стилю Stream Chat.',
+    needsEngine: 'Це вміє лише справжня програма: запустіть її й додайте --engine <порт>.',
+    badImage: 'Це не зображення PNG, JPG, GIF або WebP.',
+    tooBig: 'Зображення більше за 5 МБ.',
+    badZip: 'Це не файл із налаштуваннями Stream Chat.',
+    badWhat: 'Невідомо, що відкрити.',
+    noAddSource: 'Додати джерело можна лише в OBS.',
+    no7tv: 'Такого смайла в 7TV не знайдено. Вставте посилання на зразок 7tv.app/emotes/…',
+    stOk: 'Підключено', stWait: 'Чекає на початок ефіру', stConn: 'Підключаюся…', stLive: 'Іде ефір',
+    stYtOne: 'Ефір знайдено', stErr: 'Канал не знайдено. Перевірте посилання.', stBad: 'Потрібен @нік або посилання, а не назва каналу.', stApp: 'YouTube відповідає повільно, зображення можуть вантажитися довше.',
+    reward: 'Нагорода', raid: 'Рейд · {n} глядачів', sub: 'Підписка · {n} міс.', giftSubs: 'Дарує {n} підписок',
+    member: 'Новий спонсор', bits: '{n} бітів', announce: 'Оголошення',
   },
 };
 const tx = (lang, key, n) => String(M[lang][key]).replace('{n}', n);
 
-// ---------- looks and styles (transcribed from crates/core/src/look.rs) ----------
-const int = (min, max, step, suffix) => ({ kind: 'int', min, max, step, suffix });
-const choice = options => ({ kind: 'choice', options });
-const F = (key, kind, group, def) => Object.assign({ key, group, default: def }, kind);
-const SCHEMA = [
-  F('theme', choice(['columns', 'inline', 'cards', 'bubbles']), 'layout', 'columns'),
-  F('align', choice(['bottom', 'top']), 'layout', 'bottom'),
-  F('gap', int(0, 32, 1, 'px'), 'layout', 4),
-  F('pad', int(0, 32, 1, 'px'), 'layout', 8),
-  F('namew', int(10, 80, 1, '%'), 'layout', 40),
-  F('bgColor', { kind: 'color' }, 'background', '#000000'),
-  F('bg', int(0, 100, 1, '%'), 'background', 60),
-  F('radius', int(0, 32, 1, 'px'), 'background', 8),
-  F('border', int(0, 6, 1, 'px'), 'background', 0),
-  F('borderColor', { kind: 'color' }, 'background', '#ffffff'),
-  F('accent', choice(['none', 'platform', 'user', 'custom']), 'stripe', 'none'),
-  F('accentColor', { kind: 'color' }, 'stripe', '#ffb020'),
-  F('accentSide', choice(['left', 'right', 'both']), 'stripe', 'left'),
-  F('accentShape', choice(['edge', 'bar']), 'stripe', 'edge'),
-  F('accentWidth', int(1, 12, 1, 'px'), 'stripe', 4),
-  F('accentRound', int(0, 100, 5, '%'), 'stripe', 100),
-  F('font', { kind: 'font' }, 'text', 'Segoe UI'),
-  F('size', int(8, 80, 1, 'px'), 'text', 20),
-  F('weight', int(100, 900, 100, ''), 'text', 700),
-  F('color', { kind: 'color' }, 'text', '#ffffff'),
-  F('shadow', int(0, 3, 1, ''), 'text', 2),
-  F('shadowColor', { kind: 'color' }, 'text', '#000000'),
-  F('emote', int(100, 300, 10, '%'), 'text', 100),
-  F('nameColor', choice(['user', 'platform', 'custom']), 'names', 'user'),
-  F('nameCustom', { kind: 'color' }, 'names', '#ffffff'),
-  F('upper', { kind: 'bool' }, 'names', false),
-  F('at', { kind: 'bool' }, 'chat', true),
-  F('icons', { kind: 'bool' }, 'chat', true),
-  F('badges', { kind: 'bool' }, 'chat', true),
-  F('avatars', { kind: 'bool' }, 'chat', false),
-  F('max', int(1, 200, 1, ''), 'chat', 30),
-  F('hide', int(0, 3600, 1, 's'), 'chat', 0),
-  F('p', { kind: 'platforms' }, 'chat', 'youtube,twitch,kick'),
-  F('nocmd', { kind: 'bool' }, 'chat', true),
-  F('via', choice(['mark', 'plain', 'hide']), 'chat', 'mark'),
-  ...['evPaid', 'evSubs', 'evRaids', 'evOther'].map(k => F(k, choice(['show', 'plain', 'hide']), 'chat', 'show')),
-  F('anim', choice(['none', 'fade', 'slide', 'left', 'right', 'pop', 'fly', 'type']), 'motion', 'slide'),
-  F('animSpeed', choice(['fast', 'normal', 'slow']), 'motion', 'normal'),
-  F('featured', choice(['top', 'bottom', 'off']), 'featured', 'top'),
-  F('featLayout', choice(['push', 'reserve', 'over']), 'featured', 'push'),
-  F('featSpace', int(10, 60, 1, '%'), 'featured', 25),
-  F('comboPos', choice(['bottom', 'top']), 'combo', 'bottom'),
-  F('comboLayout', choice(['push', 'reserve', 'over']), 'combo', 'push'),
-  F('comboSpace', int(5, 50, 1, '%'), 'combo', 15),
-  F('comboSec', int(2, 30, 1, 's'), 'combo', 6),
-  F('comboSize', int(100, 250, 10, '%'), 'combo', 140),
-  F('comboBgColor', { kind: 'color' }, 'combo', '#14161b'),
-  F('comboBg', int(0, 100, 1, '%'), 'combo', 86),
-  F('comboTint', choice(['tiers', 'custom']), 'combo', 'tiers'),
-  F('comboTintColor', { kind: 'color' }, 'combo', '#ffd23f'),
-  F('comboGlow', { kind: 'bool' }, 'combo', true),
-  F('css', { kind: 'text', max: 20000, multiline: true }, 'advanced', ''),
-];
-
-function cleanValue(f, v) {
-  switch (f.kind) {
-    case 'bool': return v === undefined || v === null ? undefined : v === true || v === 1 || v === '1' || v === 'true';
-    case 'int': {
-      const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() ? Number(v) : typeof v === 'boolean' ? Number(v) : NaN;
-      return Number.isFinite(n) ? Math.round(Math.min(f.max, Math.max(f.min, n))) : undefined;
-    }
-    case 'choice':
-      if (typeof v === 'string' && f.options.includes(v)) return v;
-      if (typeof v === 'boolean' && f.key === 'anim') return v ? 'slide' : 'none';
-      return undefined;
-    case 'color': {
-      const m = typeof v === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v.trim());
-      if (!m) return undefined;
-      const h = m[1].toLowerCase();
-      return '#' + (h.length === 3 ? h.split('').map(c => c + c).join('') : h);
-    }
-    case 'font': return typeof v === 'string' && /^[\p{L}\p{N} _-]{1,40}$/u.test(v.trim()) ? v.trim() : undefined;
-    case 'text': return typeof v === 'string' ? [...v].slice(0, f.max).join('') : undefined;
-    case 'platforms': return typeof v === 'string'
-      ? ['youtube', 'twitch', 'kick'].filter(p => v.split(',').map(s => s.trim()).includes(p)).join(',') : undefined;
-  }
-  return undefined;
-}
-function sanitizeLook(input, base) {
-  const out = {};
-  for (const f of SCHEMA) {
-    let v = input && typeof input === 'object' ? cleanValue(f, input[f.key]) : undefined;
-    if (v === undefined && base) v = cleanValue(f, base[f.key]);
-    out[f.key] = v === undefined ? f.default : v;
+// ---------- what all chats on stream have in common (crates/core/src/look.rs) ----------
+const EVENTS = ['show', 'plain', 'hide'];
+const CHAT = { at: true, nocmd: true, p: 'youtube,twitch,kick', via: 'mark', evPaid: 'show', evSubs: 'show', evRaids: 'show', evOther: 'show' };
+function cleanChat(input, base) {
+  const out = Object.assign({}, base);
+  for (const [k, v] of Object.entries(input || {})) {
+    if (typeof CHAT[k] === 'boolean' && typeof v === 'boolean') out[k] = v;
+    if (k === 'p' && typeof v === 'string') out.p = ['youtube', 'twitch', 'kick'].filter(x => v.split(',').includes(x)).join(',');
+    if (k === 'via' && ['mark', 'plain', 'hide'].includes(v)) out.via = v;
+    if (/^ev/.test(k) && k in CHAT && EVENTS.includes(v)) out[k] = v;
   }
   return out;
 }
-const BUILTIN = [
-  ['classic', {}],
-  ['inline', { theme: 'inline', bg: 0, shadow: 3, pad: 2, gap: 2 }],
-  ['cards', { theme: 'cards', bg: 78, bgColor: '#14161b', radius: 12, pad: 10, gap: 8, accent: 'platform', shadow: 0, weight: 600 }],
-  ['bubbles', { theme: 'bubbles', bg: 88, bgColor: '#1f2430', radius: 18, pad: 10, gap: 8, shadow: 0, weight: 600, anim: 'pop' }],
-  ['minimal', { theme: 'inline', bg: 0, shadow: 1, weight: 600, size: 18, icons: false, badges: false, pad: 2, gap: 4, anim: 'fade' }],
-  ['neon', { theme: 'cards', bg: 82, bgColor: '#0b0b14', border: 2, borderColor: '#7c4dff', radius: 10, pad: 10, gap: 8, shadow: 0, upper: true, weight: 700,
-    css: '.msg { box-shadow: 0 0 12px rgba(124, 77, 255, .55); }\n.name { text-shadow: 0 0 8px currentColor; }' }],
-  ['light', { theme: 'cards', bg: 94, bgColor: '#ffffff', color: '#15171c', shadow: 0, radius: 12, pad: 10, gap: 8, weight: 600, accent: 'platform' }],
-  ['terminal', { theme: 'inline', font: 'Consolas', color: '#7dfc8a', bg: 78, bgColor: '#000000', radius: 0, pad: 6, gap: 0, shadow: 0, weight: 400,
-    nameColor: 'custom', nameCustom: '#7dfc8a', badges: false, icons: false, anim: 'none' }],
-  ['compact', { size: 16, gap: 0, pad: 4, radius: 0, bg: 50, namew: 34, weight: 600 }],
-  ['pixel', { theme: 'inline', font: 'Monocraft', size: 20, weight: 400, bg: 45, bgColor: '#000000', radius: 0, pad: 4, gap: 0, shadow: 0, anim: 'none',
-    css: '.msg { text-shadow: 0.1em 0.1em 0 #3f3f3f; }' }],
-  ['big', { theme: 'bubbles', size: 30, weight: 800, bg: 85, bgColor: '#101218', radius: 20, pad: 14, gap: 10, shadow: 0, max: 12 }],
-].map(([id, look]) => ({ id, look: sanitizeLook(look) }));
+
+const styles = mockStyles(path.join(REPO, 'crates', 'stage', 'designs'), lang => M[lang]);
 
 // ---------- state ----------
+// The chat over the game, as /api/desk tells it. `fresh`: nobody has put the window anywhere yet.
+const desk = { running: false, edit: false, zoom: 100, style: '', hidden: true, fresh: true };
+const deskState = () => ({ available: true, running: desk.running, edit: desk.edit, zoom: desk.zoom, style: desk.style, hidden: desk.hidden, canHide: true });
+
 const state = {
   langSetting: 'auto',
   firstRunDone: false,
+  updateNews: true,
   sources: 1,
   chatSources: [
     { id: '0c1f6a2e-1111-4a5b-9c3d-000000000001', name: 'Stream Chat', scenes: ['Main'], width: 500, height: 1080, style: 'classic', zoom: 100, parts: 'all', selected: false },
     { id: '0c1f6a2e-2222-4a5b-9c3d-000000000002', name: 'Чат для вертикального стрима', scenes: ['Main', 'BRB'], width: 450, height: 700, style: '', zoom: 130, parts: 'all', selected: true },
     { id: '0c1f6a2e-3333-4a5b-9c3d-000000000003', name: 'Stream Chat 3', scenes: [], width: 800, height: 300, style: 'cards', zoom: 100, parts: 'cards', selected: false },
   ],
-  prefs: { hiddenUsers: 'nightbot,streamelements,moobot,fossabot,wizebot,botrix,kickbot,streamlabs', featuredSec: 15, featuredOn: true, chat: null, dock: {} },
+  prefs: { hiddenUsers: 'nightbot,streamelements,moobot,fossabot,wizebot,botrix,kickbot,streamlabs', featuredSec: 15, featuredOn: true, chat: Object.assign({}, CHAT), dock: {} },
   filters: sanitizeFiltersV2({ highlight: { words: ['стример'], users: [] } }),
-  userStyles: [],
-  defaultStyle: 'classic',
   account: 'in',
   accountTimer: null,
   uploads: new Map(),
@@ -280,25 +235,20 @@ const defaultConfig = scenario => scenario === 'empty'
   : { youtube: ['https://www.youtube.com/@streamer'], youtubeVideos: [], twitch: ['streamer'], kick: ['some-streamer'], proxy: '', seventvSet: '', seventvYoutube: true };
 const configOf = sc => { if (!state.configs.has(sc)) state.configs.set(sc, defaultConfig(sc)); return state.configs.get(sc); };
 
-function stylesFor(lang) {
-  return [
-    ...BUILTIN.map(s => ({ id: s.id, name: M[lang].styles[s.id], builtin: true, look: s.look })),
-    ...state.userStyles.map(s => ({ id: s.id, name: s.name, builtin: false, look: s.look })),
-  ];
-}
-const findStyle = id => BUILTIN.find(s => s.id === id) || state.userStyles.find(s => s.id === id);
-
 // ---------- request context: switches come from the page address ----------
 function ctxOf(req, url) {
   let ref = null;
-  try { if (req.headers.referer) ref = new URL(req.headers.referer).searchParams; } catch { /* none */ }
+  try {
+    const page = req.headers.referer || url.searchParams.get('_page');
+    if (page) ref = new URL(page).searchParams;
+  } catch { /* none */ }
   const pick = name => url.searchParams.get(name) ?? (ref && ref.get(name)) ?? null;
   const lang0 = pick('lang');
-  const lang = lang0 === 'en' || lang0 === 'ru' ? lang0 : state.langSetting !== 'auto' ? state.langSetting : DEFAULT_LANG;
+  const lang = LANGS.includes(lang0) ? lang0 : state.langSetting !== 'auto' ? state.langSetting : DEFAULT_LANG;
   const sc = pick('scenario');
   return {
     lang,
-    scenario: ['calm', 'busy', 'empty'].includes(sc) || README_SCENARIO.test(sc || '') ? sc : DEFAULT_SCENARIO,
+    scenario: SCENARIOS.includes(sc) || README_SCENARIO.test(sc || '') ? sc : DEFAULT_SCENARIO,
     offline: pick('offline') === '1',
     fail: pick('fail') === '1',
     account: ['out', 'pending', 'in', 'expired'].includes(pick('account')) ? pick('account') : null,
@@ -307,15 +257,6 @@ function ctxOf(req, url) {
     firstRun: pick('firstrun') === '1',
     chats: /^[0-3]$/.test(pick('chats') || '') ? Number(pick('chats')) : 2,
   };
-}
-
-// The settings every chat shares (look.rs group "chat"), seeded from the default style.
-function chatPrefs() {
-  if (!state.prefs.chat) {
-    const st = findStyle(state.defaultStyle) || BUILTIN[0];
-    state.prefs.chat = Object.fromEntries(SCHEMA.filter(f => f.group === 'chat').map(f => [f.key, st.look[f.key]]));
-  }
-  return state.prefs.chat;
 }
 
 function chatsFor(ctx) {
@@ -332,6 +273,8 @@ function appInfo(ctx) {
       : { kind: 'obs', version: '30.2.3', dark: !ctx.light, can_add_source: true, has_dock: true },
     firstRun: ctx.firstRun && !state.firstRunDone,
     sources: ctx.firstRun ? 0 : state.sources,
+    update: state.updateNews ? opt('--update', '') || null : null,
+    updateNews: state.updateNews,
   };
 }
 
@@ -361,14 +304,7 @@ const EMOTES = {
   catJAM: 'https://cdn.7tv.app/emote/01F6MQ33FG000FFJ97ZB8MWV52/2x.webp',
   peepoHappy: 'https://cdn.7tv.app/emote/01GCW60HF80003A7ECGBKF859Y/2x.webp',
   OMEGALUL: 'https://cdn.7tv.app/emote/01F00Z3A9G0007E4VV006YKSK9/2x.webp',
-  ':_shioriLaugh:': 'https://yt3.ggpht.com/fixture-shiori-laugh=w48-h48-c-k-nd',
-  // 7TV emotes of the README pictures.
-  KEKW7: 'https://cdn.7tv.app/emote/01F61B1440000991F7SWQNMVX7/2x.webp',
-  catAsk: 'https://cdn.7tv.app/emote/01HDJKRTF00000ZC4XYEEBH35A/2x.webp',
-  catClap: 'https://cdn.7tv.app/emote/01FB7W06AR0004RQA2VEYFG2EA/2x.webp',
   CatTime: 'https://cdn.7tv.app/emote/01HQ5JDRX00000D7GK7EKR9N1Z/2x.webp',
-  HUH: 'https://cdn.7tv.app/emote/01FKKW7C1G0008TM5NY9QEFEDW/2x.webp',
-  CoolCat: 'https://static-cdn.jtvnw.net/emoticons/v2/58127/default/dark/2.0',
 };
 const NAME_BY_URL = new Map(Object.entries(EMOTES).map(([n, u]) => [u, n]));
 const t = v => ({ t: 'text', v });
@@ -395,20 +331,19 @@ const CHANNEL = { youtube: 'Стример', twitch: 'streamer', kick: 'some-str
 const P = ['youtube', 'twitch', 'kick'];
 const pickOne = a => a[Math.floor(Math.random() * a.length)];
 
-// Hand-written viewers: long names, RTL, emoji in names, badges of every kind.
+// The people of this chat; the last ones are here for what is hard to lay out: a very long name and one that is
+// written from right to left.
 const PEOPLE = [
-  ['youtube', '@Котейкин-з8472', []], ['youtube', '@vladimirkruglov1987', [B.member]], ['twitch', 'omerta3061', [B.sub(14)]],
-  ['kick', 'fleygik', [B.og]], ['youtube', '@ШАРИК_ОРБИЗ', [B.mod]], ['twitch', 'KappaKan', [B.vip]],
-  ['twitch', 'очень_длинный_ник_который_никуда_не_помещается_2024', [B.sub(3), B.founder]],
-  ['youtube', '@محمد_الأحمد', []], ['kick', '✨StarDust✨', [B.gifter]], ['twitch', 'Nightbot', [B.bot, B.mod]],
-  ['youtube', '@lena.plays', [B.member, B.verified]], ['kick', 'viewer270', [B.mod, { type: 'subscriber', title: 'Подписчик · 15 мес.', url: 'https://files.kick.com/channel_subscriber_badges/1/original' }]],
-  ['twitch', 'Pixel_Pirate', []], ['youtube', '@mike_from_ohio', []], ['twitch', 'Анна_Смирнова', [B.sub(1)]],
-  ['kick', 'xX_sn1per_Xx', []], ['youtube', '@שירה_כהן', []], ['twitch', 'graphics_nerd', [B.vip, B.sub(26)]],
+  ['twitch', 'OXOPOHA', [B.owner]], ['twitch', 'Macksos', [B.vip, B.sub(26)]], ['twitch', 'Ice_Finger', [B.mod]],
+  ['kick', 'Kaktoos_', [B.og]], ['twitch', 'Jebochka', [B.sub(14)]], ['kick', 'Ice_Finger', []],
+  ['twitch', 'ileacoool', [B.sub(3), B.founder]], ['kick', 'SoyGameMaestro', [B.gifter, B.mod]], ['twitch', 'Va0ne', []],
+  ['youtube', 'Валя в Астрале', [B.member]], ['youtube', 'СЕРЁЖА МИЧУРИН', [B.member, B.verified]], ['youtube', 'Ярослав', []],
+  ['twitch', 'очень_длинный_ник_который_никуда_не_помещается_2024', [B.sub(1)]], ['youtube', '@محمد_الأحمد', []],
 ];
 const LINES = [
   () => [t('Привет всем! '), emoji('wave')],
   () => [t('АХАХАХАХХАХАХАХА '), emoji('joy'), emoji('joy')],
-  () => [t('@viewer_2007 наоборот, стример её замутил')],
+  () => [t('@Ice_Finger наоборот, тут надо было прыгать')],
   () => [emo('KEKW'), t(' '), emo('KEKW'), t(' '), emo('KEKW')],
   () => [t('gg wp, это было мощно')],
   () => [t('ахахах '), emo('Kappa')],
@@ -419,7 +354,7 @@ const LINES = [
   () => [t('Ааааааааааааааааааааааааааааааааааааааааааааааааааааааааааааааааааа')],
   () => [t('ссылка на сборку: https://example.com/builds/2026/december/very-long-path-that-keeps-going-and-going')],
   () => [t('🔥🔥🔥 вот это поворот 😂')],
-  () => [t('@streamer ты лучший, спасибо за стрим '), emoji('heart')],
+  () => [t('@OXOPOHA ты лучший, спасибо за стрим '), emoji('heart')],
   () => [emo('catJAM'), t(' '), emo('catJAM'), t(' музыка огонь')],
   () => [t('PogChamp '), emo('PogChamp')],
   () => [t('first time here, love the stream '), emo('peepoHappy')],
@@ -429,7 +364,7 @@ const LINES = [
   () => [t('!замена котик catJAM')],
   () => [emo('HYPERCLAP'), emo('HYPERCLAP'), emo('HYPERCLAP')],
   () => [t('слушай, а настройки графики какие стоят? у меня на такой же видеокарте всё лагает')],
-  () => [emo(':_shioriLaugh:'), t(' so cute')],
+  () => [emo('CatTime'), t(' пора кормить кота')],
 ];
 const REPEATS = [() => [t('+')], () => [t('GG')], () => [t('ахахахах')], () => [emo('KEKW')], () => [t('W')], () => [emo('OMEGALUL'), t(' '), emo('OMEGALUL')], () => [t('LUL LUL')]];
 
@@ -470,96 +405,31 @@ function ordinary(person, parts) {
 function eventMessage(kind, lang) {
   const L = M[lang];
   switch (kind) {
-    case 'superchat': return finish({ platform: 'youtube', user: { name: '@donater_2000', badges: [B.member] },
+    case 'superchat': return finish({ platform: 'youtube', user: { name: 'Валя в Астрале', badges: [B.member] },
       parts: [t('Спасибо за стрим! '), emoji('heart')], event: { type: 'superchat', label: 'Super Chat · 500,00 ₽', color: '#ffca28' } });
-    case 'sticker': return finish({ platform: 'youtube', user: { name: '@sticker_fan', badges: [] },
+    case 'sticker': return finish({ platform: 'youtube', user: { name: 'Ярослав', badges: [] },
       parts: [{ t: 'emote', name: 'sticker', url: 'https://www.gstatic.com/youtube/img/pdg/gift/assets/silver_star_v2_320x320.png=w640-h640', big: true }],
       event: { type: 'superchat', label: 'Super Sticker · 99,00 ₽', color: '#1de9b6' } });
-    case 'member': return finish({ platform: 'youtube', user: { name: '@new_member_42', badges: [B.member] }, parts: [], event: { type: 'member', label: L.member } });
-    case 'sub': return finish({ platform: 'twitch', user: { name: 'loyal_viewer', badges: [B.sub(12)] },
+    case 'member': return finish({ platform: 'youtube', user: { name: 'СЕРЁЖА МИЧУРИН', badges: [B.member] }, parts: [], event: { type: 'member', label: L.member } });
+    case 'sub': return finish({ platform: 'twitch', user: { name: 'Jebochka', badges: [B.sub(12)] },
       parts: [t('год с вами, лучший канал')], event: { type: 'sub', label: tx(lang, 'sub', 12) } });
-    case 'gift': return finish({ platform: 'kick', user: { name: 'generous_guy', badges: [B.gifter] }, parts: [], event: { type: 'sub', label: tx(lang, 'giftSubs', 5) } });
-    case 'raid': return finish({ platform: 'kick', user: { name: 'raider_boss', badges: [] }, parts: [], event: { type: 'raid', label: tx(lang, 'raid', 42) } });
-    case 'reward': return finish({ platform: 'kick', user: { name: 'viewer334', badges: [] }, parts: [t('сыграй на ножах')],
-      event: { type: 'reward', label: L.reward + ' · OREJON', color: '#75FD46' } });
-    case 'bits': return finish({ platform: 'twitch', user: { name: 'cheer_master', badges: [B.sub(7)] },
+    case 'gift': return finish({ platform: 'kick', user: { name: 'SoyGameMaestro', badges: [B.gifter] }, parts: [], event: { type: 'sub', label: tx(lang, 'giftSubs', 5) } });
+    case 'raid': return finish({ platform: 'kick', user: { name: 'Kaktoos_', badges: [] }, parts: [], event: { type: 'raid', label: tx(lang, 'raid', 42) } });
+    case 'reward': return finish({ platform: 'kick', user: { name: 'Ice_Finger', badges: [] }, parts: [t('сыграй на ножах')],
+      event: { type: 'reward', label: L.reward + ' · Гидратация', color: '#75FD46' } });
+    case 'bits': return finish({ platform: 'twitch', user: { name: 'Va0ne', badges: [B.sub(7)] },
       parts: [t('Cheer100 держи на кофе')], event: { type: 'bits', label: tx(lang, 'bits', 100) } });
-    case 'kicks': return finish({ platform: 'kick', user: { name: 'viewer308', badges: [] },
-      parts: [t('No queremos escuchar al wilo')], event: { type: 'superchat', label: 'Kicks · Rage Quit · 500' } });
-    case 'announce': return finish({ platform: 'twitch', user: { name: 'Streamer', badges: [B.owner] },
+    case 'kicks': return finish({ platform: 'kick', user: { name: 'Kaktoos_', badges: [] },
+      parts: [t('на новый стул')], event: { type: 'superchat', label: 'Kicks · Rage Quit · 500' } });
+    case 'announce': return finish({ platform: 'twitch', user: { name: 'OXOPOHA', badges: [B.owner] },
       parts: [t('Розыгрыш в конце стрима, не уходите')], event: { type: 'announce', label: L.announce } });
   }
   return null;
 }
 const EVENT_KINDS = ['superchat', 'member', 'sub', 'raid', 'reward', 'bits', 'kicks', 'gift', 'sticker', 'announce'];
 
-// Recorded chat (tests/fixtures), parsed just enough for demo traffic.
-function loadFixtures() {
-  const out = [];
-  const dir = path.join(REPO, 'tests', 'fixtures');
-  try {
-    for (const line of fs.readFileSync(path.join(dir, 'kick-frames.jsonl'), 'utf8').split('\n')) {
-      if (!line.trim()) continue;
-      const f = JSON.parse(line);
-      if (!/ChatMessageEvent$/.test(f.event)) continue;
-      const d = JSON.parse(f.data);
-      const parts = [];
-      const re = /\[emote:(\d+):([^\]]+)\]/g;
-      let last = 0, m;
-      while ((m = re.exec(d.content || ''))) {
-        if (m.index > last) parts.push(t(d.content.slice(last, m.index)));
-        parts.push({ t: 'emote', name: m[2], url: 'https://files.kick.com/emotes/' + m[1] + '/fullsize' });
-        NAME_BY_URL.set('https://files.kick.com/emotes/' + m[1] + '/fullsize', m[2]);
-        last = re.lastIndex;
-      }
-      if (last < (d.content || '').length) parts.push(t(d.content.slice(last)));
-      const badges = ((d.sender.identity || {}).badges || []).map(b => ({ type: b.type === 'sub_gifter' ? 'gifter' : b.type, title: b.text || b.type }));
-      const msg = { platform: 'kick', user: { id: String(d.sender.id), name: String(d.sender.username).replace(/^@/, ''), color: (d.sender.identity || {}).color, badges }, parts };
-      if (d.type === 'reply' && d.metadata && d.metadata.original_sender) msg.reply = d.metadata.original_sender.username;
-      if (parts.length) out.push(msg);
-    }
-  } catch (e) { log('kick fixtures skipped:', e.message); }
-  try {
-    for (const line of fs.readFileSync(path.join(dir, 'youtube-shiori.jsonl'), 'utf8').split('\n')) {
-      if (!line.trim()) continue;
-      const acts = JSON.parse(line).continuationContents.liveChatContinuation.actions || [];
-      for (const a of acts) {
-        const r = a.addChatItemAction && a.addChatItemAction.item && a.addChatItemAction.item.liveChatTextMessageRenderer;
-        if (!r) continue;
-        const parts = [];
-        for (const run of (r.message && r.message.runs) || []) {
-          if (run.text) parts.push(t(run.text));
-          else if (run.emoji) {
-            const th = run.emoji.image.thumbnails;
-            const custom = !!run.emoji.isCustomEmoji;
-            const p = { t: 'emote', name: run.emoji.shortcuts ? run.emoji.shortcuts[0] : run.emoji.emojiId, url: th[th.length - 1].url, emoji: !custom };
-            if (!custom && !run.emoji.emojiId.includes('/')) p.char = run.emoji.emojiId;
-            parts.push(p);
-          }
-        }
-        const badges = [];
-        for (const b of r.authorBadges || []) {
-          const br = b.liveChatAuthorBadgeRenderer;
-          if (br.customThumbnail) badges.push({ type: 'member', title: br.tooltip, url: br.customThumbnail.thumbnails[0].url });
-          else if (br.icon && br.icon.iconType === 'MODERATOR') badges.push({ type: 'moderator', title: 'Модератор' });
-          else if (br.icon && br.icon.iconType === 'VERIFIED') badges.push({ type: 'verified', title: 'Подтверждённый' });
-          else if (br.icon && br.icon.iconType === 'OWNER') badges.push({ type: 'broadcaster', title: 'Стример' });
-        }
-        if (parts.length) out.push({ platform: 'youtube', user: { id: r.authorExternalChannelId, name: r.authorName ? r.authorName.simpleText : '@viewer', badges }, parts });
-      }
-    }
-  } catch (e) { log('youtube fixtures skipped:', e.message); }
-  return out;
-}
-const RECORDED = loadFixtures();
-const recorded = () => {
-  const r = pickOne(RECORDED);
-  return finish(JSON.parse(JSON.stringify(Object.assign({}, r, { id: undefined }))));
-};
-
 function demoMessage(lang, i) {
   if (i % 9 === 4) return eventMessage(EVENT_KINDS[Math.floor(i / 9) % EVENT_KINDS.length], lang);
-  if (RECORDED.length && i % 3 === 1) return recorded();
   const m = ordinary();
   if (i % 11 === 7) m.reply = pickOne(PEOPLE)[1].replace(/^@/, '');
   if (m.platform === 'twitch' && i % 13 === 5) m.action = true;
@@ -577,55 +447,53 @@ function busyMessage(lang, i) {
     return ordinary(null, parts);
   }
   if (r < 0.65) return ordinary(null, pickOne(REPEATS)());
-  if (RECORDED.length && r < 0.85) return recorded();
   return ordinary();
 }
 
+// The "stream" scenario: what a big channel really sends, for measuring what the pages cost.
+const MOVING = Array.from({ length: 120 }, (_, i) => {
+  const name = 'move' + (i + 1);
+  const url = 'https://cdn.7tv.app/emote/' + crypto.createHash('sha1').update(name).digest('hex').slice(0, 26).toUpperCase() + '/2x.webp';
+  NAME_BY_URL.set(url, name);
+  return { t: 'emote', name, url };
+});
+function streamMessage(lang, i) {
+  if (i % 60 === 30) return eventMessage(EVENT_KINDS[Math.floor(i / 60) % EVENT_KINDS.length], lang);
+  const p = P[i % 3];
+  const n = Math.floor(Math.random() * 600);
+  const user = { name: (p === 'youtube' ? '@' : '') + 'viewer_' + n, badges: n % 5 === 0 ? [B.sub(n % 30)] : n % 11 === 0 ? [B.mod, B.sub(3)] : n % 7 === 0 && p === 'youtube' ? [B.member] : [] };
+  const r = Math.random();
+  let parts;
+  if (i % 45 === 10) parts = [t('@streamer '), t('привет, ответь на вопрос номер ' + i)];
+  else if (r < 0.4) { parts = []; for (let k = 0; k <= Math.floor(Math.random() * 4); k++) parts.push(Object.assign({}, pickOne(MOVING)), t(' ')); }
+  else if (r < 0.55) parts = pickOne(REPEATS)();
+  else parts = [...pickOne(LINES)(), t(' ' + i)];
+  const m = finish({ platform: p, user, parts });
+  if (i % 9 === 4) m.reply = 'viewer_' + (n + 1);
+  if (i % 25 === 3) m.via = { name: 'partner' + (n % 40), avatar: 'https://yt3.ggpht.com/fixture-partner-' + (n % 40) + '=s48-c-k' };
+  return m;
+}
+
 // ---------- the chat of the README pictures ----------
-// A short, hand-written talk in Russian, English and Ukrainian with the same people and emotes.
-// It stands still (no traffic), so a picture can be taken again and look the same.
+// The messages the program itself shows as examples, with the same people (crates/server/src/samples.rs). The chat
+// stands still, so a picture can be taken again and look the same.
 const README_SCENARIO = /^readme-(ru|en|uk)$/;
 const README_ME = ['oxopoha', 'OXOPOHA'];
-const README_PEOPLE = {
-  ox: ['twitch', 'OXOPOHA', [B.owner]], mk: ['twitch', 'Macksos', [B.vip]], ice: ['twitch', 'Ice_Finger', [B.mod]],
-  jb: ['twitch', 'Jebochka', [B.sub(14)]], il: ['twitch', 'ileacoool', []], va: ['twitch', 'Va0ne', [B.sub(3)]],
-  ka: ['kick', 'Kaktoos_', [B.og]], sa: ['kick', 'sasemp_', []], sg: ['kick', 'SoyGameMaestro', [B.gifter]],
-  vl: ['youtube', 'Валя в Астрале', [B.member]], se: ['youtube', 'СЕРЁЖА МИЧУРИН', []], ya: ['youtube', 'Ярослав', []],
+const SAMPLES = path.join(REPO, 'crates', 'server', 'samples');
+const SAMPLE_PEOPLE = {
+  'OXOPOHA': ['twitch', '#daa520', B.owner], 'Kaktoos_': ['twitch', '#9acd32'],
+  'ileacoool': ['twitch', '#ff69b4'], 'Ice_Finger': ['twitch', '#1e90ff', B.sub(14)], 'Macksos': ['kick', '#ff9d00', B.og],
+  'SoyGameMaestro': ['kick', '#ff5d5d'], 'Va0ne': ['kick', '#bc66ff'], 'Jebochka': ['kick', '#93ebe0', B.sub(3)],
+  'Валя в Астрале': ['youtube', '', B.member], 'СЕРЁЖА МИЧУРИН': ['youtube', ''], 'Ярослав': ['youtube', ''],
 };
-const README_TEXT = {
-  ru: { hi: 'Всем привет! Только зашёл, что пропустил? ', tries: '@Ярослав третий заход на босса, пока 0:2', roll: 'ПЕРЕКАТ! ПЕРЕКАТ ДЕЛАЙ!',
-    pit: 'он опять в ту же яму ', music: ' музыка на боссе — огонь', build: 'чат, а какой у него билд?', strength: 'через силу, щит вообще не берёт',
-    tea: 'Чай заварила, сижу болею ', paid: 'Super Chat · 200,00 ₽', believe: 'да сейчас с первого раза, я верю ', yes: 'ЕСТЬ!!! ', gg: 'GG ',
-    nice: 'КРАСАВЧИК ', next: '@OXOPOHA а дальше что, на второго босса?', thanks: 'Чат, вы лучшие. Ещё один босс — и перерыв на чай' },
-  en: { hi: 'Hi everyone! Just got here, what did I miss? ', tries: '@Ярослав third try on the boss, 0:2 so far', roll: 'ROLL! JUST ROLL!',
-    pit: 'he fell into the same pit again ', music: ' this boss music is fire', build: 'chat, what build is he running?', strength: 'pure strength, he never takes a shield',
-    tea: 'Made some tea, cheering for you ', paid: 'Super Chat · $5.00', believe: 'this is the run, I believe ', yes: 'YES!!! ', gg: 'GG ',
-    nice: 'WHAT A FIGHT ', next: "@OXOPOHA so what's next, the second boss?", thanks: "Chat, you're the best. One more boss, then a tea break" },
-  uk: { hi: 'Всім привіт! Щойно зайшов, що я пропустив? ', tries: '@Ярослав третя спроба на босі, поки 0:2', roll: 'ПЕРЕКАТ! РОБИ ПЕРЕКАТ!',
-    pit: 'він знову в ту саму яму ', music: ' музика на босі — вогонь', build: 'чат, а який у нього білд?', strength: 'через силу, щит взагалі не бере',
-    tea: 'Заварила чай, сиджу вболіваю ', paid: 'Super Chat · 100,00 ₴', believe: 'та зараз із першого разу, я вірю ', yes: 'Є!!! ', gg: 'GG ',
-    nice: 'КРАСЕНЬ ', next: '@OXOPOHA а далі що, на другого боса?', thanks: 'Чат, ви найкращі. Ще один бос — і перерва на чай' },
-};
-function readmeHistory(say, lang) {
-  const T = README_TEXT[say], P = README_PEOPLE;
-  const line = (who, parts, extra) => Object.assign(finish({ platform: P[who][0], user: { name: P[who][1], badges: P[who][2] }, parts }), extra);
-  const list = [
-    line('ya', [t(T.hi), emoji('wave')]),
-    line('ka', [t(T.tries)]),
-    line('se', [t(T.roll)]),
-    line('sa', [t(T.pit), emo('KEKW7'), t(' '), emo('HUH')]),
-    line('jb', [emo('CoolCat'), t(T.music)]),
-    line('va', [t(T.build)]),
-    line('il', [t(T.strength)], { reply: 'Va0ne' }),
-    line('vl', [t(T.tea), emoji('heart')], { event: { type: 'superchat', label: T.paid, color: '#ffca28' } }),
-    line('mk', [t(T.believe), emo('catAsk')]),
-    line('ice', [t(T.yes), emo('PogChamp')]),
-    line('sg', [t(T.gg), emo('catClap')]),
-    line('ka', [], { event: { type: 'sub', label: tx(lang, 'giftSubs', 5) } }),
-    line('se', [t(T.nice), emo('CatTime')]),
-    line('ya', [t(T.next)]),
-    line('ox', [t(T.thanks)]),
-  ];
+function readmeHistory(say) {
+  const sample = word => ({ t: 'emote', name: word, url: '/sample/' + word + '.webp' });
+  const list = JSON.parse(fs.readFileSync(path.join(SAMPLES, say + '.json'), 'utf8')).chat.map(line => {
+    const [platform, color, badge] = SAMPLE_PEOPLE[line.who];
+    const parts = (line.says || '').split(/(\bmur[A-Z]\w+)/).filter(Boolean).map(x => (/^mur[A-Z]/.test(x) ? sample(x) : t(x)));
+    const m = finish({ platform, user: { name: line.who, color, badges: badge ? [badge.type === 'member' ? { type: 'member', title: badge.title } : badge] : [] }, parts });
+    return Object.assign(m, line.answers && { reply: line.answers }, line.event && { event: line.event });
+  });
   // The latest message is a few seconds old; the ones before it came 5 to 15 seconds apart.
   let ts = Date.now() - 4000;
   for (let i = list.length - 1; i >= 0; i--) { list[i].ts = ts; delete list[i].rk; ts -= 5000 + ((i * 7) % 11) * 1000; }
@@ -639,21 +507,33 @@ function readmeStatuses(lang) {
 // Per scenario: history, deleted ring, featured state and a traffic timer while someone listens.
 function scenarioOf(name, lang) {
   if (state.scenarios.has(name)) return state.scenarios.get(name);
-  const sc = { name, history: [], deleted: [], featured: { current: null, queue: [], until: 0 }, featuredTimer: null, timer: null, i: 0, statuses: [] };
+  const sc = { name, history: [], kept: [], deleted: [], featured: { current: null, queue: [], until: 0 }, featuredTimer: null, timer: null, i: 0, statuses: [] };
   const now = Date.now();
   const readme = README_SCENARIO.exec(name);
   if (readme) {
-    sc.history = readmeHistory(readme[1], lang);
+    sc.history = readmeHistory(readme[1]);
     sc.statuses = readmeStatuses(lang);
     state.scenarios.set(name, sc);
     return sc;
   }
   if (name !== 'empty') {
     const n = name === 'busy' ? 200 : 40;
+    const make = { busy: busyMessage, stream: streamMessage, calm: demoMessage }[name];
+    const step = name === 'busy' ? 70 : name === 'stream' ? 200 : 2500;
     for (let i = 0; i < n; i++) {
-      const m = name === 'busy' ? busyMessage(lang, i) : demoMessage(lang, i);
-      m.ts = now - (n - i) * (name === 'busy' ? 70 : 2500);
+      const m = make(lang, i);
+      m.ts = now - (n - i) * step;
       sc.history.push(m);
+    }
+    // Older than the history: what a streamer must not miss.
+    if (name === 'calm') {
+      sc.kept = [
+        ordinary(['twitch', 'early_bird', []], [t('@streamer когда розыгрыш?')]),
+        eventMessage('superchat', lang),
+        eventMessage('raid', lang),
+        ordinary(['youtube', '@old_friend', [B.member]], [t('Стример, передай привет Оле')]),
+      ];
+      sc.kept.forEach((m, i) => { m.ts = now - 3600000 + i * 300000; });
     }
     if (name === 'calm') {
       // Two messages hidden from OBS and two removed by moderators (the dock shows them dimmed).
@@ -679,11 +559,13 @@ function statusesFor(cfg, lang) {
   const L = M[lang];
   const out = [];
   const now = Date.now();
-  for (const y of cfg.youtube) out.push({ key: 'youtube:ch:' + y, platform: 'youtube', channel: 'Стример', state: 'ok', text: L.stYtOne, updated: now,
+  // An entry with a space is no channel, on any platform.
+  const bad = (p, name) => { if (/\s/.test(name)) out.push({ key: 'bad:' + p + ':' + name, platform: p, channel: name, state: 'error', text: L.stErr, detail: L.stBad, updated: now }); return /\s/.test(name); };
+  for (const y of cfg.youtube) if (!bad('youtube', y)) out.push({ key: 'youtube:ch:' + y, platform: 'youtube', channel: 'Стример', state: 'ok', text: L.stYtOne, updated: now,
     streams: [{ id: 'dQw4w9WgXcQ', title: 'Стрим: проходим новую игру', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', state: 'ok', text: L.stLive, upcoming: false }] });
   for (const v of cfg.youtubeVideos) out.push({ key: 'youtube:v:' + v, platform: 'youtube', channel: v, state: 'ok', text: L.stOk, updated: now });
-  for (const c of cfg.twitch) out.push({ key: 'twitch:' + c, platform: 'twitch', channel: c, state: 'ok', text: L.stOk, updated: now });
-  for (const k of cfg.kick) out.push({ key: 'kick:' + k, platform: 'kick', channel: k, state: k === 'some-streamer' ? 'wait' : 'ok', text: k === 'some-streamer' ? L.stWait : L.stOk, updated: now });
+  for (const c of cfg.twitch) if (!bad('twitch', c)) out.push({ key: 'twitch:' + c, platform: 'twitch', channel: c, state: 'ok', text: L.stOk, updated: now });
+  for (const k of cfg.kick) if (!bad('kick', k)) out.push({ key: 'kick:' + k, platform: 'kick', channel: k, state: k === 'some-streamer' ? 'wait' : 'ok', text: k === 'some-streamer' ? L.stWait : L.stOk, updated: now });
   return out;
 }
 
@@ -697,23 +579,38 @@ function counts() {
   return c;
 }
 function send(cl, event, data) {
-  if (cl.res.writableEnded) return;
-  cl.res.write('event: ' + event + '\ndata: ' + JSON.stringify(data) + '\n\n');
+  cl.wire.event(event, data);
 }
 function emit(event, data, filter) { for (const cl of clients) if (!filter || filter(cl)) send(cl, event, data); }
 const inScenario = name => cl => cl.scenario === name;
 
 function lookFor(cl) {
-  // The README pictures: the "cards" look with larger emotes, unless the address names a style.
-  const readme = README_SCENARIO.test(cl.scenario || '');
-  const st = (cl.style && findStyle(cl.style)) || (readme && findStyle('cards')) || (cl.view && findStyle(cl.view)) || findStyle(state.defaultStyle) || BUILTIN[0];
-  return Object.assign({}, st.look, readme ? { emote: 160 } : null, chatPrefs(), { bots: state.prefs.hiddenUsers, featuredSec: state.prefs.featuredSec, featuredOn: state.prefs.featuredOn });
+  const source = cl.view && state.chatSources.find(s => s.id === cl.view);
+  const ref = cl.style || (cl.view || '').replace(/^style:/, '') || '';
+  return Object.assign(styles.settings(source ? source.style : ref), state.prefs.chat,
+    { bots: state.prefs.hiddenUsers, featuredSec: state.prefs.featuredSec, featuredOn: state.prefs.featuredOn });
+}
+function stylesChanged(origin) {
+  for (const cl of clients) if (cl.kind === 'dock' || cl.kind === 'panel') send(cl, 'styles', Object.assign(styles.listing(cl.lang), { origin }));
+  pushSettingsToOverlays();
 }
 function pushSettingsToOverlays() { for (const cl of clients) if (OBS_KINDS.includes(cl.kind)) send(cl, 'settings', { settings: lookFor(cl) }); }
 
+// Mentions, donations, subscriptions and raids outlive the history (`init.kept`, oldest first).
+const ME = ['streamer', 'Стример', 'some-streamer'];
+const KEPT_EVENTS = ['superchat', 'bits', 'sub', 'member', 'raid'];
+function keepOld(sc, old) {
+  const words = ME.concat((state.filters.highlight || {}).words || []).map(w => String(w).toLowerCase());
+  const mention = m => { const s = m.parts.map(p => (p.t === 'text' ? p.v : '')).join('').toLowerCase(); return words.some(w => w && s.includes(w)); };
+  for (const m of old) if (m.event ? KEPT_EVENTS.includes(m.event.type) : mention(m)) sc.kept.push(m);
+  if (sc.kept.length > 200) sc.kept.splice(0, sc.kept.length - 200);
+}
 function pushMessage(sc, m, opts) {
   const o = opts || {};
-  if (!o.test) { sc.history.push(m); if (sc.history.length > 200) sc.history.splice(0, sc.history.length - 200); }
+  if (!o.test) {
+    sc.history.push(m);
+    if (sc.history.length > 200) keepOld(sc, sc.history.splice(0, sc.history.length - 200));
+  }
   for (const cl of clients) {
     if (cl.scenario !== sc.name) continue;
     if (o.previewOnly && (cl.kind !== 'preview' || (o.pid && cl.pid !== o.pid))) continue;
@@ -729,6 +626,11 @@ function startTraffic(sc, lang) {
     if (sc.name === 'busy') {
       for (let k = 0; k < 3; k++) pushMessage(sc, busyMessage(lang, sc.i++));
       sc.timer = setTimeout(tick, 200);
+      return;
+    }
+    if (sc.name === 'stream') {
+      pushMessage(sc, streamMessage(lang, sc.i++));
+      sc.timer = setTimeout(tick, 150 + Math.random() * 100);
       return;
     }
     const i = sc.i++;
@@ -760,28 +662,123 @@ function setFeatured(sc, msg) {
   emit('feature', featuredPayload(sc), inScenario(sc.name));
 }
 
-function openEvents(req, res, url, ctx) {
+// The two ways events travel: an event stream, or a WebSocket with one {"e","d"} message per event.
+function streamWire(res) {
+  res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive' });
+  res.write('retry: 2000\n\n');
+  const put = text => { if (!res.writableEnded) res.write(text); };
+  return {
+    event: (name, data) => put('event: ' + name + '\ndata: ' + JSON.stringify(data) + '\n\n'),
+    ping: () => put(': ping\n\n'),
+    end: () => res.end(),
+  };
+}
+
+function socketFrame(opcode, payload) {
+  const n = payload.length;
+  const head = n < 126 ? Buffer.from([0x80 | opcode, n]) : Buffer.alloc(n < 65536 ? 4 : 10);
+  if (n >= 126) {
+    head[0] = 0x80 | opcode;
+    if (n < 65536) { head[1] = 126; head.writeUInt16BE(n, 2); } else { head[1] = 127; head.writeBigUInt64BE(BigInt(n), 2); }
+  }
+  return Buffer.concat([head, payload]);
+}
+
+function socketWire(socket) {
+  const put = (opcode, payload) => { if (socket.writable) socket.write(socketFrame(opcode, payload)); };
+  let pending = Buffer.alloc(0);
+  // Pages only send close frames and answers to pings, all of them short.
+  socket.on('data', chunk => {
+    pending = Buffer.concat([pending, chunk]);
+    while (pending.length >= 6) {
+      const n = pending[1] & 127;
+      if (n > 125) return socket.destroy();
+      if (pending.length < 6 + n) return;
+      const opcode = pending[0] & 15;
+      const mask = pending.subarray(2, 6);
+      const body = Buffer.from(pending.subarray(6, 6 + n).map((b, i) => b ^ mask[i % 4]));
+      pending = pending.subarray(6 + n);
+      if (opcode === 8) { put(8, body); return socket.end(); }
+      if (opcode === 9) put(10, body);
+    }
+  });
+  return {
+    event: (name, data) => put(1, Buffer.from(JSON.stringify({ e: name, d: data }), 'utf8')),
+    ping: () => put(9, Buffer.alloc(0)),
+    end: () => { put(8, Buffer.alloc(0)); socket.end(); },
+  };
+}
+
+// ---------- what the engine behind this one answers (--engine) ----------
+// It wants to be called by its own name.
+function engineHeaders(req) {
+  const own = '127.0.0.1:' + ENGINE;
+  const out = Object.assign({}, req.headers, { host: own });
+  if (out.origin) out.origin = 'http://' + own;
+  return out;
+}
+function askEngine(req, res, L) {
+  const gone = () => { if (!res.headersSent) json(res, 200, { ok: false, error: L.needsEngine }); };
+  if (!ENGINE) return gone();
+  const ask = http.request({ host: '127.0.0.1', port: ENGINE, method: req.method, path: req.url, headers: engineHeaders(req) }, answer => {
+    res.writeHead(answer.statusCode, answer.headers);
+    answer.pipe(res);
+  });
+  ask.on('error', gone);
+  req.pipe(ask);
+}
+function passStage(req, socket, head) {
+  const engine = net.connect(ENGINE, '127.0.0.1', () => {
+    const lines = Object.entries(engineHeaders(req)).map(([k, v]) => k + ': ' + v);
+    engine.write([req.method + ' ' + req.url + ' HTTP/1.1', ...lines, '', ''].join('\r\n'));
+    engine.write(head);
+    engine.pipe(socket);
+    socket.pipe(engine);
+  });
+  engine.on('error', () => socket.destroy());
+  engine.on('close', () => socket.destroy());
+  socket.on('close', () => engine.destroy());
+}
+
+function handleUpgrade(req, socket, head) {
+  socket.on('error', () => socket.destroy());
+  const url = new URL(req.url, 'http://127.0.0.1:' + PORT);
+  const ctx = ctxOf(req, url);
+  const refuse = status => socket.end('HTTP/1.1 ' + status + '\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+  const origin = req.headers.origin;
+  if (!ALLOWED_HOSTS.includes(String(req.headers.host || '').toLowerCase())) return refuse('403 Forbidden');
+  if (origin && !ALLOWED_HOSTS.map(h => 'http://' + h).includes(origin)) return refuse('403 Forbidden');
+  if (ctx.offline) return socket.destroy();
+  const key = req.headers['sec-websocket-key'];
+  if (url.pathname === '/stage' && ENGINE) return passStage(req, socket, head);
+  if (url.pathname !== '/events' || !key) return refuse('400 Bad Request');
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  socket.setNoDelay(true);
+  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+  openEvents(socket, socketWire(socket), url, ctx);
+}
+
+function openEvents(peer, wire, url, ctx) {
   const kindQ = url.searchParams.get('kind');
   const kinds = ['overlay', 'fixed', 'preview', 'dock', 'panel', 'legacy', 'settings'];
   let kind = kinds.includes(kindQ) ? kindQ : url.searchParams.get('preview') === '1' ? 'preview' : 'legacy';
   if (kind === 'settings') kind = 'panel';
-  const cl = { res, kind, scenario: ctx.scenario, lang: ctx.lang, pid: (url.searchParams.get('pid') || '').slice(0, 64),
+  const cl = { wire, kind, scenario: ctx.scenario, lang: ctx.lang, pid: (url.searchParams.get('pid') || '').slice(0, 64),
     view: url.searchParams.get('view'), style: url.searchParams.get('style') };
   if (ctx.account && ctx.account !== state.account) { state.account = ctx.account; clearTimeout(state.accountTimer); }
   const sc = scenarioOf(ctx.scenario, ctx.lang);
-  res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive' });
-  res.write('retry: 2000\n\n');
   const obs = OBS_KINDS.includes(kind);
   const noHistory = url.searchParams.get('history') === '0';
   let history = noHistory ? [] : sc.history.filter(m => !(obs && m.hidden));
   const init = {
     history, statuses: sc.statuses, settings: lookFor(cl), counts: counts(), filters: state.filters, modlog: [],
-    build: BUILD, me: README_SCENARIO.test(sc.name) ? README_ME : ['streamer', 'Стример', 'some-streamer'], featured: featuredPayload(sc),
+    build: BUILD, me: README_SCENARIO.test(sc.name) ? README_ME : ME, featured: featuredPayload(sc),
     app: appInfo(ctx), dock: state.prefs.dock, accounts: accountsFor(),
-    styles: { styles: stylesFor(ctx.lang), defaultStyle: state.defaultStyle },
+    styles: styles.listing(ctx.lang),
     chatSources: chatsFor(ctx),
   };
   if (kind === 'dock' && !noHistory) {
+    init.kept = sc.kept;
     init.history = history.concat(sc.deleted.map(d => d.msg)).sort((a, b) => a.ts - b.ts);
     init.deleted = sc.deleted.map(d => ({ id: d.msg.id, reason: d.reason }));
   }
@@ -790,9 +787,9 @@ function openEvents(req, res, url, ctx) {
   emit('clients', counts());
   startTraffic(sc, ctx.lang);
   log('events +', kind, ctx.scenario, '(' + clients.size + ' open)');
-  req.on('close', () => { clients.delete(cl); emit('clients', counts()); log('events -', kind, '(' + clients.size + ' open)'); });
+  peer.on('close', () => { clients.delete(cl); emit('clients', counts()); log('events -', kind, '(' + clients.size + ' open)'); });
 }
-setInterval(() => { for (const cl of clients) if (!cl.res.writableEnded) cl.res.write(': ping\n\n'); }, 15000).unref();
+setInterval(() => { for (const cl of clients) cl.wire.ping(); }, 15000).unref();
 
 // ---------- pictures ----------
 const PIC_HOSTS = /^(yt\d?\.ggpht\.com|yt\d?\.googleusercontent\.com|lh\d\.googleusercontent\.com|i\d?\.ytimg\.com|fonts\.gstatic\.com|www\.gstatic\.com|cdn\.7tv\.app|cdn\.betterttv\.net|cdn\.frankerfacez\.com|static-cdn\.jtvnw\.net|files\.kick\.com)$/i;
@@ -814,6 +811,38 @@ function placeholderSvg(u) {
     '<stop offset="0" stop-color="hsl(' + hue + ',70%,62%)"/><stop offset="1" stop-color="hsl(' + ((hue + 40) % 360) + ',65%,45%)"/></linearGradient></defs>' +
     '<rect x="2" y="2" width="52" height="52" rx="14" fill="url(#g)"/><text x="28" y="' + (big ? 33 : 36) + '" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="800" font-size="' + (big ? 13 : 20) + '" fill="#fff">' + letters + '</text></svg>';
 }
+
+// A real animation (24 frames, 64 px), so that decoding and repainting cost what they cost with 7TV.
+const MOVING_GIF = new Map();
+function movingGif(u) {
+  const cached = MOVING_GIF.get(u);
+  if (cached) return cached;
+  const seed = Math.abs(hash(u));
+  const W = 64, FRAMES = 24;
+  const out = [Buffer.from('GIF89a'), Buffer.from([W, 0, W, 0, 0xf6, 0, 0])]; // 128 colours
+  const pal = Buffer.alloc(384);
+  for (let i = 1; i < 128; i++) { pal[i * 3] = (seed >> 3) % 128 + i; pal[i * 3 + 1] = (seed >> 9) % 128 + (i * 3) % 128; pal[i * 3 + 2] = (seed >> 15) % 128 + (127 - i); }
+  out.push(pal, Buffer.from([0x21, 0xff, 11]), Buffer.from('NETSCAPE2.0'), Buffer.from([3, 1, 0, 0, 0]));
+  for (let f = 0; f < FRAMES; f++) {
+    out.push(Buffer.from([0x21, 0xf9, 4, 9, 4, 0, 0, 0, 0x2c, 0, 0, 0, 0, W, 0, W, 0, 0, 7]));
+    // LZW without compression: 8-bit codes, a clear code (128) before the code width would grow.
+    const codes = [];
+    const a = f / FRAMES * Math.PI * 2, cx = 32 + Math.cos(a) * 9, cy = 32 + Math.sin(a) * 9;
+    for (let i = 0; i < W * W; i++) {
+      if (i % 120 === 0) codes.push(128);
+      const d = Math.hypot(i % W - cx, Math.floor(i / W) - cy);
+      codes.push(d > 22 ? 0 : 1 + (Math.floor(d * 5 + f * 4 + seed) % 127));
+    }
+    codes.push(129);
+    for (let i = 0; i < codes.length; i += 255) { const part = codes.slice(i, i + 255); out.push(Buffer.from([part.length, ...part])); }
+    out.push(Buffer.from([0]));
+  }
+  out.push(Buffer.from([0x3b]));
+  const gif = Buffer.concat(out);
+  MOVING_GIF.set(u, gif);
+  return gif;
+}
+const MOVING_URLS = new Set(MOVING.map(e => e.url));
 
 // ---------- canned emote search ----------
 const SEVENTV = ['peepoHappy', 'catJAM', 'KEKW', 'OMEGALUL', 'Pog', 'monkaS', 'Sadge', 'EZ', 'pepeLaugh', 'widepeepoHappy', 'PepeHands',
@@ -891,7 +920,9 @@ function serveStatic(req, res, url, ctx) {
     if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found: ' + rel); }
     const ext = path.extname(file).toLowerCase();
     if (ext === '.html') {
-      const meta = '<head>\n<meta name="build" content="' + BUILD + '">\n<meta name="lang" content="' + ctx.lang + '">';
+      const meta = '<head>\n<meta name="build" content="' + BUILD + '">\n<meta name="lang" content="' + ctx.lang + '">\n<meta name="theme" content="' +
+        esc(JSON.stringify({ host: appInfo(ctx).host, dock: state.prefs.dock })) + '">' +
+        '<script>window.WebSocket=class extends WebSocket{constructor(u,p){u=new URL(u);u.searchParams.set("_page",location.href);super(u,p)}}</script>';
       data = Buffer.from(data.toString('utf8').replace('<head>', meta), 'utf8');
     }
     res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
@@ -908,7 +939,7 @@ function serveIndex(res) {
     link('/settings', '/settings') + link('/settings?lang=en&theme=light', '/settings?lang=en&theme=light') +
     link('/overlay', '/overlay') + link('/overlay?style=cards', '/overlay?style=cards') + link('/dock?offline=1', '/dock?offline=1') +
     link('/dev/styleguide.html', 'style guide') + link('/dev/styleguide.html?lang=en&theme=light', 'style guide (en, light)') +
-    '</ul><p><code>?lang=ru|en ?theme=light ?scenario=calm|busy|empty ?account=out|pending|in ?offline=1 ?fail=1 ?host=standalone ?firstrun=1</code></p>';
+    '</ul><p><code>?lang=ru|en ?theme=light ?scenario=calm|busy|stream|empty ?account=out|pending|in ?offline=1 ?fail=1 ?host=standalone ?firstrun=1</code></p>';
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(html);
 }
@@ -931,27 +962,28 @@ async function api(req, res, url, ctx) {
   if (p === '/api/app' && POST) {
     const b = await readJson(req);
     const change = {};
-    if (['auto', 'ru', 'en'].includes(b.lang) && b.lang !== state.langSetting) {
+    if (['auto', ...LANGS].includes(b.lang) && b.lang !== state.langSetting) {
       state.langSetting = b.lang;
       change.lang = b.lang === 'auto' ? DEFAULT_LANG : b.lang;
     }
     if (b.firstRunDone === true) { state.firstRunDone = true; change.firstRun = false; }
+    if (b.firstRunDone === false) { state.firstRunDone = false; change.firstRun = true; } // only here: checks start it over
+    if (typeof b.updateNews === 'boolean') { state.updateNews = change.updateNews = b.updateNews; change.update = b.updateNews ? opt('--update', '') || null : null; }
     if (Object.keys(change).length) emit('app', change);
     return ok({ lang: state.langSetting === 'auto' ? DEFAULT_LANG : state.langSetting });
   }
-  if (p === '/api/prefs' && GET) { chatPrefs(); return json(res, 200, state.prefs); }
+  if (p === '/api/prefs' && GET) return json(res, 200, state.prefs);
   if (p === '/api/prefs' && POST) {
     const b = await readJson(req);
     let look = false, dock = false;
-    if (b.hiddenUsers !== undefined) { state.prefs.hiddenUsers = String(b.hiddenUsers).slice(0, 1000); look = true; }
+    if (b.hiddenUsers !== undefined) { state.prefs.hiddenUsers = String(b.hiddenUsers).slice(0, 20000); look = true; }
     if (b.featuredSec !== undefined) {
       const n = Number(b.featuredSec);
       if (Number.isFinite(n)) { state.prefs.featuredSec = Math.round(Math.min(600, Math.max(0, n))); look = true; }
     }
     if (typeof b.featuredOn === 'boolean') { state.prefs.featuredOn = b.featuredOn; look = true; }
     if (b.chat && typeof b.chat === 'object' && !Array.isArray(b.chat)) {
-      const merged = sanitizeLook(Object.assign({}, chatPrefs(), b.chat), chatPrefs());
-      state.prefs.chat = Object.fromEntries(SCHEMA.filter(f => f.group === 'chat').map(f => [f.key, merged[f.key]]));
+      state.prefs.chat = cleanChat(b.chat, state.prefs.chat);
       look = true;
     }
     if (b.dock && typeof b.dock === 'object' && !Array.isArray(b.dock)) {
@@ -959,8 +991,9 @@ async function api(req, res, url, ctx) {
       for (const [k, v] of Object.entries(b.dock)) {
         if (!/^[a-z][A-Za-z0-9]{0,23}$/.test(k)) continue;
         if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length <= 200)) next[k] = v;
+        else delete next[k];
       }
-      if (Object.keys(next).length <= 40) { state.prefs.dock = next; dock = true; }
+      if (Object.keys(next).length <= 60) { state.prefs.dock = next; dock = true; }
     }
     if (look) pushSettingsToOverlays();
     if (dock) emit('dock', { dock: state.prefs.dock, origin: b.origin });
@@ -968,54 +1001,43 @@ async function api(req, res, url, ctx) {
   }
 
   // --- styles ---
-  if (p === '/api/styles' && GET) return json(res, 200, { styles: stylesFor(ctx.lang), defaultStyle: state.defaultStyle, schema: SCHEMA });
-  if (p === '/api/overlay' && GET) return json(res, 200, { settings: findStyle(state.defaultStyle).look });
+  if (p === '/api/styles' && GET) return json(res, 200, styles.listing(ctx.lang));
+  if (p === '/api/overlay' && GET) return json(res, 200, { settings: lookFor({}) });
   if (p === '/api/styles' && POST) {
     const b = await readJson(req);
-    const after = () => {
-      for (const cl of clients) if (cl.kind === 'dock' || cl.kind === 'panel') send(cl, 'styles', { styles: stylesFor(cl.lang), defaultStyle: state.defaultStyle, origin: b.origin });
-      pushSettingsToOverlays();
-    };
-    if (b.save) {
-      const name = String(b.save.name || '').trim();
-      if (!name || [...name].length > 40) return fail(L.styleName);
-      const existing = state.userStyles.find(s => s.id === b.save.id);
-      if (existing) {
-        existing.name = name;
-        existing.look = sanitizeLook(b.save.look, existing.look);
-        after();
-        return ok({ style: Object.assign({ builtin: false }, existing) });
-      }
-      if (state.userStyles.length >= 50) return fail(L.styleLimit);
-      const base = (b.save.id && findStyle(b.save.id)) || findStyle(state.defaultStyle);
-      const st = { id: 'u_' + crypto.randomBytes(4).toString('hex'), name, look: sanitizeLook(b.save.look, base.look) };
-      state.userStyles.push(st);
-      after();
-      return ok({ style: Object.assign({ builtin: false }, st) });
-    }
-    if (b.remove !== undefined) {
-      if (BUILTIN.some(s => s.id === b.remove)) return fail(L.styleBuiltin);
-      const i = state.userStyles.findIndex(s => s.id === b.remove);
-      if (i < 0) return fail(L.styleUnknown);
-      state.userStyles.splice(i, 1);
-      if (state.defaultStyle === b.remove) state.defaultStyle = 'classic';
-      after();
-      return ok();
-    }
-    if (b.defaultStyle !== undefined) {
-      if (!findStyle(b.defaultStyle)) return fail(L.styleUnknown);
-      state.defaultStyle = b.defaultStyle;
-      after();
-      return ok();
-    }
-    return json(res, 400, { ok: false, error: 'save, remove or defaultStyle expected' });
+    const r = styles.change(b, ctx.lang);
+    if (r.error) return fail(r.error);
+    stylesChanged(b.origin);
+    return ok(Object.assign(styles.listing(ctx.lang), r));
   }
+  if (p === '/api/styles/design' && GET) {
+    const s = styles.find(url.searchParams.get('id'), ctx.lang);
+    if (!s) return fail(L.styleUnknown);
+    return ok(Object.assign({ design: {} }, s, s.design ? null : { page: true }));
+  }
+  if (p === '/api/styles/on-stream' && GET) {
+    const chats = chatsFor(ctx);
+    return ok(styles.onStream(chats.find(s => s.id === url.searchParams.get('chat')) || chats[0], ctx.lang));
+  }
+  if (p === '/api/styles/export' && POST) {
+    const s = styles.find((await readJson(req)).id, ctx.lang);
+    if (!s) return fail(L.styleUnknown);
+    const file = s.name.replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.json';
+    const folder = 'C:\\Users\\Streamer\\Documents\\Stream Chat';
+    log('style written (pretend):', file);
+    return ok({ file, folder, path: folder + '\\' + file, opened: true });
+  }
+  // Which settings a design can have, whether one is right, and what it looks like.
+  if (['/api/styles/schema', '/api/styles/guide', '/api/styles/check', '/api/styles/picture'].includes(p)) return askEngine(req, res, L);
+  if (p === '/api/fonts' && GET) return ok({ fonts: ['Arial', 'Bahnschrift', 'Comic Sans MS', 'Consolas', 'Georgia', 'Impact', 'Segoe UI', 'Segoe UI Variable', 'Tahoma', 'Verdana'] });
 
   // --- config, filters ---
   if (p === '/api/config' && GET) return json(res, 200, publicConfig(cfg));
   if (p === '/api/config' && POST) {
     const b = await readJson(req);
-    const next = Object.assign({}, cfg, { youtube: list(b.youtube), youtubeVideos: list(b.youtubeVideos), twitch: list(b.twitch), kick: list(b.kick) });
+    // As the engine does: only the lists that were sent change.
+    const next = Object.assign({}, cfg);
+    for (const k of ['youtube', 'youtubeVideos', 'twitch', 'kick']) if (k in b) next[k] = list(b[k]);
     if (typeof b.proxy === 'string') {
       const pr = b.proxy.trim();
       if (pr.includes('***')) { /* the masked value came back: keep the stored one */ }
@@ -1051,6 +1073,7 @@ async function api(req, res, url, ctx) {
   if (p === '/api/clear' && POST) {
     await readBody(req, 200000);
     sc.history = [];
+    sc.kept = [];
     sc.deleted = [];
     sc.featured = { current: null, queue: [], until: 0 };
     emit('clear-all', { at: Date.now() }, inScenario(sc.name));
@@ -1058,9 +1081,8 @@ async function api(req, res, url, ctx) {
   }
   if (p === '/api/test' && POST) {
     const b = await readJson(req);
-    const msgs = testdataMod ? testdataMod.testMessages() : [eventMessage('superchat', ctx.lang), ordinary()].map(m => Object.assign(m, { test: true, channel: 'test' }));
+    const msgs = [...readmeHistory(ctx.lang), eventMessage('raid', ctx.lang)].map(m => Object.assign(m, { test: true, channel: 'test' }));
     if (b.preview) {
-      if (testdataMod) msgs.push(Object.assign(testdataMod.filtersDemoMessage(), { id: 'demo:filters:' + Date.now() }));
       msgs.forEach(m => pushMessage(sc, m, { test: true, previewOnly: true, pid: b.pid }));
       return ok({ previews: [...clients].filter(c => c.kind === 'preview').length });
     }
@@ -1091,7 +1113,7 @@ async function api(req, res, url, ctx) {
       const names = state.prefs.hiddenUsers.split(',').map(s => s.trim()).filter(Boolean);
       const low = sel.name.replace(/^@/, '').toLowerCase();
       const next = hidden ? [...new Set([...names, low])] : names.filter(n => n !== low);
-      state.prefs.hiddenUsers = next.join(',').slice(0, 1000);
+      state.prefs.hiddenUsers = next.join(',').slice(0, 20000);
       pushSettingsToOverlays();
     }
     emit('hide', Object.assign({}, sel, { hidden }), inScenario(sc.name));
@@ -1102,8 +1124,7 @@ async function api(req, res, url, ctx) {
     if (b.clear) setFeatured(sc, null);
     else if (b.next) setFeatured(sc, sc.featured.queue.shift() || null);
     else {
-      const look = findStyle(state.defaultStyle).look;
-      if (look.featured === 'off') return json(res, 200, { ok: false, error: L.featuredOff, featured: featuredPayload(sc) });
+      if (!state.prefs.featuredOn) return json(res, 200, { ok: false, error: L.featuredOff, featured: featuredPayload(sc) });
       const m = sc.history.find(x => x.id === b.id);
       if (!m) return json(res, 200, { ok: false, error: L.gone, featured: featuredPayload(sc) });
       if (b.queue && sc.featured.current) {
@@ -1208,7 +1229,13 @@ async function api(req, res, url, ctx) {
   if (p === '/api/backup/export' && (GET || POST)) {
     const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
     const conf = Object.assign({}, cfg, { proxy: cfg.proxy.includes('@') ? '' : cfg.proxy, filters: state.filters, prefs: state.prefs,
-      styles: state.userStyles, defaultStyle: state.defaultStyle });
+      styles: styles.all(), defaultStyle: styles.inUse() });
+    if (POST) {
+      await readBody(req, 200000);
+      const file = 'stream-chat-settings-' + stamp + '.zip';
+      log('settings archive written (pretend):', file);
+      return ok({ file, folder: 'C:\\Users\\Streamer\\AppData\\Roaming\\obs-studio\\plugin_config\\obs-stream-chat\\exports', opened: !ctx.standalone });
+    }
     const body = zip([['config.json', Buffer.from(JSON.stringify(conf, null, 2) + '\n', 'utf8')]]);
     res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': 'attachment; filename="stream-chat-settings-' + stamp + '.zip"', 'Cache-Control': 'no-store' });
     return res.end(body);
@@ -1232,16 +1259,28 @@ async function api(req, res, url, ctx) {
   if ((p === '/api/client-report' || p === '/api/rawlog') && POST) { await readBody(req, 200000); return ok({ on: false }); }
 
   // --- chat sources ---
-  if (p === '/api/chat-sources' && GET) return ok({ sources: chatsFor(ctx), defaultStyle: state.defaultStyle });
+  if (p === '/api/chat-sources' && GET) return ok({ sources: chatsFor(ctx), defaultStyle: styles.inUse() });
   if (p === '/api/chat-sources' && POST) {
     const b = await readJson(req);
     const list = chatsFor(ctx);
-    const known = id => !id || findStyle(id);
+    const known = ref => !ref || styles.find(ref, ctx.lang);
     if (b.all === true) {
-      if (!b.style || !findStyle(b.style)) return fail(L.styleUnknown);
-      state.defaultStyle = b.style;
+      if (typeof b.style !== 'string' || !known(b.style)) return fail(L.styleUnknown);
+      if (b.style) styles.change({ use: b.style }, ctx.lang);
       for (const src of list) src.style = '';
-      for (const cl of clients) if (cl.kind === 'dock' || cl.kind === 'panel') send(cl, 'styles', { styles: stylesFor(cl.lang), defaultStyle: state.defaultStyle });
+      stylesChanged();
+    } else if ('fit' in b) {
+      const src = list.find(x => x.id === b.id);
+      if (!src) return fail(L.styleUnknown);
+      // As much of it as a canvas of 1920 Г— 1080 has room for, and the way back.
+      if (Array.isArray(b.fit)) {
+        const room = Math.min(1920 / b.fit[0], 1080 / b.fit[1], 1);
+        state.unfitted = { id: src.id, width: src.width, height: src.height };
+        [src.width, src.height] = b.fit.map(v => Math.max(100, Math.round(v * room)));
+      } else if (state.unfitted && state.unfitted.id === src.id) {
+        Object.assign(src, state.unfitted);
+        state.unfitted = null;
+      }
     } else {
       const src = list.find(x => x.id === b.id);
       if (!src) return fail(L.styleUnknown);
@@ -1254,13 +1293,13 @@ async function api(req, res, url, ctx) {
     }
     emit('sources', { sources: list });
     log('host: chat sources changed');
-    return ok({ sources: list, defaultStyle: state.defaultStyle });
+    return ok({ sources: list, defaultStyle: styles.inUse() });
   }
 
   // --- host actions ---
   if (p === '/api/host/open' && POST) {
     const b = await readJson(req);
-    if (!['data', 'logs', 'reports', 'help', 'releases', 'twitch-activate'].includes(b.what)) return fail(L.badWhat);
+    if (!['data', 'logs', 'reports', 'exports', 'help', 'issues', 'releases', 'twitch-activate'].includes(b.what)) return fail(L.badWhat);
     log('host: open', b.what);
     return ok();
   }
@@ -1272,8 +1311,21 @@ async function api(req, res, url, ctx) {
     log('host: add source (now ' + state.sources + ')');
     return ok();
   }
-  // the chat window on top of the screen: not offered by the mock
-  if (p === '/api/desk') { if (POST) await readBody(req, 200000); return ok({ available: false, running: false, edit: false, zoom: 100 }); }
+  // the chat over the game: there is no window here, but everything answers as if there were
+  if (p === '/api/desk') {
+    if (POST) {
+      const b = await readJson(req);
+      const first = !desk.running && desk.fresh;
+      if (typeof b.show === 'boolean') { desk.running = b.show; desk.edit = b.show && (desk.edit || first); if (b.show) desk.fresh = false; }
+      if (typeof b.edit === 'boolean' && desk.running) desk.edit = b.edit;
+      if (Number.isFinite(b.zoom)) desk.zoom = Math.min(300, Math.max(50, Math.round(b.zoom)));
+      if (typeof b.style === 'string') desk.style = b.style;
+      if (typeof b.hidden === 'boolean') desk.hidden = b.hidden;
+      emit('desk', deskState());
+      log('desk:', JSON.stringify(b));
+    }
+    return ok(deskState());
+  }
   if (p === '/api/host/show-dock' && POST) { await readBody(req, 200000); log('host: show dock'); return ok(); }
 
   json(res, 404, { ok: false, error: 'Not found' });
@@ -1282,6 +1334,9 @@ async function api(req, res, url, ctx) {
 // ---------- server ----------
 const ALLOWED_HOSTS = ['127.0.0.1:' + PORT, 'localhost:' + PORT];
 async function handle(req, res) {
+  // As the engine does: no other site may show a page in a frame.
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   const url = new URL(req.url, 'http://127.0.0.1:' + PORT);
   const ctx = ctxOf(req, url);
   const host = String(req.headers.host || '').toLowerCase();
@@ -1301,13 +1356,23 @@ async function handle(req, res) {
     res.writeHead(404); return res.end();
   }
   if (url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
-  if (url.pathname === '/events') return openEvents(req, res, url, ctx);
+  if (url.pathname === '/events') return openEvents(req, streamWire(res), url, ctx);
+  if (/^\/sample\/[\w-]+\.webp$/.test(url.pathname)) {
+    const file = path.join(SAMPLES, path.basename(url.pathname));
+    if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'Content-Type': 'image/webp' });
+    return res.end(fs.readFileSync(file));
+  }
   if (url.pathname === '/pic') {
     const u = url.searchParams.get('u') || '';
     let h = '';
     try { h = /^https:\/\//i.test(u) ? new URL(u).hostname : ''; } catch { /* bad */ }
     if (!PIC_HOSTS.test(h)) { res.writeHead(400); return res.end(); }
     if (REAL_PICS && !/fixture/.test(u)) { res.writeHead(302, { Location: u }); return res.end(); }
+    if (MOVING_URLS.has(u)) {
+      res.writeHead(200, { 'Content-Type': 'image/gif', 'Cache-Control': 'max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+      return res.end(movingGif(u));
+    }
     res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'max-age=3600', 'X-Content-Type-Options': 'nosniff' });
     return res.end(placeholderSvg(u));
   }
@@ -1328,6 +1393,7 @@ const servers = [];
 function listen(hostname) {
   return new Promise(resolve => {
     const s = http.createServer((req, res) => { handle(req, res).catch(e => { try { json(res, 500, { ok: false, error: e.message }); } catch { /* gone */ } }); });
+    s.on('upgrade', handleUpgrade);
     s.on('error', e => { if (hostname === '127.0.0.1') { console.error('Cannot listen on ' + hostname + ':' + PORT + ': ' + e.message); process.exit(1); } resolve(null); });
     s.listen(PORT, hostname, () => { servers.push(s); resolve(s); });
   });
@@ -1342,7 +1408,7 @@ function shutdown(why) {
   if (stopping) return;
   stopping = true;
   log('stopping (' + why + ')');
-  for (const cl of clients) { try { cl.res.end(); } catch { /* gone */ } }
+  for (const cl of clients) { try { cl.wire.end(); } catch { /* gone */ } }
   for (const s of servers) { s.close(); if (s.closeAllConnections) s.closeAllConnections(); }
   setTimeout(() => process.exit(0), 300).unref();
 }

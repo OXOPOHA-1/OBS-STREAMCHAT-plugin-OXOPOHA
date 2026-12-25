@@ -32,7 +32,7 @@ fn counted_texts_have_every_form_they_need() {
         (include_str!("../../locale/ru-RU.ini"), &["one", "few", "many"][..]),
     ] {
         let entries = parse_catalog(catalog);
-        for base in ["Twitch.Event.Bits", "Twitch.Event.GiftSubs", "Twitch.Event.Raid"] {
+        for base in ["Twitch.Event.Bits", "Twitch.Event.GiftSubs", "Twitch.Event.Raid", "Twitch.Event.WatchStreak"] {
             for form in forms {
                 let key = format!("{base}.{form}");
                 let text = entries.iter().find(|(k, _)| *k == key).map(|(_, v)| v.as_str());

@@ -1,6 +1,6 @@
 //! Small JSON files in the data folder: caches and state that should survive a restart.
 //!
-//! Writes are atomic (temporary file + rename), so a crash or power cut never leaves half a file.
+//! Writes are atomic (temporary file + rename), so a crash never leaves half a file.
 
 use std::collections::HashMap;
 use std::fs;
@@ -19,6 +19,16 @@ pub trait Store: Send + Sync + 'static {
 
 /// Writes `bytes` to `path` so that readers see either the old file or the complete new one.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    write(path, bytes, true)
+}
+
+/// The same for what can be had again. It is not waited for until the disk has it, which takes seconds on a busy one: a
+/// power cut may leave an empty file.
+pub fn write_quickly(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    write(path, bytes, false)
+}
+
+fn write(path: &Path, bytes: &[u8], surely: bool) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }
@@ -29,7 +39,9 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     let result = (|| {
         let mut f = fs::File::create(&tmp)?;
         f.write_all(bytes)?;
-        f.sync_all()?;
+        if surely {
+            f.sync_all()?;
+        }
         drop(f);
         fs::rename(&tmp, path)
     })();
@@ -70,7 +82,7 @@ impl Store for FileStore {
     fn save(&self, name: &str, value: &Value) {
         let Some(path) = self.path(name) else { return };
         let Ok(bytes) = serde_json::to_vec(value) else { return };
-        if let Err(e) = write_atomic(&path, &bytes) {
+        if let Err(e) = write_quickly(&path, &bytes) {
             log::warn!(target: "store", "could not save {}: {e}", path.display());
         }
     }

@@ -1,0 +1,379 @@
+{
+ "id": "big-text",
+ "group": "simple",
+ "order": 50,
+ "name": {
+  "en": "Tall letters",
+  "ru": "Высокие буквы",
+  "uk": "Високі літери"
+ },
+ "about": {
+  "en": "Large narrow letters, three messages at most",
+  "ru": "Крупные узкие буквы, не больше трёх сообщений",
+  "uk": "Великі вузькі літери, не більше трьох повідомлень"
+ },
+ "size": [
+  560,
+  480
+ ],
+ "design": {
+  "flow": {
+   "gap": 18,
+   "pad": 20,
+   "max": 3
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 10,
+   "bodyGap": -2,
+   "maxLines": 5,
+   "frame": {
+    "on": false
+   },
+   "emote": {
+    "size": 110,
+    "alone": 160
+   },
+   "name": {
+    "face": {
+     "font": "Sofia Sans Extra Condensed, Bahnschrift",
+     "width": 80,
+     "size": 24,
+     "weight": 700,
+     "spacing": 0.5,
+     "paint": "soft",
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "spread": 1,
+      "alpha": 85
+     },
+     "haze": {
+      "y": 1,
+      "blur": 12,
+      "spread": 2,
+      "alpha": 55
+     }
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Sofia Sans Extra Condensed, Bahnschrift",
+     "width": 75,
+     "size": 52,
+     "weight": 700,
+     "line": 100,
+     "shadow": {
+      "y": 2,
+      "blur": 4,
+      "spread": 1,
+      "alpha": 65
+     },
+     "haze": {
+      "y": 3,
+      "blur": 20,
+      "spread": 3,
+      "alpha": 50
+     }
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "font": "Sofia Sans Extra Condensed, Bahnschrift",
+     "width": 80,
+     "size": 24,
+     "weight": 700,
+     "spacing": 0.5,
+     "paint": "second",
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "spread": 1,
+      "alpha": 85
+     },
+     "haze": {
+      "y": 1,
+      "blur": 12,
+      "spread": 2,
+      "alpha": 55
+     }
+    }
+   },
+   "value": {
+    "face": {
+     "font": "Sofia Sans Extra Condensed, Bahnschrift",
+     "width": 80,
+     "size": 28,
+     "weight": 700,
+     "paint": "accent",
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "spread": 1,
+      "alpha": 85
+     },
+     "haze": {
+      "y": 1,
+      "blur": 12,
+      "spread": 2,
+      "alpha": 55
+     }
+    }
+   },
+   "shrink": 35
+  },
+  "special": [
+   {
+    "id": "mention",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "text": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   },
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text",
+     "title": {
+      "face": {
+       "width": 75,
+       "size": 52,
+       "spacing": 0,
+       "shadow": {
+        "y": 2,
+        "blur": 4,
+        "alpha": 65
+       },
+       "haze": {
+        "y": 3,
+        "blur": 20,
+        "spread": 3,
+        "alpha": 50
+       }
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "name": {
+      "face": {
+       "paint": "accent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "accent"
+      }
+     }
+    }
+   }
+  ],
+  "spot": {
+   "size": 115,
+   "card": {
+    "frame": {
+     "on": false
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ease": "fast",
+     "ms": 240,
+     "scale": 94
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 100,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "font": "Sofia Sans Extra Condensed, Bahnschrift",
+    "width": 75,
+    "size": 52,
+    "weight": 700,
+    "italic": false,
+    "paint": "accent",
+    "shadow": {
+     "y": 2,
+     "blur": 4,
+     "spread": 1,
+     "alpha": 65
+    },
+    "haze": {
+     "y": 3,
+     "blur": 20,
+     "spread": 3,
+     "alpha": 50
+    }
+   },
+   "card": {
+    "frame": {
+     "on": false,
+     "fit": "hug"
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ease": "fast",
+     "ms": 200,
+     "scale": 94
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "unit": "word",
+    "what": "text",
+    "ms": 220,
+    "each": 40,
+    "y": 22,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 200
+   },
+   "shift": 220
+  }
+ },
+ "themes": [
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#cdb6ff",
+    "base": "#0a0a0c",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "volt",
+   "name": {
+    "en": "Lime",
+    "ru": "Лаймовый",
+    "uk": "Лаймовий"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#0a0a0c",
+    "text": "#d6ff3f"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "red",
+   "name": {
+    "en": "Red names",
+    "ru": "Красные ники",
+    "uk": "Червоні ніки"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#ff7a6b",
+    "base": "#0a0a0c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "en": "Sky blue",
+    "ru": "Голубой",
+    "uk": "Блакитний"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#ffffff",
+    "base": "#0a0a0c",
+    "text": "#9be1ff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "pink",
+   "name": {
+    "en": "Pink",
+    "ru": "Розовый",
+    "uk": "Рожевий"
+   },
+   "colors": {
+    "accent": "#ffe066",
+    "second": "#ffffff",
+    "base": "#0a0a0c",
+    "text": "#ffb3d9"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

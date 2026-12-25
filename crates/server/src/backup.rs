@@ -1,14 +1,18 @@
-//! Settings copies: the dated list, restore, and the settings archive (download and load).
+//! Settings copies: the dated list, restore, and the settings archive (save and load).
 //!
 //! The archive is a plain zip: `config.json` (without secrets or the port of this installation)
-//! and `data/images/<name>` for every uploaded image the rules use. Version 1.x wrote the same
-//! layout, so its archives load too. Loading treats the archive as hostile: only those two kinds
-//! of entries are read, each with a size cap, so a crafted archive can neither escape the images
-//! folder nor fill the memory or the disk.
+//! and `data/images/<name>` for every uploaded image the rules and the styles use. Version 1.x wrote
+//! the same layout, so its archives load too. Loading treats the archive as hostile: only those two
+//! kinds of entries are read, each with a size cap, so a crafted archive can neither escape the
+//! images folder nor fill the memory or the disk. What belongs to this computer (the proxy, the
+//! Twitch application) is never taken from an archive, and its styles load nothing from elsewhere.
+//!
+//! The browser inside OBS cannot download files, so the pages ask the engine to write them into its
+//! `exports` folder, which is then opened. `GET /api/backup/export` stays for ordinary browsers.
 
 use std::collections::BTreeSet;
 use std::io::{Cursor, Read, Write};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use axum::Router;
@@ -19,18 +23,25 @@ use axum::http::header::CONTENT_TYPE;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use serde_json::{Map, Value, json};
+use streamchat_core::store::write_atomic;
 use streamchat_core::t;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
-use crate::app::Shared;
-use crate::config::{self, Config, ConfigStore};
+use crate::app::{CONFIG_STATUS, Shared};
+use crate::config::{self, Config, ConfigStore, Parsed, TWITCH_CLIENT_ID_KEY};
 use crate::diag::local_time::LocalTime;
 use crate::http::{body_object, download, fail, ok};
+use crate::proxy;
+use crate::styles;
 use crate::uploads::{UPLOAD_MAX, is_image_name, read_body, sniff, store_image};
 
+/// How archives are called: `<this>-<date and time>.zip`.
+const ARCHIVE_STEM: &str = "stream-chat-settings";
 /// The largest archive accepted, and the most image data one may carry.
 const IMPORT_MAX: usize = 300 * 1024 * 1024;
+/// How much all of its pictures may be together.
+const UNPACKED_MAX: usize = 2 * IMPORT_MAX;
 /// The largest `config.json` read from an archive.
 const CONFIG_MAX: u64 = 4 * 1024 * 1024;
 /// More entries than this is not a settings archive.
@@ -61,13 +72,13 @@ pub fn routes() -> Router<Arc<Shared>> {
     Router::new()
         .route("/api/backup", get(list))
         .route("/api/backup/restore", post(restore))
-        .route("/api/backup/export", get(export))
+        .route("/api/backup/export", get(export).post(export_to_folder))
         .route("/api/backup/import", post(import))
 }
 
 /// Tells the rest of the application that the settings were replaced as a whole.
 fn settings_applied(shared: &Shared) {
-    shared.hub.drop_status("app:config");
+    shared.hub.drop_status(CONFIG_STATUS);
     shared.settings_replaced();
 }
 
@@ -77,24 +88,11 @@ fn save_now(shared_config: &ConfigStore) -> bool {
     shared_config.save_now() || shared_config.save_now()
 }
 
-/// Hides proxy credentials as `user:***@host`.
-fn mask_proxy(proxy: &str) -> String {
-    match proxy.rsplit_once('@') {
-        Some((creds, host)) => {
-            let (scheme, creds) = creds.split_once("://").map_or(("", creds), |(s, c)| (s, c));
-            let user = creds.split(':').next().unwrap_or("");
-            let scheme = if scheme.is_empty() { String::new() } else { format!("{scheme}://") };
-            format!("{scheme}{user}:***@{host}")
-        }
-        None => proxy.to_string(),
-    }
-}
-
 /// The channel settings as `GET /api/config` shows them.
 fn public_config(c: &Config) -> Value {
     json!({
         "youtube": c.youtube, "youtubeVideos": c.youtube_videos, "twitch": c.twitch, "kick": c.kick,
-        "proxy": mask_proxy(&c.proxy), "seventvSet": c.seventv_set, "seventvYoutube": c.seventv_youtube,
+        "proxy": proxy::mask(&c.proxy), "seventvSet": c.seventv_set, "seventvYoutube": c.seventv_youtube,
     })
 }
 
@@ -127,6 +125,14 @@ fn referenced_images(value: &Value, out: &mut BTreeSet<String>) {
         Value::Object(map) => map.values().for_each(|v| referenced_images(v, out)),
         _ => {}
     }
+}
+
+/// Adds what the user should know although all went well.
+fn with_warning(mut reply: Value, warn: Option<String>) -> Value {
+    if let Some(warn) = warn {
+        reply["warn"] = json!(warn);
+    }
+    reply
 }
 
 fn megabytes(n: usize) -> usize {
@@ -164,7 +170,7 @@ async fn restore(State(shared): State<Arc<Shared>>, bytes: Bytes) -> Response {
         let previous = store.get();
         store.replace(copy);
         if !save_now(&store) {
-            store.replace(previous);
+            store.put_back(previous);
             return Err(t!("Api.Err.Save"));
         }
         log::info!(target: "app", "settings restored from the copy {name}");
@@ -174,13 +180,15 @@ async fn restore(State(shared): State<Arc<Shared>>, bytes: Bytes) -> Response {
     match outcome {
         Ok(Ok((Restored::Filters, at))) => {
             settings_applied(&shared);
+            let warn = shared.engine.rules().all_pictures_warning().await;
             let filters = shared.config.read(|c| c.filters.clone());
-            ok(json!({ "part": "filters", "at": at, "filters": filters }))
+            ok(with_warning(json!({ "part": "filters", "at": at, "filters": filters }), warn))
         }
         Ok(Ok((Restored::All, at))) => {
             settings_applied(&shared);
+            let warn = shared.engine.rules().all_pictures_warning().await;
             let config = shared.config.read(public_config);
-            ok(json!({ "part": "all", "at": at, "config": config }))
+            ok(with_warning(json!({ "part": "all", "at": at, "config": config }), warn))
         }
         Ok(Err(error)) => fail(error),
         Err(_) => fail(t!("Api.Err.Save")),
@@ -223,6 +231,7 @@ fn build_archive(config: &Config, images: &Path) -> Result<(Vec<u8>, usize), Exp
 
     let mut names = BTreeSet::new();
     referenced_images(&config.filters, &mut names);
+    names.extend(config.styles.iter().flat_map(styles::pictures_of));
     let (mut count, mut total) = (0, 0usize);
     for name in names {
         let Ok(bytes) = std::fs::read(images.join(&name)) else { continue };
@@ -241,25 +250,76 @@ fn build_archive(config: &Config, images: &Path) -> Result<(Vec<u8>, usize), Exp
     Ok((bytes, count))
 }
 
-async fn export(State(shared): State<Arc<Shared>>) -> Response {
+/// Builds the archive of the current settings off the async runtime. `Err` is ready to show.
+async fn archive(shared: &Shared) -> Result<Vec<u8>, String> {
     let config = shared.config.get();
     let images = shared.paths.images.clone();
     match tokio::task::spawn_blocking(move || build_archive(&config, &images)).await {
         Ok(Ok((bytes, count))) => {
             log::info!(target: "app", "settings archive made ({count} images)");
-            let name = format!("stream-chat-settings-{}.zip", LocalTime::now().stamp());
-            download(bytes, "application/zip", &name)
+            Ok(bytes)
         }
         Ok(Err(ExportError::TooBig(n))) => {
             log::warn!(target: "app", "settings archive not made: {} MB of images", megabytes(n));
-            fail(t!("Backup.Err.ExportTooBig", mb = megabytes(n)))
+            Err(t!("Backup.Err.ExportTooBig", mb = megabytes(n)))
         }
         Ok(Err(ExportError::Zip(e))) => {
             log::warn!(target: "app", "settings archive not made: {e}");
-            fail(t!("Backup.Err.Export"))
+            Err(t!("Backup.Err.Export"))
         }
-        Err(_) => fail(t!("Backup.Err.Export")),
+        Err(_) => Err(t!("Backup.Err.Export")),
     }
+}
+
+async fn export(State(shared): State<Arc<Shared>>) -> Response {
+    match archive(&shared).await {
+        Ok(bytes) => {
+            let name = format!("{ARCHIVE_STEM}-{}.zip", LocalTime::now().stamp());
+            download(bytes, "application/zip", &name)
+        }
+        Err(error) => fail(error),
+    }
+}
+
+/// Writes `bytes` into the folder for exported files under the name `pick` finds there, and opens
+/// that folder. Answers `{ok, file, folder, path, opened}`: the name, where it is, and both together.
+pub(crate) async fn save_export(
+    shared: &Arc<Shared>,
+    bytes: Vec<u8>,
+    failed: String,
+    pick: impl FnOnce(&Path) -> PathBuf + Send + 'static,
+) -> Response {
+    let folder = shared.paths.exports.clone();
+    let host = shared.host.clone();
+    let written = tokio::task::spawn_blocking(move || {
+        // The folder may have been deleted since the start.
+        std::fs::create_dir_all(&folder)?;
+        let path = pick(&folder);
+        write_atomic(&path, &bytes)?;
+        let folder = folder.display().to_string();
+        let opened = host.open_external(&folder);
+        Ok::<_, std::io::Error>((path, folder, opened))
+    });
+    match written.await {
+        Ok(Ok((path, folder, opened))) => {
+            log::info!(target: "app", "saved {}", path.display());
+            let file = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            ok(json!({ "file": file, "folder": folder, "path": path.display().to_string(), "opened": opened }))
+        }
+        Ok(Err(e)) => {
+            log::warn!(target: "app", "the exported file was not written: {e}");
+            fail(failed)
+        }
+        Err(_) => fail(failed),
+    }
+}
+
+async fn export_to_folder(State(shared): State<Arc<Shared>>) -> Response {
+    let bytes = match archive(&shared).await {
+        Ok(bytes) => bytes,
+        Err(error) => return fail(error),
+    };
+    save_export(&shared, bytes, t!("Backup.Err.Export"), |dir| crate::when::free_name(dir, ARCHIVE_STEM, ".zip")).await
 }
 
 // ---- import
@@ -331,8 +391,9 @@ fn entry_names<R: Read + std::io::Seek>(zip: &ZipArchive<R>) -> Result<Vec<Strin
 }
 
 /// Loads a settings archive: checks it, keeps a copy of the current settings, adds the images
-/// that are new and replaces the settings. Returns how many images were added.
-fn import_archive(shared: &Shared, bytes: Bytes) -> Result<usize, String> {
+/// that are new and replaces the settings. Returns how many images were added and what the user
+/// should know about the settings that were not taken over.
+fn import_archive(shared: &Shared, bytes: Bytes) -> Result<(usize, Vec<String>), String> {
     let not_ours = || t!("Backup.Err.NotOurs");
     if !bytes.starts_with(b"PK\x03\x04") {
         return Err(not_ours());
@@ -359,13 +420,18 @@ fn import_archive(shared: &Shared, bytes: Bytes) -> Result<usize, String> {
     if !has_known_key(&raw) {
         return Err(not_ours());
     }
-    let incoming = config::parse(&raw).ok_or_else(|| t!("Backup.Err.ConfigBroken"))?;
+    let Parsed { config: mut incoming, dropped, .. } =
+        config::parse(&raw).ok_or_else(|| t!("Backup.Err.ConfigBroken"))?;
+    let mut warnings = Vec::new();
+    if !dropped.is_empty() {
+        warnings.push(t!("Backup.Warn.Dropped", list = dropped.join(", ")));
+    }
 
     // The current settings stay available in the list of copies.
     shared.config.snapshot("config");
 
     let images_prefix = format!("{prefix}data/images/");
-    let (mut added, mut skipped, mut total) = (0usize, 0usize, 0usize);
+    let (mut added, mut skipped, mut unpacked) = (0usize, 0usize, 0usize);
     for (index, name) in names.iter().enumerate() {
         let Some(file) = name.strip_prefix(&images_prefix).filter(|f| is_image_name(f)) else { continue };
         if shared.paths.images.join(file).exists() {
@@ -373,18 +439,21 @@ fn import_archive(shared: &Shared, bytes: Bytes) -> Result<usize, String> {
         }
         let Ok(bytes) = read_entry(&mut zip, index, UPLOAD_MAX as u64) else {
             skipped += 1;
+            unpacked += UPLOAD_MAX;
             continue;
         };
+        unpacked += bytes.len();
+        // A small file can hold a lot of nothing.
+        if unpacked > UNPACKED_MAX {
+            return Err(t!("Backup.Err.TooBig"));
+        }
         let ext = file.rsplit('.').next().unwrap_or("");
-        if sniff(&bytes) != Some(ext) || total + bytes.len() > IMPORT_MAX {
+        if sniff(&bytes) != Some(ext) {
             skipped += 1;
             continue;
         }
         match store_image(&shared.paths.images, file, &bytes) {
-            Ok(_) => {
-                added += 1;
-                total += bytes.len();
-            }
+            Ok(_) => added += 1,
             Err(e) => {
                 skipped += 1;
                 log::warn!(target: "app", "settings archive: image {file} not written: {e}");
@@ -393,13 +462,29 @@ fn import_archive(shared: &Shared, bytes: Bytes) -> Result<usize, String> {
     }
 
     let previous = shared.config.get();
+    // A stranger's proxy would see where this computer connects to, and a sign-in made with one
+    // Twitch application is refused by another: both stay as they are here.
+    if incoming.proxy != previous.proxy
+        && let Some(place) = proxy::place(&incoming.proxy)
+    {
+        warnings.push(t!("Backup.Warn.Proxy", address = place));
+    }
+    incoming.proxy = previous.proxy.clone();
+    incoming.extra.remove(TWITCH_CLIENT_ID_KEY);
+    if let Some(id) = previous.extra.get(TWITCH_CLIENT_ID_KEY) {
+        incoming.extra.insert(TWITCH_CLIENT_ID_KEY.to_string(), id.clone());
+    }
+    let hosts: BTreeSet<String> = incoming.styles.iter_mut().flat_map(styles::keep_inside).collect();
+    if !hosts.is_empty() {
+        warnings.push(t!("Backup.Warn.Outside", hosts = styles::name_hosts(&hosts)));
+    }
     shared.config.replace(incoming);
     if !save_now(&shared.config) {
-        shared.config.replace(previous);
+        shared.config.put_back(previous);
         return Err(t!("Api.Err.Save"));
     }
     log::info!(target: "app", "settings archive loaded ({added} new images, {skipped} skipped)");
-    Ok(added)
+    Ok((added, warnings))
 }
 
 async fn import(State(shared): State<Arc<Shared>>, headers: HeaderMap, body: Body) -> Response {
@@ -410,9 +495,11 @@ async fn import(State(shared): State<Arc<Shared>>, headers: HeaderMap, body: Bod
     let Some(bytes) = read_body(&headers, body, IMPORT_MAX).await else { return fail(t!("Backup.Err.TooBig")) };
     let job = shared.clone();
     match tokio::task::spawn_blocking(move || import_archive(&job, bytes)).await {
-        Ok(Ok(images)) => {
+        Ok(Ok((images, mut warnings))) => {
             settings_applied(&shared);
-            ok(json!({ "images": images }))
+            warnings.extend(shared.engine.rules().all_pictures_warning().await);
+            let warn = (!warnings.is_empty()).then(|| warnings.join(" "));
+            ok(with_warning(json!({ "images": images }), warn))
         }
         Ok(Err(error)) => fail(error),
         Err(_) => fail(t!("Backup.Err.NotOurs")),
@@ -448,6 +535,5 @@ mod tests {
         assert!(has_known_key(br#"{"twitch":[]}"#));
         assert!(has_known_key("\u{feff}{ // note\n \"overlay\" : {},}".as_bytes()));
         assert!(!has_known_key(br#"{"name":"other","nested":{"twitch":1}}"#));
-        assert_eq!(mask_proxy("http://u:p@h:1"), "http://u:***@h:1");
     }
 }

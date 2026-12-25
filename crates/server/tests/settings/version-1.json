@@ -1,0 +1,25 @@
+{
+  "filters": {
+    "profanity": {
+      "enabled": true
+    }
+  },
+  "host": "127.0.0.1",
+  "kick": [],
+  "overlay": {
+    "anim": "none",
+    "bg": 40,
+    "bots": "nightbot,moobot",
+    "featuredSec": 8,
+    "icons": false,
+    "max": 12,
+    "size": 26,
+    "theme": "cards"
+  },
+  "port": 4777,
+  "proxy": "",
+  "twitch": "some_channel",
+  "youtube": [
+    "@some_channel"
+  ]
+}

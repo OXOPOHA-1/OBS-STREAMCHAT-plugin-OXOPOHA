@@ -1,0 +1,390 @@
+{
+ "id": "liquid",
+ "group": "glass",
+ "order": 60,
+ "name": {
+  "en": "Liquid glass",
+  "ru": "Жидкое стекло",
+  "uk": "Рідке скло"
+ },
+ "about": {
+  "en": "Thick clear glass with light along its edges, round pictures",
+  "ru": "Толстое прозрачное стекло со светом по краям и круглые аватарки",
+  "uk": "Товсте прозоре скло зі світлом по краях і круглі аватарки"
+ },
+ "size": [
+  540,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 10,
+   "pad": 20
+  },
+  "card": {
+   "plan": "side",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "text",
+   "partGap": 9,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 50,
+    "frost": 24,
+    "radius": 33,
+    "padX": 24,
+    "padY": 5.5,
+    "wash": {
+     "fade": [
+      "#ffffff40",
+      "#ffffff0d",
+      "#ffffff00",
+      "#ffffff2b"
+     ],
+     "angle": 80
+    },
+    "washAlpha": 60,
+    "inner": {
+     "x": 0,
+     "y": 0,
+     "blur": 9,
+     "spread": 0,
+     "paint": "#ffffff",
+     "alpha": 46
+    },
+    "border": 1.5,
+    "borderPaint": {
+     "fade": [
+      "#ffffffff",
+      "#ffffff40",
+      "#ffffff33",
+      "#ffffffd9"
+     ],
+     "angle": 50
+    },
+    "shadow": {
+     "y": 8,
+     "blur": 24,
+     "alpha": 28
+    }
+   },
+   "avatar": {
+    "size": 68,
+    "out": true,
+    "gap": 8,
+    "border": 2,
+    "borderPaint": {
+     "fade": [
+      "#ffffffff",
+      "#ffffff66",
+      "#ffffffd9"
+     ],
+     "angle": 50
+    }
+   },
+   "name": {
+    "face": {
+     "size": 18,
+     "weight": 600,
+     "paint": "text",
+     "alpha": 94,
+     "line": 124,
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "alpha": 46
+     }
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 23,
+     "weight": 600,
+     "line": 128,
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "alpha": 46
+     },
+     "haze": {
+      "y": 0,
+      "blur": 24,
+      "alpha": 30
+     }
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 23,
+     "weight": 800,
+     "paint": "text"
+    }
+   },
+   "value": {
+    "face": {
+     "size": 18,
+     "weight": 700,
+     "paint": "text"
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "frame": {
+      "paint": "second",
+      "alpha": 66
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "titleAt": "none",
+     "frame": {
+      "paint": "accent",
+      "alpha": 90
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent",
+       "shadow": {
+        "alpha": 0
+       }
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent",
+       "shadow": {
+        "alpha": 0
+       },
+       "haze": {
+        "alpha": 0
+       }
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2.5,
+      "borderPaint": "accent"
+     }
+    }
+   }
+  ],
+  "spot": {
+   "at": "topLeft",
+   "size": 130,
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "alpha": 52
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 320,
+     "scale": 92,
+     "ease": "soft"
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 120,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 24,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "padY": 9
+    },
+    "text": {
+     "face": {
+      "weight": 700
+     }
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 260,
+     "scale": 92,
+     "ease": "soft"
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 280,
+    "y": 12,
+    "scale": 90,
+    "ease": "soft"
+   },
+   "leave": {
+    "ms": 180
+   },
+   "shift": 220
+  }
+ },
+ "themes": [
+  {
+   "id": "clear",
+   "name": {
+    "en": "Clear",
+    "ru": "Прозрачное",
+    "uk": "Прозоре"
+   },
+   "colors": {
+    "accent": "#ffc93d",
+    "second": "#6a3df0",
+    "base": "#14161c",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "light",
+   "name": {
+    "en": "Light",
+    "ru": "Светлое",
+    "uk": "Світле"
+   },
+   "colors": {
+    "accent": "#0a6cff",
+    "second": "#c0adff",
+    "base": "#ffffff",
+    "text": "#101216"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 66,
+      "inner": {
+       "alpha": 70
+      }
+     },
+     "name": {
+      "face": {
+       "shadow": {
+        "alpha": 0
+       }
+      }
+     },
+     "text": {
+      "face": {
+       "shadow": {
+        "alpha": 0
+       },
+       "haze": {
+        "alpha": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "blue",
+   "name": {
+    "en": "Blue",
+    "ru": "Синее",
+    "uk": "Синє"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#6a3df0",
+    "base": "#0450e6",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 58
+     }
+    }
+   }
+  },
+  {
+   "id": "raspberry",
+   "name": {
+    "en": "Raspberry",
+    "ru": "Малиновое",
+    "uk": "Малинове"
+   },
+   "colors": {
+    "accent": "#ffe08a",
+    "second": "#7b2ff0",
+    "base": "#c0104f",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 60
+     }
+    }
+   }
+  },
+  {
+   "id": "mint",
+   "name": {
+    "en": "Mint",
+    "ru": "Мятное",
+    "uk": "М'ятне"
+   },
+   "colors": {
+    "accent": "#e6ff8a",
+    "second": "#1668d8",
+    "base": "#00795c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 58
+     }
+    }
+   }
+  }
+ ]
+}

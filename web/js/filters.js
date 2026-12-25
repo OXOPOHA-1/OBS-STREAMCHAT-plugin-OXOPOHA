@@ -1124,14 +1124,16 @@
     return out || list;
   }
 
-  // words — слова и фразы: в ссылках не заменяем
+  // words — слова и фразы: в ссылках не заменяем. Символы (смайл «:/») — тоже, иначе «https://…»
+  // разорвётся; а эмодзи, приклеенный к концу ссылки, ей не принадлежит — его заменяем
+  const ASCII = /^[!-~]+$/;
   function ruleSplit(s, re, rules, words, res) {
     re.lastIndex = 0;
     let m, last = 0, out = null;
     while ((m = re.exec(s))) {
       if (!m[0]) { re.lastIndex++; continue; }
       const r = rules[which(m, 1)];
-      if (!r || (words && inUrl(s, m.index))) continue;
+      if (!r || ((words || ASCII.test(m[0])) && inUrl(s, m.index))) continue;
       (out || (out = [])).push(s.slice(last, m.index), rulePart(r, m[0]));
       last = m.index + m[0].length;
     }

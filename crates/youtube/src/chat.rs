@@ -34,6 +34,10 @@ const CHAT_ON_MARGIN_MS: i64 = 5_000;
 const HANG_AFTER: Duration = Duration::from_secs(12);
 const CHAT_OFF_RECHECK: Duration = Duration::from_secs(30);
 
+/// A chat that gave nothing this many times in a row, each time with a freshly loaded page, is over.
+const EMPTY_ROUNDS: u32 = 3;
+const RELOAD_AFTER: Duration = Duration::from_secs(1);
+
 /// How a chat stopped by itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum EndReason {
@@ -42,6 +46,18 @@ pub(crate) enum EndReason {
     /// The player says the broadcast is over; the chat was closed without waiting for YouTube to
     /// stop serving it (it does for minutes).
     Finished,
+    /// There is no chat, and nobody knows whether there is a broadcast (see
+    /// [`ChatSetup::unconfirmed`]).
+    NoChat,
+}
+
+/// How a run of polls stopped.
+enum Polled {
+    /// The connection is lost.
+    Lost,
+    /// YouTube answered without a next poll. The broadcast is over, or the token went stale (the
+    /// computer slept, say). `answered`: there were good answers before that one.
+    NoNext { answered: bool },
 }
 
 pub(crate) type OnChange = Box<dyn Fn() + Send + Sync>;
@@ -53,8 +69,13 @@ pub(crate) struct ChatSetup {
     pub upcoming: bool,
     /// Items newer than this (YouTube's clock, ms) are new to us; `0` = nothing from history.
     pub since: i64,
+    /// The player told nothing about the video: it may not be live at all. Without a chat the
+    /// reader then ends instead of waiting for the chat to be turned on.
+    pub unconfirmed: bool,
     /// `Message::channel` of every message.
     pub channel_label: String,
+    /// `Message::source` of every message.
+    pub source: String,
     /// The status of this chat changed.
     pub on_change: OnChange,
     /// The chat ended by itself (not called after [`ChatReader::stop`]).
@@ -97,6 +118,7 @@ struct Status {
     off_since: u64,
     /// How many player checks in a row said "not live".
     not_live: u32,
+    unconfirmed: bool,
 }
 
 /// Ids already handled, oldest first, and ids of replacements shown under a placeholder's id.
@@ -151,6 +173,7 @@ pub(crate) struct ChatReader {
     yt: Arc<YouTube>,
     video_id: String,
     channel_label: String,
+    source: Mutex<String>,
     since: i64,
     on_change: OnChange,
     on_end: OnEnd,
@@ -167,6 +190,7 @@ impl ChatReader {
             yt,
             video_id: video_id.to_string(),
             channel_label: setup.channel_label,
+            source: Mutex::new(setup.source),
             since: setup.since,
             on_change: setup.on_change,
             on_end: setup.on_end,
@@ -182,6 +206,7 @@ impl ChatReader {
                 chat_off: None,
                 off_since: 0,
                 not_live: 0,
+                unconfirmed: setup.unconfirmed,
             }),
             handled: Mutex::new(Handled::default()),
             task: Mutex::new(None),
@@ -224,6 +249,11 @@ impl ChatReader {
         self.set(State::Wait, t!("YouTube.Chat.Ended"));
         self.end(EndReason::Finished);
         self.cancel.cancel();
+    }
+
+    /// The channel of the broadcast became known: `Message::source` of every message from now on.
+    pub fn set_source(&self, source: String) {
+        *self.source.lock() = source;
     }
 
     /// The scheduled broadcast started (or not).
@@ -272,6 +302,15 @@ impl ChatReader {
         self.status.lock().not_live = n;
     }
 
+    pub fn unconfirmed(&self) -> bool {
+        self.status.lock().unconfirmed
+    }
+
+    /// The player says the broadcast is there after all.
+    pub fn confirm(&self) {
+        self.status.lock().unconfirmed = false;
+    }
+
     fn set(&self, state: State, text: String) {
         let mut st = self.status.lock();
         if st.state == state && st.text == text {
@@ -297,6 +336,17 @@ impl ChatReader {
         }
     }
 
+    /// The broadcast is over, as the chat itself tells.
+    fn over(&self) {
+        self.set(State::Wait, t!("YouTube.Chat.Ended"));
+        self.end(EndReason::Ended);
+    }
+
+    async fn player_says_over(&self) -> bool {
+        let info = self.yt.video_info(&self.video_id).await;
+        info.is_ok_and(|i| i.channel_id.is_some() && !i.live && !i.upcoming)
+    }
+
     fn ok_text(&self) -> String {
         if self.upcoming() { t!("YouTube.Chat.ConnectedUpcoming") } else { t!("YouTube.Chat.Connected") }
     }
@@ -307,6 +357,8 @@ impl ChatReader {
         let yt = &self.yt;
         let mut failures: u64 = 0;
         let mut off_checks: u64 = 0;
+        // Rounds in a row that ended without a next poll, the one that worked before them included.
+        let mut empty: u32 = 0;
         loop {
             let init = match self.init().await {
                 Ok(init) => init,
@@ -326,6 +378,15 @@ impl ChatReader {
             self.status.lock().net_error = None;
             match init {
                 Init::Unavailable(text) => {
+                    if self.unconfirmed() {
+                        return self.end(EndReason::NoChat);
+                    }
+                    // A chat that was just being read and is gone: most likely the broadcast ended.
+                    let was_read = std::mem::take(&mut empty) > 0;
+                    off_checks += 1;
+                    if (was_read || off_checks.is_multiple_of(4)) && self.player_says_over().await {
+                        return self.over();
+                    }
                     // Live without chat (turned off for the broadcast): wait until it is turned on.
                     {
                         let mut st = self.status.lock();
@@ -338,25 +399,23 @@ impl ChatReader {
                         st.chat_off = Some(text.clone());
                     }
                     self.set(State::Error, text);
-                    off_checks += 1;
-                    if off_checks.is_multiple_of(4)
-                        && let Ok(info) = yt.video_info(&self.video_id).await
-                        && info.channel_id.is_some()
-                        && !info.live
-                        && !info.upcoming
-                    {
-                        return self.end(EndReason::Ended);
-                    }
                     yt.nap(CHAT_OFF_RECHECK).await;
                     continue;
                 }
-                Init::Ended => return self.end(EndReason::Ended),
+                Init::Ended => return self.over(),
                 Init::Continuation(cont) => {
                     if self.status.lock().chat_off.take().is_some() {
                         log::info!(target: "youtube", "{}: chat turned on", self.video_id);
                     }
-                    if self.poll(cont, &mut failures).await {
-                        return;
+                    if let Polled::NoNext { answered } = self.poll(cont, &mut failures).await {
+                        // One odd answer does not end a chat: the page tells whether it is over.
+                        empty = if answered { 1 } else { empty + 1 };
+                        if empty >= EMPTY_ROUNDS || (empty > 1 && self.player_says_over().await) {
+                            return self.over();
+                        }
+                        log::info!(target: "youtube", "{}: no next poll in the answer, reloading the chat", self.video_id);
+                        yt.nap(RELOAD_AFTER).await;
+                        continue;
                     }
                 }
             }
@@ -365,8 +424,8 @@ impl ChatReader {
         }
     }
 
-    /// Polls until the chat ends (`true`) or the connection is lost (`false`).
-    async fn poll(&self, mut cont: String, failures: &mut u64) -> bool {
+    /// Polls until YouTube names no next poll or the connection is lost.
+    async fn poll(&self, mut cont: String, failures: &mut u64) -> Polled {
         let mut first = true;
         let mut errors: u64 = 0;
         self.set(State::Ok, self.ok_text());
@@ -392,17 +451,13 @@ impl ChatReader {
                         self.set(State::Error, t!("YouTube.Chat.NoConnection"));
                     }
                     if errors >= 4 {
-                        return false;
+                        return Polled::Lost;
                     }
                     self.yt.nap(Duration::from_millis(2000 * errors)).await;
                     continue;
                 }
             };
-            let Some(next) = self.take(&res, first) else {
-                self.set(State::Wait, t!("YouTube.Chat.Ended"));
-                self.end(EndReason::Ended);
-                return true;
-            };
+            let Some(next) = self.take(&res, first) else { return Polled::NoNext { answered: !first } };
             first = false;
             tokio::time::sleep(next.delay()).await;
             cont = next.continuation;
@@ -447,8 +502,8 @@ impl ChatReader {
 
     // ---- answers
 
-    /// Handles a `get_live_chat` answer. Returns the next poll, or `None` when the broadcast is
-    /// over. `first` marks the first answer after connecting, which holds the chat's history.
+    /// Handles a `get_live_chat` answer. Returns the next poll, or `None` when YouTube names none
+    /// (usually because the broadcast is over). `first` marks the first answer after connecting, which holds the chat's history.
     pub fn take(&self, res: &Value, first: bool) -> Option<Next> {
         self.yt.svc.raw("youtube", || res.to_string());
         let lc = at(res, &["continuationContents", "liveChatContinuation"]).filter(|v| truthy(Some(v)))?;
@@ -545,6 +600,7 @@ impl ChatReader {
     fn add(&self, item: Option<&Value>, target: Option<&str>, show: Option<&Show>, tally: &mut Tally) {
         let Some(item) = item else { return };
         let Some(mut msg) = to_message(item, &self.channel_label, &*self.yt.svc.emotes) else { return };
+        msg.source = self.source.lock().clone();
         let own = msg.id.clone();
         if let Some(target) = target {
             msg.id = format!("yt:{target}");

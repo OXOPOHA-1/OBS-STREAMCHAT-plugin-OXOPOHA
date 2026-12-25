@@ -1,0 +1,291 @@
+{
+ "id": "dense",
+ "group": "simple",
+ "order": 90,
+ "name": {
+  "en": "Dense",
+  "ru": "Плотный",
+  "uk": "Щільний"
+ },
+ "about": {
+  "en": "One line for each message: for a fast chat",
+  "ru": "По строке на сообщение: для быстрого чата",
+  "uk": "По рядку на повідомлення: для швидкого чату"
+ },
+ "size": [
+  500,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 3,
+   "pad": 12,
+   "max": 40
+  },
+  "card": {
+   "plan": "line",
+   "parts": [
+    "icon",
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 6,
+   "bodyGap": 0,
+   "maxLines": 1,
+   "reply": false,
+   "frame": {
+    "fit": "hug",
+    "alpha": 84,
+    "radius": 7,
+    "padX": 9,
+    "padY": 3
+   },
+   "icon": {
+    "size": 78
+   },
+   "name": {
+    "face": {
+     "size": 18,
+     "weight": 700,
+     "paint": "soft",
+     "line": 134
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 18,
+     "weight": 500,
+     "line": 134
+    }
+   },
+   "title": {
+    "face": {
+     "size": 18,
+     "weight": 600,
+     "paint": "text",
+     "line": 134
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 18,
+     "weight": 800,
+     "paint": "onAccent",
+     "line": 134
+    }
+   },
+   "emote": {
+    "size": 128,
+    "alone": 160
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "icon",
+      "name",
+      "title"
+     ],
+     "maxLines": 2,
+     "frame": {
+      "wash": "second",
+      "washAlpha": 60
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "icon",
+      "name",
+      "value"
+     ],
+     "maxLines": 0,
+     "icon": {
+      "ink": "paint",
+      "paint": "onAccent"
+     },
+     "frame": {
+      "paint": "accent",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "maxLines": 2,
+     "frame": {
+      "border": 1.5,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 110,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 90
+   },
+   "shift": 130
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#5b3df5",
+    "base": "#0b0c10",
+    "text": "#eceef2"
+   }
+  },
+  {
+   "id": "milk",
+   "name": {
+    "en": "Milk",
+    "ru": "Молоко",
+    "uk": "Молоко"
+   },
+   "colors": {
+    "accent": "#ffc928",
+    "second": "#a48bff",
+    "base": "#ffffff",
+    "text": "#1d1e22"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 94
+     }
+    },
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  },
+  {
+   "id": "ink",
+   "name": {
+    "en": "Ink",
+    "ru": "Чернила",
+    "uk": "Чорнило"
+   },
+   "colors": {
+    "accent": "#7cf0c4",
+    "second": "#2f66ff",
+    "base": "#101b38",
+    "text": "#e6ecfa"
+   }
+  },
+  {
+   "id": "wine",
+   "name": {
+    "en": "Wine",
+    "ru": "Вино",
+    "uk": "Вино"
+   },
+   "colors": {
+    "accent": "#ffb35c",
+    "second": "#c42c68",
+    "base": "#350d20",
+    "text": "#f7e6ec"
+   }
+  },
+  {
+   "id": "clear",
+   "name": {
+    "en": "Clear",
+    "ru": "Прозрачный",
+    "uk": "Прозорий"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#7a5cff",
+    "base": "#000000",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 56
+     },
+     "text": {
+      "face": {
+       "weight": 600,
+       "shadow": {
+        "y": 1,
+        "blur": 3,
+        "alpha": 60
+       }
+      }
+     },
+     "name": {
+      "face": {
+       "shadow": {
+        "y": 1,
+        "blur": 3,
+        "alpha": 60
+       }
+      }
+     }
+    }
+   }
+  }
+ ]
+}

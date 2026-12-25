@@ -126,8 +126,10 @@ pub(crate) struct State {
     /// Re-watching a channel never reorders it.
     pub kick_keys: Vec<String>,
     /// `:shortcode:` -> image, learned from YouTube messages.
-    pub youtube: EmoteMap,
+    pub youtube: Arc<EmoteMap>,
     pub youtube_dirty: bool,
+    /// No channel is watched: nothing is refreshed meanwhile.
+    pub idle: bool,
 
     pub prefetch: Option<Arc<dyn Prefetch>>,
 }
@@ -155,7 +157,9 @@ impl State {
     /// Whether a set is still wanted and was used within the hour: such sets are refreshed and
     /// followed live.
     pub(crate) fn followed(&self, key: &str, now: u64) -> bool {
-        self.set_spec.contains_key(key) && self.set_used.get(key).is_some_and(|t| now.saturating_sub(*t) <= UNUSED_MS)
+        !self.idle
+            && self.set_spec.contains_key(key)
+            && self.set_used.get(key).is_some_and(|t| now.saturating_sub(*t) <= UNUSED_MS)
     }
 
     /// The set named in the settings, if any and loaded. Counts as use.

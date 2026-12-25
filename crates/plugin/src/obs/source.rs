@@ -3,7 +3,6 @@
 use std::ptr::NonNull;
 
 use super::data::Data;
-use super::properties::Properties;
 use super::text::{cstring, to_string};
 use crate::sys;
 
@@ -27,6 +26,12 @@ pub trait Source {
         unsafe { Data::from_raw(sys::obs_source_get_settings(self.raw())) }
     }
 
+    /// Whether it is on some screen: in a scene that is shown, in a preview or a window.
+    fn showing(&self) -> bool {
+        // SAFETY: live source.
+        unsafe { sys::obs_source_showing(self.raw()) }
+    }
+
     /// Merges `settings` into the source's settings. For video sources libobs applies them on
     /// the next frame of the graphics thread.
     fn update(&self, settings: &Data) {
@@ -34,9 +39,10 @@ pub trait Source {
         unsafe { sys::obs_source_update(self.raw(), settings.as_ptr()) };
     }
 
-    fn properties(&self) -> Option<Properties> {
-        // SAFETY: live source; the sheet is ours to destroy.
-        unsafe { Properties::from_raw(sys::obs_source_properties(self.raw())) }
+    /// Has an open Properties window of this source build its fields again.
+    fn refresh_properties(&self) {
+        // SAFETY: live source; the signal's receiver in the frontend passes it on to the UI thread.
+        unsafe { sys::obs_source_update_properties(self.raw()) };
     }
 }
 
@@ -128,16 +134,18 @@ impl SourcePtr {
     }
 }
 
+impl SourcePtr {
+    /// A reference of its own, or `None` if the source is being destroyed already.
+    pub fn upgrade(self) -> Option<SourceRef> {
+        // SAFETY: the pointer is valid (contract of `new`); the result carries one reference.
+        unsafe { SourceRef::from_raw(sys::obs_source_get_ref(self.raw())) }
+    }
+}
+
 impl Source for SourcePtr {
     fn raw(&self) -> *mut sys::obs_source_t {
         self.0.as_ptr()
     }
-}
-
-/// The scene selected in the OBS Studio window. UI thread only.
-pub fn current_scene() -> Option<SourceRef> {
-    // SAFETY: frontend call made on the UI thread; the result carries one reference.
-    unsafe { SourceRef::from_raw(sys::obs_frontend_get_current_scene()) }
 }
 
 /// Adds `source` to the scene `scene` with its top-left corner at `(x, y)`. False if `scene` is

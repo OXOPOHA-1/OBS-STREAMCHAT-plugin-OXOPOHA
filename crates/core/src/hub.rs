@@ -1,5 +1,6 @@
 //! The hub: takes messages from every connector and fans them out to the connected pages
-//! (overlays in OBS, docks, the settings page) as Server-Sent Events.
+//! (overlays in OBS, docks, the settings page) as named events. How an event travels to a page is
+//! the web server's business; a renderer inside the process reads the same [`Frame`]s directly.
 //!
 //! It also owns the short-lived chat state that pages need when they (re)connect: recent history,
 //! moderator deletions, "remove from stream" marks and the featured ("show on screen") message.
@@ -9,7 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Weak};
 use std::time::Duration;
 
-use parking_lot::{Mutex, RwLock};
+use parking_lot::{Mutex, MutexGuard, RwLock};
 use serde::Serialize;
 use serde_json::{Value, json};
 use tokio::runtime::Handle;
@@ -18,7 +19,14 @@ use tokio::sync::mpsc;
 use crate::clock::Clock;
 use crate::model::{Message, Platform, Reason, ReasonKind, Selector, Status};
 
-const HISTORY_SIZE: usize = 200;
+/// Messages kept for lookups. More than a dock keeps on screen, so everything visible there can
+/// still be shown on stream, hidden or found by a moderator command.
+const HISTORY_SIZE: usize = 1000;
+/// How many of them a connecting page gets.
+const INIT_HISTORY: usize = 200;
+/// Mentions, donations, subscriptions and raids kept longer than the rest: what a streamer looks
+/// for after a reload, however fast the chat was meanwhile.
+const KEPT_SIZE: usize = 60;
 const MODLOG_SIZE: usize = 50;
 const SEEN_SIZE: usize = 2000;
 /// Messages removed by moderators, kept so docks can show them struck through with the reason.
@@ -30,20 +38,41 @@ pub const FEATURE_QUEUE_MAX: usize = 20;
 /// A page that stopped reading (sleeping tab, frozen source) is cut off once this much is queued
 /// for it; the browser reconnects and gets a fresh history instead of an endless backlog.
 const CLIENT_BACKLOG_LIMIT: usize = 1_000_000;
-const PING_EVERY: Duration = Duration::from_secs(15);
 
-/// One ready-to-send SSE frame, shared between all recipients.
-pub type Frame = Arc<str>;
+/// One event, serialized once and shared between all recipients: cloning it is cheap.
+#[derive(Clone, Debug)]
+pub struct Frame(Arc<FrameData>);
+
+#[derive(Debug)]
+struct FrameData {
+    event: String,
+    json: String,
+}
+
+impl Frame {
+    fn new(event: &str, data: &impl Serialize) -> Frame {
+        let json = serde_json::to_string(data).unwrap_or_else(|_| "null".into());
+        Frame(Arc::new(FrameData { event: event.to_string(), json }))
+    }
+
+    /// The name of the event: `init`, `msg`, `del`, ...
+    pub fn event(&self) -> &str {
+        &self.0.event
+    }
+
+    /// Its data: one JSON value on one line.
+    pub fn json(&self) -> &str {
+        &self.0.json
+    }
+
+    /// What it counts for against the backlog limit.
+    fn size(&self) -> usize {
+        self.0.event.len() + self.0.json.len()
+    }
+}
 
 fn frame(event: &str, data: &impl Serialize) -> Frame {
-    let json = serde_json::to_string(data).unwrap_or_else(|_| "null".into());
-    let mut s = String::with_capacity(event.len() + json.len() + 16);
-    s.push_str("event: ");
-    s.push_str(event);
-    s.push_str("\ndata: ");
-    s.push_str(&json);
-    s.push_str("\n\n");
-    s.into()
+    Frame::new(event, data)
 }
 
 /// What kind of page is listening.
@@ -139,26 +168,18 @@ impl Subscription {
         Some(f)
     }
 
-    /// Non-blocking variant of [`Subscription::recv`] for tests and polling adapters.
+    /// Non-blocking variant of [`Subscription::recv`], for readers with a loop of their own.
     pub fn try_recv(&mut self) -> Option<Frame> {
         let f = self.rx.try_recv().ok()?;
         self.settle(&f);
         Some(f)
     }
 
-    pub fn poll_recv(&mut self, cx: &mut std::task::Context<'_>) -> std::task::Poll<Option<Frame>> {
-        let r = self.rx.poll_recv(cx);
-        if let std::task::Poll::Ready(Some(f)) = &r {
-            self.settle(f);
-        }
-        r
-    }
-
     fn settle(&self, f: &Frame) {
         // Saturating: the init frame is deliberately not counted against the backlog limit.
         let mut q = self.queued.load(Ordering::Acquire);
         while let Err(now) =
-            self.queued.compare_exchange_weak(q, q.saturating_sub(f.len()), Ordering::AcqRel, Ordering::Acquire)
+            self.queued.compare_exchange_weak(q, q.saturating_sub(f.size()), Ordering::AcqRel, Ordering::Acquire)
         {
             q = now;
         }
@@ -358,8 +379,9 @@ impl Seen {
 #[derive(Default)]
 struct Featured {
     current: Option<Message>,
-    /// Waiting messages, each with its own time on screen (`None`: the configured one).
-    queue: VecDeque<(String, Option<u32>)>,
+    /// Waiting messages, each with its own time on screen (`None`: the configured one). Copies:
+    /// a busy chat pushes a message out of the history long before its turn comes.
+    queue: VecDeque<(Message, Option<u32>)>,
     until: u64,
     /// Bumped on every change, so an expired timer of an older message does nothing.
     generation: u64,
@@ -367,6 +389,9 @@ struct Featured {
 
 struct Inner {
     history: VecDeque<Message>,
+    /// The messages worth keeping that have left the history, oldest first.
+    kept: VecDeque<Message>,
+    is_mention: Option<MentionTest>,
     deleted: VecDeque<Deleted>,
     tests: VecDeque<Message>,
     seen: Seen,
@@ -387,24 +412,34 @@ struct Inner {
     extras: serde_json::Map<String, Value>,
 }
 
+/// Brings a view with [`Hub::set_view`] if there is such a one. Runs outside of the hub lock.
+type ViewMaker = Arc<dyn Fn(&str) + Send + Sync>;
 type PushHook = Arc<dyn Fn(&mut Message) + Send + Sync>;
 type StoredHook = Arc<dyn Fn(&Message) + Send + Sync>;
+/// Tells whether a message mentions the streamer. Runs under the hub lock: it must not call back.
+pub type MentionTest = Box<dyn Fn(&Message) -> bool + Send>;
+/// Makes a test from the `filters` settings and the streamer's names (`None`: mentions are off).
+type MentionTests = Arc<dyn Fn(&Value, &[String]) -> Option<MentionTest> + Send + Sync>;
 
 pub struct Hub {
     inner: Mutex<Inner>,
     hooks: RwLock<Vec<PushHook>>,
     stored_hooks: RwLock<Vec<StoredHook>>,
+    mention_tests: RwLock<Option<MentionTests>>,
+    view_maker: RwLock<Option<ViewMaker>>,
     clock: Arc<dyn Clock>,
     rt: Handle,
     me: Weak<Hub>,
 }
 
 impl Hub {
-    /// Creates the hub and starts its keep-alive ping on `rt`.
+    /// Creates the hub; its timers run on `rt`.
     pub fn new(rt: Handle, clock: Arc<dyn Clock>) -> Arc<Hub> {
-        let hub = Arc::new_cyclic(|me| Hub {
+        Arc::new_cyclic(|me| Hub {
             inner: Mutex::new(Inner {
                 history: VecDeque::with_capacity(HISTORY_SIZE + 1),
+                kept: VecDeque::new(),
+                is_mention: None,
                 deleted: VecDeque::new(),
                 tests: VecDeque::new(),
                 seen: Seen::default(),
@@ -425,23 +460,12 @@ impl Hub {
             }),
             hooks: RwLock::new(Vec::new()),
             stored_hooks: RwLock::new(Vec::new()),
+            mention_tests: RwLock::new(None),
+            view_maker: RwLock::new(None),
             clock,
-            rt: rt.clone(),
+            rt,
             me: me.clone(),
-        });
-        let weak = Arc::downgrade(&hub);
-        rt.spawn(async move {
-            let ping: Frame = ": ping\n\n".into();
-            let mut tick = tokio::time::interval(PING_EVERY);
-            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-            tick.tick().await;
-            loop {
-                tick.tick().await;
-                let Some(hub) = weak.upgrade() else { break };
-                hub.inner.lock().write(&ping, |_| true);
-            }
-        });
-        hub
+        })
     }
 
     pub fn now(&self) -> u64 {
@@ -458,6 +482,18 @@ impl Hub {
     /// featured or found). Runs outside the hub lock; it may call back into the hub.
     pub fn add_stored_hook(&self, hook: impl Fn(&Message) + Send + Sync + 'static) {
         self.stored_hooks.write().push(Arc::new(hook));
+    }
+
+    /// How to recognize a mention, so that mentions can be kept longer than other messages. Asked
+    /// for a new test whenever the filters or the streamer's names change.
+    pub fn set_mention_tests(&self, make: impl Fn(&Value, &[String]) -> Option<MentionTest> + Send + Sync + 'static) {
+        *self.mention_tests.write() = Some(Arc::new(make));
+        self.renew_mention_test(&mut self.inner.lock());
+    }
+
+    fn renew_mention_test(&self, g: &mut Inner) {
+        let make = self.mention_tests.read().clone();
+        g.is_mention = make.and_then(|make| make(&g.filters, &g.me_now()));
     }
 
     // ---- messages
@@ -499,8 +535,12 @@ impl Hub {
         {
             let mut g = self.inner.lock();
             g.history.push_back(msg);
-            if g.history.len() > HISTORY_SIZE {
-                g.history.pop_front();
+            if g.history.len() > HISTORY_SIZE
+                && let Some(old) = g.history.pop_front()
+                && g.worth_keeping(&old)
+            {
+                g.kept.push_back(old);
+                thin_out(&mut g.kept, |m| m);
             }
             // Hidden messages are not sent to the stream at all.
             g.write(&f, |c| !hidden || !c.kind.on_stream());
@@ -536,15 +576,7 @@ impl Hub {
     pub fn remove(&self, sel: &Selector, reason: Reason) {
         let mut g = self.inner.lock();
         let now = self.now();
-        let mut gone = Vec::new();
-        g.history.retain(|m| {
-            if sel.matches(m) {
-                gone.push(m.clone());
-                false
-            } else {
-                true
-            }
-        });
+        let gone = g.take(|m| sel.matches(m));
         // Deleted first and banned later: docks should say "ban", not "deleted".
         if !matches!(sel, Selector::Id { .. }) && reason.kind != ReasonKind::Deleted {
             for d in g.deleted.iter_mut().filter(|d| sel.matches(&d.msg)) {
@@ -562,15 +594,7 @@ impl Hub {
     pub fn clear(&self, platform: Platform, channel: &str) {
         let mut g = self.inner.lock();
         let now = self.now();
-        let mut gone = Vec::new();
-        g.history.retain(|m| {
-            if m.platform == platform && m.channel == channel {
-                gone.push(m.clone());
-                false
-            } else {
-                true
-            }
-        });
+        let gone = g.take(|m| m.platform == platform && m.channel == channel);
         g.bury(gone, Reason::CLEAR);
         g.write(&frame("clear", &json!({ "platform": platform, "channel": channel, "reason": Reason::CLEAR })), |_| {
             true
@@ -584,6 +608,7 @@ impl Hub {
         let mut g = self.inner.lock();
         let now = self.now();
         g.history.clear();
+        g.kept.clear();
         g.deleted.clear();
         g.tests.clear();
         g.write(&frame("clear-all", &json!({ "at": now })), |_| true);
@@ -604,7 +629,8 @@ impl Hub {
     }
 
     fn set_hidden(&self, sel: &HideSel, hidden: bool) -> HideOutcome {
-        let mut g = self.inner.lock();
+        let mut guard = self.inner.lock();
+        let g = &mut *guard;
         let now = self.now();
         let keys = sel.mute_keys();
         if hidden {
@@ -619,7 +645,7 @@ impl Hub {
         }
         let mut count = 0;
         let mut also_unmute = Vec::new();
-        for m in g.history.iter_mut().filter(|m| sel.matches(m)) {
+        for m in g.kept.iter_mut().chain(&mut g.history).filter(|m| sel.matches(m)) {
             count += 1;
             m.hidden = hidden;
             if !hidden && !matches!(sel, HideSel::Id(_)) {
@@ -632,7 +658,7 @@ impl Hub {
         let event = sel.to_json(hidden);
         g.write(&frame("hide", &event), |_| true);
         if hidden {
-            self.unfeature(&mut g, now, |m| sel.matches(m));
+            self.unfeature(g, now, |m| sel.matches(m));
         }
         HideOutcome { event, count }
     }
@@ -668,17 +694,17 @@ impl Hub {
         let m = g.find(id).cloned().ok_or(FeatureError::NotFound)?;
         if queue && g.featured.current.is_some() {
             let already = g.featured.current.as_ref().is_some_and(|c| c.id == id)
-                || g.featured.queue.iter().any(|(q, _)| q == id);
+                || g.featured.queue.iter().any(|(q, _)| q.id == id);
             if !already {
                 if g.featured.queue.len() >= FEATURE_QUEUE_MAX {
                     return Err(FeatureError::QueueFull);
                 }
-                g.featured.queue.push_back((id.to_string(), secs));
+                g.featured.queue.push_back((m, secs));
             }
             g.send_feature();
             return Ok((g.feature_state(), true));
         }
-        g.featured.queue.retain(|(q, _)| q != id);
+        g.featured.queue.retain(|(q, _)| q.id != id);
         self.show(&mut g, now, Some(m), secs);
         Ok((g.feature_state(), false))
     }
@@ -699,12 +725,10 @@ impl Hub {
     }
 
     fn next(&self, g: &mut Inner, now: u64) {
-        while let Some((id, secs)) = g.featured.queue.pop_front() {
-            if let Some(m) = g.find(&id).cloned() {
-                return self.show(g, now, Some(m), secs);
-            }
+        match g.featured.queue.pop_front() {
+            Some((m, secs)) => self.show(g, now, Some(m), secs),
+            None => self.show(g, now, None, None),
         }
-        self.show(g, now, None, None);
     }
 
     fn show(&self, g: &mut Inner, now: u64, msg: Option<Message>, secs: Option<u32>) {
@@ -740,9 +764,7 @@ impl Hub {
     /// Something shown (or queued) was deleted or hidden: take it off the screen.
     fn unfeature(&self, g: &mut Inner, now: u64, test: impl Fn(&Message) -> bool) {
         let before = g.featured.queue.len();
-        let keep: VecDeque<(String, Option<u32>)> =
-            g.featured.queue.iter().filter(|(id, _)| g.find(id).is_some_and(|m| !test(m))).cloned().collect();
-        g.featured.queue = keep;
+        g.featured.queue.retain(|(m, _)| !test(m));
         if g.featured.current.as_ref().is_some_and(&test) {
             self.next(g, now);
         } else if g.featured.queue.len() != before {
@@ -764,7 +786,7 @@ impl Hub {
         g.write(&f, |_| true);
         // A YouTube channel title became known: mentions of it should be highlighted too.
         if key.starts_with("youtube:ch:") {
-            g.me_check();
+            self.me_check(&mut g);
         }
     }
 
@@ -777,7 +799,7 @@ impl Hub {
         }
         g.write(&frame("status-drop", &json!({ "key": key })), |_| true);
         if key.starts_with("youtube:ch:") {
-            g.me_check();
+            self.me_check(&mut g);
         }
     }
 
@@ -798,11 +820,21 @@ impl Hub {
         }
     }
 
+    fn me_check(&self, g: &mut Inner) {
+        let me = g.me_now();
+        if me == g.me_sent {
+            return;
+        }
+        g.me_sent = me.clone();
+        g.write(&frame("me", &json!({ "me": me })), |_| true);
+        self.renew_mention_test(g);
+    }
+
     /// The streamer's own names from the settings, for highlighting mentions in docks.
     pub fn set_me(&self, names: Vec<String>) {
         let mut g = self.inner.lock();
         g.me = names;
-        g.me_check();
+        self.me_check(&mut g);
     }
 
     // ---- settings pushed to pages
@@ -828,6 +860,28 @@ impl Hub {
         g.write(&f, |c| c.view.as_deref() == Some(view));
     }
 
+    /// Who brings a view that nobody has looked at yet: there are more of them than are worth keeping.
+    pub fn make_views(&self, maker: impl Fn(&str) + Send + Sync + 'static) {
+        *self.view_maker.write() = Some(Arc::new(maker));
+    }
+
+    /// The state of the hub, with this view in it if it can be had.
+    fn with_view(&self, view: Option<&str>) -> MutexGuard<'_, Inner> {
+        let maker = self.view_maker.read().clone();
+        if let (Some(view), Some(maker)) = (view, maker) {
+            // One that nobody looks at may be dropped again before this one does.
+            for _ in 0..3 {
+                let inner = self.inner.lock();
+                if inner.views.contains_key(view) {
+                    return inner;
+                }
+                drop(inner);
+                maker(view);
+            }
+        }
+        self.inner.lock()
+    }
+
     pub fn drop_view(&self, view: &str) {
         self.inner.lock().views.remove(view);
     }
@@ -835,6 +889,7 @@ impl Hub {
     pub fn set_filters(&self, filters: Value, origin: Option<&str>) {
         let mut g = self.inner.lock();
         g.filters = Arc::new(filters);
+        self.renew_mention_test(&mut g);
         let f = frame("filters", &json!({ "filters": &*g.filters, "origin": origin }));
         g.write(&f, |_| true);
     }
@@ -859,7 +914,9 @@ impl Hub {
         let mut g = self.inner.lock();
         g.journal.push_back(e.clone());
         if g.journal.len() > MODLOG_SIZE {
-            g.journal.pop_front();
+            // Refusals go first: anybody in chat can cause one, the changes are what is looked for.
+            let oldest = g.journal.iter().position(|e| !e.ok).unwrap_or(0);
+            g.journal.remove(oldest);
         }
         g.write(&frame("modlog", &e), |_| true);
         e
@@ -897,18 +954,19 @@ impl Hub {
 
     /// Connects a page. Its first frame is `init` with everything it needs to draw the current state.
     pub fn subscribe(&self, info: ClientInfo) -> Subscription {
-        let mut g = self.inner.lock();
+        let view = info.view.map(|v| v.chars().take(64).collect::<String>()).filter(|v| !v.is_empty());
+        let mut g = self.with_view(view.as_deref());
         let (tx, rx) = mpsc::unbounded_channel();
         let id = g.next_client;
         g.next_client += 1;
         let kind = info.kind;
         let pid = info.pid.map(|p| p.chars().take(64).collect::<String>()).filter(|p| !p.is_empty());
-        let view = info.view.map(|v| v.chars().take(64).collect::<String>()).filter(|v| !v.is_empty());
 
         let mut history: Vec<&Message> = Vec::new();
         if info.history {
             // Nothing hidden reaches the stream, even after the source reloads.
-            history.extend(g.history.iter().filter(|m| !(kind.on_stream() && m.hidden)));
+            history.extend(g.history.iter().rev().filter(|m| !(kind.on_stream() && m.hidden)).take(INIT_HISTORY));
+            history.reverse();
             // Docks also show what moderators removed.
             if kind == ClientKind::Dock && !g.deleted.is_empty() {
                 history.extend(g.deleted.iter().map(|d| &d.msg));
@@ -932,10 +990,16 @@ impl Hub {
         }
         if kind == ClientKind::Dock {
             init["deleted"] = g.deleted.iter().map(|d| json!({ "id": d.msg.id, "reason": d.reason })).collect();
+            if info.history {
+                let earlier = g.history.len().saturating_sub(INIT_HISTORY);
+                let in_history = g.history.iter().take(earlier).filter(|m| g.worth_keeping(m));
+                let mut kept: VecDeque<&Message> = g.kept.iter().chain(in_history).collect();
+                thin_out(&mut kept, |m| m);
+                init["kept"] = json!(kept);
+            }
         }
-        // `retry` tells the browser to reconnect after two seconds. Not counted against the backlog.
-        let first: Frame = format!("retry: 2000\n\nevent: init\ndata: {init}\n\n").into();
-        let _ = tx.send(first);
+        // Not counted against the backlog: a history full of emotes is large by itself.
+        let _ = tx.send(frame("init", &init));
         let queued = Arc::new(AtomicUsize::new(0));
         g.clients.push(Client {
             id,
@@ -977,7 +1041,7 @@ impl Inner {
                 cut = true;
                 return false;
             }
-            c.queued.fetch_add(f.len(), Ordering::AcqRel);
+            c.queued.fetch_add(f.size(), Ordering::AcqRel);
             c.tx.send(f.clone()).is_ok()
         });
         if cut {
@@ -989,7 +1053,7 @@ impl Inner {
         if id.is_empty() {
             return None;
         }
-        self.history.iter().find(|m| m.id == id).or_else(|| self.tests.iter().find(|m| m.id == id))
+        [&self.history, &self.kept, &self.tests].into_iter().flatten().find(|m| m.id == id)
     }
 
     fn bury(&mut self, msgs: Vec<Message>, reason: Reason) {
@@ -1056,13 +1120,40 @@ impl Inner {
         out
     }
 
-    fn me_check(&mut self) {
-        let me = self.me_now();
-        if me == self.me_sent {
-            return;
+    fn worth_keeping(&self, m: &Message) -> bool {
+        // A flood of mentions must not push out what a person wrote once.
+        m.spam.is_none() && (is_big_event(m) || self.is_mention.as_ref().is_some_and(|test| test(m)))
+    }
+
+    /// Takes messages out of everything a page could still get.
+    fn take(&mut self, which: impl Fn(&Message) -> bool) -> Vec<Message> {
+        let mut gone = Vec::new();
+        for list in [&mut self.kept, &mut self.history] {
+            list.retain(|m| {
+                let stays = !which(m);
+                if !stays {
+                    gone.push(m.clone());
+                }
+                stays
+            });
         }
-        self.me_sent = me.clone();
-        self.write(&frame("me", &json!({ "me": me })), |_| true);
+        gone
+    }
+}
+
+/// Donations, subscriptions and raids. Rewards and announcements can come by the dozen.
+fn is_big_event(m: &Message) -> bool {
+    m.event.as_ref().is_some_and(|e| matches!(e.kind.as_str(), "superchat" | "member" | "bits" | "sub" | "raid"))
+}
+
+/// Cuts a list of kept messages to its size. The oldest of the more numerous kind goes first, so
+/// neither a gift-sub storm nor a popular name pushes out the other kind.
+fn thin_out<T>(kept: &mut VecDeque<T>, message: impl Fn(&T) -> &Message) {
+    while kept.len() > KEPT_SIZE {
+        let events = kept.iter().filter(|m| is_big_event(message(m))).count();
+        let from_events = events * 2 > kept.len();
+        let oldest = kept.iter().position(|m| is_big_event(message(m)) == from_events).unwrap_or(0);
+        kept.remove(oldest);
     }
 }
 
@@ -1086,10 +1177,7 @@ mod tests {
     fn drain(sub: &mut Subscription) -> Vec<(String, Value)> {
         let mut out = Vec::new();
         while let Some(f) = sub.try_recv() {
-            for block in f.split("\n\n").filter(|b| b.starts_with("event: ")) {
-                let (ev, data) = block.split_once("\ndata: ").unwrap();
-                out.push((ev.trim_start_matches("event: ").to_string(), serde_json::from_str(data).unwrap()));
-            }
+            out.push((f.event().to_string(), serde_json::from_str(f.json()).unwrap()));
         }
         out
     }
@@ -1225,6 +1313,196 @@ mod tests {
         assert_eq!(st.until, hub.now() + 5000);
         tokio::time::sleep(Duration::from_secs(6)).await;
         assert!(hub.feature_state().current.is_none());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn queued_messages_outlive_the_history() {
+        let (hub, _) = hub();
+        hub.set_featured_secs(15);
+        for i in 1..=4 {
+            hub.push(msg(&format!("tw:q{i}"), &format!("u{i}"), "Ann"));
+        }
+        hub.feature("tw:q1", false).unwrap();
+        for i in 2..=4 {
+            assert!(hub.feature(&format!("tw:q{i}"), true).unwrap().1);
+        }
+        for i in 0..HISTORY_SIZE {
+            hub.push(msg(&format!("tw:{i}"), "crowd", "Bob"));
+        }
+        assert!(hub.find("tw:q2").is_none());
+        // Moderation of somebody else leaves the queue alone; of a waiting person, it does not.
+        hub.remove(&Selector::Id { id: "tw:5".into() }, Reason::DELETED);
+        assert_eq!(hub.feature_state().queue, 3);
+        hub.hide(&HideSel::from_json(&json!({ "platform": "twitch", "userId": "u3" })).unwrap());
+        assert_eq!(hub.feature_state().queue, 2);
+
+        tokio::time::sleep(Duration::from_secs(16)).await;
+        assert_eq!(hub.feature_state().current.unwrap().id, "tw:q2");
+        tokio::time::sleep(Duration::from_secs(15)).await;
+        assert_eq!(hub.feature_state().current.unwrap().id, "tw:q4");
+        tokio::time::sleep(Duration::from_secs(15)).await;
+        assert!(hub.feature_state().current.is_none());
+    }
+
+    #[tokio::test]
+    async fn lookups_reach_further_back_than_a_new_page_sees() {
+        let (hub, _) = hub();
+        for i in 0..500 {
+            let mut m = msg(&format!("tw:{i}"), "u", "Ann");
+            m.hidden = i % 2 == 1;
+            hub.push(m);
+        }
+        let ids = |kind| -> Vec<String> {
+            let mut sub = hub.subscribe(client(kind));
+            let init = drain(&mut sub).remove(0).1;
+            init["history"].as_array().unwrap().iter().map(|m| m["id"].as_str().unwrap().to_string()).collect()
+        };
+        let dock = ids(ClientKind::Dock);
+        assert_eq!((dock.len(), dock[0].as_str(), dock[199].as_str()), (200, "tw:300", "tw:499"));
+        // Hidden messages do not take the place of visible ones on stream.
+        let overlay = ids(ClientKind::Overlay);
+        assert_eq!((overlay.len(), overlay[0].as_str(), overlay[199].as_str()), (200, "tw:100", "tw:498"));
+        // A row a dock still shows after 400 newer ones can be put on screen.
+        assert!(hub.feature("tw:50", false).is_ok());
+    }
+
+    fn kept(hub: &Hub) -> Vec<String> {
+        let init = drain(&mut hub.subscribe(client(ClientKind::Dock))).remove(0).1;
+        init["kept"].as_array().unwrap().iter().map(|m| m["id"].as_str().unwrap().to_string()).collect()
+    }
+
+    fn event(id: &str, kind: &str) -> Message {
+        let mut m = msg(id, "giver", "Gil");
+        m.event = Some(crate::model::EventInfo { kind: kind.into(), label: kind.into(), ..Default::default() });
+        m
+    }
+
+    fn says(id: &str, text: &str) -> Message {
+        Message { parts: vec![Part::text(text)], ..msg(id, "fan", "Fay") }
+    }
+
+    /// Fills the hub with messages nobody looks for.
+    fn crowd(hub: &Hub, tag: &str, count: usize) {
+        for i in 0..count {
+            hub.push(msg(&format!("tw:{tag}{i}"), "crowd", "Bob"));
+        }
+    }
+
+    fn find_names(hub: &Hub) {
+        hub.set_mention_tests(|filters, me| {
+            let words: Vec<String> = me.iter().chain(&strings(&filters["words"])).cloned().collect();
+            (!words.is_empty()).then(|| {
+                Box::new(move |m: &Message| words.iter().any(|w| m.plain_text().contains(w.as_str()))) as MentionTest
+            })
+        });
+    }
+
+    fn strings(v: &Value) -> Vec<String> {
+        serde_json::from_value(v.clone()).unwrap_or_default()
+    }
+
+    #[tokio::test]
+    async fn mentions_and_big_events_outlive_the_history() {
+        let (hub, _) = hub();
+        find_names(&hub);
+        hub.set_me(vec!["Nia".into()]);
+        hub.push(event("tw:sub", "sub"));
+        hub.push(event("tw:reward", "reward"));
+        hub.push(says("tw:hi", "hi Nia"));
+        hub.push(Message { spam: Some(crate::model::Spam::Flood), ..says("tw:flood", "Nia Nia Nia") });
+        assert!(kept(&hub).is_empty(), "they are in the history anyway");
+        crowd(&hub, "a", INIT_HISTORY - 3);
+        assert_eq!(kept(&hub), ["tw:sub"]);
+        crowd(&hub, "b", 100);
+        assert_eq!(kept(&hub), ["tw:sub", "tw:hi"]);
+        crowd(&hub, "c", HISTORY_SIZE);
+        assert_eq!(kept(&hub), ["tw:sub", "tw:hi"], "in order, also after they left the history");
+        // What a dock shows can be put on screen.
+        assert!(hub.feature("tw:hi", false).is_ok());
+
+        // Only docks need them.
+        let mut overlay = hub.subscribe(client(ClientKind::Overlay));
+        assert!(drain(&mut overlay)[0].1.get("kept").is_none());
+        let mut quiet = hub.subscribe(ClientInfo { history: false, ..client(ClientKind::Dock) });
+        assert!(drain(&mut quiet)[0].1.get("kept").is_none());
+
+        // A word added later is looked for in what is still there.
+        hub.push(says("tw:cake", "cake time"));
+        crowd(&hub, "d", INIT_HISTORY);
+        assert_eq!(kept(&hub), ["tw:sub", "tw:hi"]);
+        hub.set_filters(json!({ "words": ["cake"] }), None);
+        assert_eq!(kept(&hub), ["tw:sub", "tw:hi", "tw:cake"]);
+    }
+
+    #[tokio::test]
+    async fn kept_messages_can_be_removed_and_hidden() {
+        let (hub, _) = hub();
+        let ann = |id: &str| Message { user: msg("", "u1", "Ann").user, ..event(id, "bits") };
+        for m in [ann("tw:1"), event("tw:2", "raid"), ann("tw:3"), event("tw:4", "sub")] {
+            hub.push(m);
+        }
+        crowd(&hub, "a", HISTORY_SIZE);
+        let hidden = hub.hide(&HideSel::Id("tw:4".into()));
+        assert_eq!(hidden.count, 1);
+        hub.remove(&Selector::Id { id: "tw:2".into() }, Reason::DELETED);
+        hub.remove(
+            &Selector::User { platform: Platform::Twitch, channel: Some("chan".into()), user_id: "u1".into() },
+            Reason::timeout(10.0),
+        );
+        assert_eq!(kept(&hub), ["tw:4"]);
+        let init = drain(&mut hub.subscribe(client(ClientKind::Dock))).remove(0).1;
+        assert_eq!(init["kept"][0]["hidden"], true);
+        // As with any other message, docks show what was removed.
+        let deleted: Vec<&str> =
+            init["deleted"].as_array().unwrap().iter().map(|d| d["id"].as_str().unwrap()).collect();
+        assert_eq!(deleted, ["tw:2", "tw:1", "tw:3"]);
+        hub.clear(Platform::Twitch, "chan");
+        assert!(kept(&hub).is_empty());
+
+        hub.push(event("tw:5", "sub"));
+        crowd(&hub, "b", HISTORY_SIZE);
+        assert_eq!(kept(&hub), ["tw:5"]);
+        hub.clear_all();
+        assert!(kept(&hub).is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_storm_of_subscriptions_leaves_the_mentions_in_place() {
+        let (hub, _) = hub();
+        find_names(&hub);
+        hub.set_me(vec!["Nia".into()]);
+        for i in 0..5 {
+            hub.push(says(&format!("tw:hi{i}"), "hi Nia"));
+        }
+        for i in 0..KEPT_SIZE * 2 {
+            hub.push(event(&format!("tw:sub{i}"), "sub"));
+        }
+        let check = |ids: Vec<String>| {
+            assert_eq!(ids.len(), KEPT_SIZE);
+            assert_eq!((ids[0].as_str(), ids[4].as_str()), ("tw:hi0", "tw:hi4"));
+            assert_eq!(ids[KEPT_SIZE - 1], format!("tw:sub{}", KEPT_SIZE * 2 - 1));
+        };
+        crowd(&hub, "a", INIT_HISTORY);
+        check(kept(&hub));
+        crowd(&hub, "b", HISTORY_SIZE);
+        check(kept(&hub));
+    }
+
+    #[tokio::test]
+    async fn refusals_do_not_push_changes_out_of_the_journal() {
+        let (hub, _) = hub();
+        hub.modlog(Platform::Twitch, "mod", true, "changed");
+        for i in 0..MODLOG_SIZE * 2 {
+            hub.modlog(Platform::Twitch, "viewer", false, &format!("refused {i}"));
+        }
+        let journal = |hub: &Hub| -> Vec<String> { hub.inner.lock().journal.iter().map(|e| e.text.clone()).collect() };
+        let now = journal(&hub);
+        assert_eq!((now.len(), now[0].as_str()), (MODLOG_SIZE, "changed"));
+        assert_eq!(now[MODLOG_SIZE - 1], format!("refused {}", MODLOG_SIZE * 2 - 1));
+        for i in 0..MODLOG_SIZE {
+            hub.modlog(Platform::Twitch, "mod", true, &format!("change {i}"));
+        }
+        assert_eq!(journal(&hub)[0], "change 0", "with changes only, the oldest goes");
     }
 
     #[tokio::test]

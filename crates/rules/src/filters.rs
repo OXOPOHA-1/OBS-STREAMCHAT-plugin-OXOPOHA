@@ -3,7 +3,7 @@
 //! The settings travel as JSON between pages, the config file and the server, and pages send
 //! partial or even hostile documents, so everything here works on [`serde_json::Value`] and
 //! [`sanitize`] turns anything at all into a complete, valid set. The limits and defaults are part
-//! of the stored format (the design notes ("http-api", kept outside this repository), section 3.2): changing one changes what an
+//! of the stored format: changing one changes what an
 //! existing config file means.
 
 use std::collections::HashSet;
@@ -632,6 +632,33 @@ pub fn merge_at(current: &Value, patch: &Value, rule_ops: &Value, now: u64) -> V
     let rules: Vec<Value> = merged.get("rules").and_then(Value::as_array).cloned().unwrap_or_default();
     with_ops.insert("rules".into(), Value::Array(apply_rule_ops(&rules, rule_ops, now)));
     sanitize_at(&Value::Object(with_ops), now)
+}
+
+/// Makes every image with the address `from` one of the uploaded images, `/img/<name>`. Works on
+/// filters as they are stored, sanitized or not. Tells whether there was any.
+pub fn replace_image(filters: &mut Value, from: &str, to: &str) -> bool {
+    fn swap(holder: Option<&mut Value>, from: &str, to: &str) -> bool {
+        let Some(image) = holder.and_then(|h| h.get_mut("image")) else { return false };
+        let Some(mut clean) = sanitize_image(image).filter(|clean| clean["url"] == from) else { return false };
+        clean["url"] = to.into();
+        let Some(local) = sanitize_image(&clean) else { return false };
+        *image = local;
+        true
+    }
+    let mut found = false;
+    for rule in filters.get_mut("rules").and_then(Value::as_array_mut).into_iter().flatten() {
+        found |= swap(Some(rule), from, to);
+    }
+    let mut censor = filters.get_mut("censor");
+    found |= swap(censor.as_deref_mut(), from, to);
+    let Some(censor) = censor else { return found };
+    for group in censor.get_mut("groups").and_then(Value::as_object_mut).into_iter().flat_map(Map::values_mut) {
+        found |= swap(Some(group), from, to);
+    }
+    for word in censor.get_mut("extra").and_then(Value::as_array_mut).into_iter().flatten() {
+        found |= swap(Some(word), from, to);
+    }
+    found
 }
 
 /// Every image address the filters can show, so they can be fetched before they are needed:

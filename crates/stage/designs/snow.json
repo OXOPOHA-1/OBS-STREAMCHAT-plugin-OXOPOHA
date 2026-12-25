@@ -1,0 +1,301 @@
+{
+ "id": "snow",
+ "group": "season",
+ "order": 10,
+ "name": {
+  "en": "Snow",
+  "ru": "Снег",
+  "uk": "Сніг"
+ },
+ "about": {
+  "en": "Snow is falling and lies on the messages",
+  "ru": "Идёт снег и ложится на сообщения",
+  "uk": "Іде сніг і лягає на повідомлення"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 10,
+   "pad": 16
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 92,
+    "radius": 16,
+    "padX": 18,
+    "padY": 11,
+    "wash": {
+     "fade": [
+      "#ffffff",
+      "#ffffff30",
+      "#ffffff00",
+      "#ffffff00",
+      "#ffffff00"
+     ],
+     "angle": 90
+    },
+    "washAlpha": 34,
+    "border": 1.5,
+    "borderPaint": {
+     "fade": [
+      "#ffffffd9",
+      "#ffffff1f",
+      "#ffffff14"
+     ],
+     "angle": 90
+    }
+   },
+   "badge": {
+    "size": 92
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "soft",
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 500,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 600,
+     "paint": "text",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 800,
+     "paint": "text",
+     "line": 130
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "washAlpha": 0,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 160
+   },
+   "shift": 240
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  },
+  "scene": {
+   "air": {
+    "kind": "snow",
+    "count": 70,
+    "size": 15,
+    "speed": 60,
+    "wind": 10,
+    "paint": "#ffffff",
+    "alpha": 90
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#ff4d5e",
+    "second": "#2f6bff",
+    "base": "#0d1d3f",
+    "text": "#e9f0ff"
+   }
+  },
+  {
+   "id": "red",
+   "name": {
+    "en": "Red",
+    "ru": "Красный",
+    "uk": "Червоний"
+   },
+   "colors": {
+    "accent": "#ffd66b",
+    "second": "#1c7a4c",
+    "base": "#8f1420",
+    "text": "#fff1ec"
+   }
+  },
+  {
+   "id": "fir",
+   "name": {
+    "en": "Fir",
+    "ru": "Ёлка",
+    "uk": "Ялинка"
+   },
+   "colors": {
+    "accent": "#ff5b52",
+    "second": "#d9a441",
+    "base": "#0c3b2a",
+    "text": "#eaf6ee"
+   }
+  },
+  {
+   "id": "day",
+   "name": {
+    "en": "Day",
+    "ru": "День",
+    "uk": "День"
+   },
+   "colors": {
+    "accent": "#e3263a",
+    "second": "#2c68fb",
+    "base": "#ffffff",
+    "text": "#14213d"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 96,
+      "washAlpha": 0,
+      "borderPaint": "#9dbbe8",
+      "borderAlpha": 60
+     }
+    }
+   }
+  },
+  {
+   "id": "gold",
+   "name": {
+    "en": "Gold",
+    "ru": "Золото",
+    "uk": "Золото"
+   },
+   "colors": {
+    "accent": "#f2c14e",
+    "second": "#3a3a44",
+    "base": "#121216",
+    "text": "#f6efdf"
+   }
+  }
+ ]
+}

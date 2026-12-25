@@ -15,7 +15,7 @@
 //   chipEditor({...}) a list of removable chips with an "add" field
 //   newId, cleanText, cleanImage, low, setVal, keepFocus, when(ms)
 //
-// Filters live in ctx.filters (GET/POST /api/filters; see the design notes ("http-api", kept outside this repository) 3.2):
+// Filters live in ctx.filters (GET/POST /api/filters):
 //   censor: { enabled, mode: image|stars|hide, image, groups: {id: {enabled, image}}, extra: [{id, word, image}], whitelist }
 (function () {
   'use strict';
@@ -158,25 +158,26 @@
     return { el, input, hint };
   }
 
-  // Radio cards: a title, a one-line effect and an optional tiny illustration. Native radios,
-  // so arrows move between them.
+  // A few ways to choose from, each a small picture of its result; what the chosen one does stands below when the picture
+  // does not say it. Native radios, so arrows move between them.
   function choices(o) {
     const name = nextId('fxc');
     const box = h('div.fx-choices', { role: 'radiogroup', 'aria-label': o.label || null });
+    const hint = h('p.hint.fx-choice-hint');
     const inputs = [];
     for (const it of o.items) {
-      const input = h('input.sr-only', { type: 'radio', name, value: it.v });
+      const input = h('input', { type: 'radio', name, value: it.v });
       input.addEventListener('change', () => { if (input.checked) { set(it.v); o.onChange(it.v); } });
       inputs.push(input);
-      box.appendChild(h('label.fx-choice', { dataset: { v: it.v } }, [input,
-        h('span.fx-choice-body', [
-          h('span.fx-choice-title', [h('span.fx-radio', { 'aria-hidden': 'true' }), h('span', { text: it.title })]),
-          it.hint ? h('span.hint', { text: it.hint }) : null,
-          it.art || null])]));
+      box.appendChild(h('label.fx-choice', [input, it.art || null, h('span.fx-choice-title', { text: it.title })]));
     }
-    const set = v => { for (const i of inputs) { i.checked = i.value === v; i.parentNode.classList.toggle('on', i.checked); } };
+    const set = v => {
+      for (const i of inputs) i.checked = i.value === v;
+      hint.textContent = (o.items.find(it => it.v === v) || {}).hint || '';
+      hint.hidden = !hint.textContent;
+    };
     set(o.value);
-    return { el: box, set };
+    return { el: h('div', [box, hint]), set };
   }
 
   // Segmented choice with radio semantics and arrow keys.
@@ -575,26 +576,25 @@
     v.st.set('groups', groups);
   }
 
-  // Tiny pictures of the result for the three modes.
+  // Tiny pictures of the result for each way.
   function modeArt(mode) {
-    const name = h('b', { text: t('filters.test.viewer') + ':' });
-    let rest;
-    if (mode === 'image') rest = [h('span', { text: ' ' + t('filters.censor.artText') + ' ' }), h('span.fx-art-pic', { 'aria-hidden': 'true' }, icon('smile', 14))];
-    else if (mode === 'stars') rest = [h('span', { text: ' ' + t('filters.censor.artText') + ' ' }), h('span.fx-art-stars', { text: t('filters.censor.artStars') })];
-    else rest = [h('span.fx-art-gone', { text: ' ' + t('filters.censor.artText') + ' …' })];
-    return h('span.fx-art' + (mode === 'hide' ? '.gone' : ''), { 'aria-hidden': 'true' }, [name].concat(rest));
+    const said = t('filters.censor.artText') + ' ';
+    const rest = mode === 'image' ? [said, h('span.fx-art-pic', icon('smile', 14))]
+      : mode === 'stars' ? [said, h('span.fx-art-stars', { text: t('filters.censor.artStars') })]
+      : mode === 'off' ? [said + t('filters.censor.artWord')] : [h('s', { text: said + '…' })];
+    return h('span.fx-art' + (mode === 'hide' ? '.gone' : ''), { 'aria-hidden': 'true' }, rest);
   }
 
   function buildMain() {
-    const sw = FilterKit.switchRow({ id: 'fxCensorOn', title: t('filters.censor.on'), hint: t('filters.censor.onHint'),
-      onChange: on => v.st.set('enabled', on) });
-    v.on = sw.input;
-
+    // Off is one of the ways: a switch beside them would be a second question about the same thing.
     v.mode = FilterKit.choices({
       label: t('filters.censor.mode'),
-      items: ['image', 'stars', 'hide'].map(m => ({ v: m, title: t('filters.censor.mode.' + m), hint: t('filters.censor.mode.' + m + 'Hint'), art: modeArt(m) })),
-      value: 'image',
-      onChange: m => v.st.set('mode', m),
+      items: ['image', 'stars', 'hide', 'off'].map(m => ({ v: m, title: t('filters.censor.mode.' + m), hint: m === 'hide' ? t('filters.censor.mode.hideHint') : '', art: modeArt(m) })),
+      value: 'off',
+      onChange: m => {
+        if (m !== 'off') v.st.set('mode', m);
+        v.st.set('enabled', m !== 'off');
+      },
     });
 
     v.imgBtn = FilterKit.imageButton({ empty: t('filters.censor.noImage'), aria: t('filters.censor.image'), fk: 'c-img',
@@ -618,8 +618,8 @@
     const groups = h('details.group.fx-more', [h('summary', [h('span#fxGroupsT', { i18n: 'filters.censor.groups' }), v.groupsCount]),
       h('div.group-body', [h('p.hint.fx-lead', { i18n: 'filters.censor.groupsHint' }), v.groups])]);
 
-    const modeBox = h('div.fx-block', [h('div.fx-label', { i18n: 'filters.censor.mode' }), v.mode.el]);
-    return h('div.card', [sw.el, modeBox, v.imgRow, strictRow, groups]);
+    v.rest = h('div.fx-after', [v.imgRow, strictRow, groups]);
+    return h('div.card.fx-ways', [v.mode.el, v.rest]);
   }
 
   function buildExtra() {
@@ -656,11 +656,10 @@
     input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
     input.addEventListener('input', () => { v.extraErr.textContent = ''; });
     v.extraList = h('ul.fx-chips.fx-words', { 'aria-labelledby': 'fxExtraT' });
-    v.extraEmpty = h('p.hint.fx-empty-line', { i18n: 'filters.extra.none' });
     return h('div.card', [
       h('div.card-head', h('div', [h('h2#fxExtraT', { i18n: 'filters.extra.title' }), h('p.hint', { i18n: 'filters.extra.hint' })])),
       h('div.fx-add-row', [h('label.sr-only', { for: 'fxExtraWord', i18n: 'filters.extra.word' }), input, v.extraImgBtn, add]),
-      v.extraErr, v.extraList, v.extraEmpty]);
+      v.extraErr, v.extraList]);
   }
   function drawExtraBtn() {
     const c = v.st.get();
@@ -692,7 +691,7 @@
     v.testOut = h('div.fx-test-out', { 'aria-live': 'polite', 'aria-label': t('filters.test.result') });
     v.testNotes = h('ul.fx-notes');
     return h('div.card', [
-      h('div.card-head', h('div', [h('h2', h('label', { for: 'fxTest', i18n: 'filters.test.title' })), h('p.hint', { i18n: 'filters.test.hint' })])),
+      h('div.card-head', h('h2', h('label', { for: 'fxTest', i18n: 'filters.test.title' }))),
       input, v.testOut, v.testNotes]);
   }
 
@@ -703,9 +702,9 @@
   function sync() {
     if (!v) return;
     const c = v.st.get();
-    v.on.checked = !!c.enabled;
-    v.card.classList.toggle('fx-off', !c.enabled);
-    v.mode.set(c.mode || 'image');
+    v.mode.set(c.enabled ? c.mode || 'image' : 'off');
+    v.rest.hidden = v.more.hidden = !c.enabled;
+    if (!c.enabled) return;
     const imageMode = (c.mode || 'image') === 'image';
     v.imgRow.hidden = !imageMode;
     v.imgBtn.redraw(c.image || null, null);
@@ -782,11 +781,10 @@
       }
     }, v.extraInput);
     v.extraList.hidden = !extra.length;
-    v.extraEmpty.hidden = extra.length > 0;
   }
 
   // ---------- "Check a phrase", rendered by the real engine ----------
-  let compiled = null, compiledOn = null, compiledKey = '';
+  let compiled = null, compiledKey = '';
   function renderTest() {
     const SF = window.StreamFilters;
     const out = v.testOut, notes = v.testNotes;
@@ -799,7 +797,6 @@
     if (key !== compiledKey) {
       compiledKey = key;
       compiled = SF.compile(f);
-      compiledOn = f.censor.enabled ? compiled : SF.compile(Object.assign({}, f, { censor: Object.assign({}, f.censor, { enabled: true }) }));
     }
     const text = v.test.value;
     if (!text.trim()) { out.appendChild(h('span.hint', { i18n: 'filters.test.empty' })); return; }
@@ -819,20 +816,17 @@
         body.appendChild(h('span.fx-censored', { text: p.v, title: p.orig || '' }));
       } else if (p.v) body.appendChild(document.createTextNode(p.v));
     }
-    out.append(h('span.fx-test-name', { text: t('filters.test.viewer') }), h('span.fx-test-sep', { text: ': ' }), body);
+    out.append(h('span.fx-test-name', { text: t('filters.test.viewer'), style: 'color:' + Theme.name('#7aa2ff') }), h('span.fx-test-sep', { text: ': ' }), body);
     const note = (text2, kind) => notes.appendChild(h('li' + (kind ? '.' + kind : ''), [icon(kind === 'ok' ? 'check' : kind === 'warn' ? 'alert' : 'info', 16), h('span', { text: text2 })]));
     if (res.hide) { out.classList.add('gone'); note(t('filters.test.hidden'), 'warn'); }
-    const on = SF.apply(parts, compiledOn);
-    const caught = on.parts.filter(p => p.censor);
-    const c = v.st.get();
+    const caught = res.parts.filter(p => p.censor);
     if (caught.length) {
       const list = caught.map(p => {
-        const hit = SF.testCensor(p.orig, compiledOn)[0];
+        const hit = SF.testCensor(p.orig, compiled)[0];
         const g = hit ? (hit.group === 'extra' ? t('filters.test.ownWord') : (groupsOf().find(x => x.id === hit.group) || {}).title || hit.group) : '';
         return '«' + p.orig + '»' + (g ? ' (' + g + ')' : '');
       }).join(', ');
-      if (c.enabled) note(t('filters.test.caught', { list }), 'ok');
-      else note(t('filters.test.caughtOff', { list }), 'warn');
+      note(t('filters.test.caught', { list }), 'ok');
     }
     const repl = res.parts.filter(p => p.rule);
     if (repl.length) note(t('filters.test.replaced', { list: repl.map(p => '«' + p.orig + '»').join(', ') }), 'ok');
@@ -858,15 +852,17 @@
       compiledKey = '';
       v = { el, ctx };
       v.st = FilterKit.store(ctx, 'censor', () => sync());
-      v.card = buildMain();
-      el.append(v.card, buildExtra(), buildWhitelist(), buildTest());
+      const main = buildMain();
+      v.more = h('div.stack', [buildTest(), buildExtra(), buildWhitelist()]);
+      el.append(main, v.more);
       ctx.on('filters', sync);
-      ctx.on('me', list => { setMe(list); renderTest(); });
+      ctx.on('me', list => { setMe(list); if (v.st.get().enabled) renderTest(); });
+      v.dropTheme = Theme.onchange(renderTest);
       sync();
       FilterKit.engine().then(() => { if (v && v.ctx === ctx) { for (const k of Object.keys(memo)) delete memo[k]; sync(); } });
     },
     unmount() {
-      if (v) v.st.flush();
+      if (v) { v.st.flush(); v.dropTheme(); }
       v = null;
     },
   });

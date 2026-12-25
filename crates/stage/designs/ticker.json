@@ -1,0 +1,363 @@
+{
+ "id": "ticker",
+ "group": "show",
+ "order": 80,
+ "name": {
+  "en": "Ticker",
+  "ru": "Бегущая строка",
+  "uk": "Рухомий рядок"
+ },
+ "about": {
+  "en": "Messages run in one long, low line along the edge of the screen",
+  "ru": "Длинная низкая строка: сообщения бегут вдоль края экрана",
+  "uk": "Довгий низький рядок: повідомлення біжать уздовж краю екрана"
+ },
+ "size": [
+  1200,
+  64
+ ],
+ "design": {
+  "flow": {
+   "kind": "run",
+   "from": "right",
+   "align": "center",
+   "gap": 52,
+   "pad": 0,
+   "speed": 110
+  },
+  "card": {
+   "plan": "line",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 10,
+   "bodyGap": 0,
+   "reply": false,
+   "frame": {
+    "fit": "hug",
+    "alpha": 0,
+    "radius": 0,
+    "padX": 0,
+    "padY": 11
+   },
+   "name": {
+    "face": {
+     "size": 31,
+     "weight": 700,
+     "width": 75,
+     "upper": true,
+     "paint": "accent",
+     "line": 110
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Sofia Sans Extra Condensed, Bahnschrift",
+     "size": 31,
+     "weight": 700,
+     "width": 75,
+     "upper": true,
+     "line": 110
+    }
+   },
+   "title": {
+    "face": {
+     "size": 31,
+     "weight": 700,
+     "width": 75,
+     "upper": true,
+     "paint": "onSecond",
+     "line": 110
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 31,
+     "weight": 700,
+     "width": 75,
+     "upper": true,
+     "paint": "onAccent",
+     "line": 110
+    }
+   },
+   "emote": {
+    "size": 125,
+    "alone": 140
+   }
+  },
+  "special": [
+   {
+    "id": "mention",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "accent"
+      }
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 100,
+      "padX": 22
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      },
+      "tag": {
+       "on": false
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "padX": 22
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      },
+      "tag": {
+       "on": false
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   }
+  ],
+  "scene": {
+   "layers": [
+    {
+     "id": "strip",
+     "kind": "frame",
+     "x": 50,
+     "y": 50,
+     "w": 100,
+     "h": 0,
+     "frame": {
+      "on": true,
+      "paint": "base",
+      "alpha": 100,
+      "radius": 0,
+      "padX": 0,
+      "padY": 28
+     },
+     "withChat": true
+    }
+   ]
+  },
+  "spot": {
+   "at": "center",
+   "room": "over",
+   "size": 100,
+   "card": {
+    "plan": "line",
+    "maxLines": 1,
+    "partGap": 20,
+    "frame": {
+     "on": true,
+     "fit": "wide",
+     "paint": "text",
+     "alpha": 100,
+     "radius": 0,
+     "padX": 0,
+     "padY": 0,
+     "drop": 0
+    },
+    "name": {
+     "face": {
+      "paint": "onAccent"
+     },
+     "tag": {
+      "on": true,
+      "paint": "accent",
+      "alpha": 100,
+      "radius": 0,
+      "padX": 22,
+      "padY": 11
+     }
+    },
+    "value": {
+     "face": {
+      "paint": "base"
+     }
+    },
+    "title": {
+     "face": {
+      "paint": "base"
+     }
+    },
+    "text": {
+     "face": {
+      "paint": "base"
+     },
+     "y": 2
+    }
+   }
+  },
+  "combo": {
+   "at": "right",
+   "room": "over",
+   "size": 100,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 31,
+    "weight": 700,
+    "width": 75,
+    "italic": false,
+    "paint": "onAccent",
+    "line": 110
+   },
+   "card": {
+    "frame": {
+     "on": true,
+     "fit": "hug",
+     "paint": "accent",
+     "alpha": 100,
+     "radius": 0,
+     "padX": 24,
+     "padY": 11
+    },
+    "text": {
+     "face": {
+      "paint": "onAccent"
+     }
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "yellow",
+   "name": {
+    "en": "Yellow",
+    "ru": "Жёлтая",
+    "uk": "Жовтий"
+   },
+   "colors": {
+    "accent": "#ffd60a",
+    "second": "#f2f2f0",
+    "base": "#0e0e10",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белая",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#e4002b",
+    "second": "#0e0e10",
+    "base": "#ffffff",
+    "text": "#0e0e10"
+   }
+  },
+  {
+   "id": "red",
+   "name": {
+    "en": "Red",
+    "ru": "Красная",
+    "uk": "Червоний"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#0e0e10",
+    "base": "#d5002a",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "spot": {
+     "card": {
+      "name": {
+       "face": {
+        "paint": "onSecond"
+       },
+       "tag": {
+        "paint": "second"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "blue",
+   "name": {
+    "en": "Blue",
+    "ru": "Синяя",
+    "uk": "Синій"
+   },
+   "colors": {
+    "accent": "#d7ff3e",
+    "second": "#ffffff",
+    "base": "#1432f0",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "mint",
+   "name": {
+    "en": "Mint",
+    "ru": "Мятная",
+    "uk": "М'ятний"
+   },
+   "colors": {
+    "accent": "#1fe0a0",
+    "second": "#ffffff",
+    "base": "#06281f",
+    "text": "#ffffff"
+   }
+  }
+ ]
+}

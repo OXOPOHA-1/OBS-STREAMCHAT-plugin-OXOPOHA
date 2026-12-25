@@ -2,19 +2,21 @@
   "dock.toolbar": "Actions",
   "dock.chat.aria": "Chat messages. Arrow keys choose a message, Shift+F10 opens its menu",
   "dock.jump": "New messages",
-  "dock.jumpN": { "one": "{n} new message", "other": "{n} new messages" },
+  "dock.jumpN": {
+    "one": "{n} new message",
+    "other": "{n} new messages"
+  },
   "dock.raw": "No filters",
   "dock.rawHint": "Messages as written: no profanity filter, no replacements",
-
   "dock.status.aria": "Channels",
   "dock.status.pfLabel": "{platform}: {state}. Show details",
   "dock.status.refresh": "Find the stream now",
   "dock.status.edit": "Channels",
-
   "dock.btn.test": "Test",
   "dock.btn.testHint": "Sample messages to see how the chat looks. Viewers see them too",
   "dock.btn.more": "More",
   "dock.btn.settings": "Settings",
+  "dock.btn.settings.news": "Settings. Version {version} is out",
   "dock.more.clear": "Clear chat",
   "dock.more.clearHint": "Removes every message, on stream too",
   "dock.more.deskShow": "Chat on top of the screen",
@@ -26,12 +28,10 @@
   "dock.more.rawHint": "Messages as written: no profanity filter, no replacements",
   "dock.more.report": "Send a report",
   "dock.more.reportHint": "Saves a file for the developer when something isn't working",
-
   "dock.confirm.test": "Viewers will see the sample messages on stream too",
   "dock.confirm.testGo": "Show",
   "dock.confirm.clear": "Clear the chat everywhere, on stream too?",
   "dock.confirm.clearGo": "Clear",
-
   "dock.view.aria": "Show",
   "dock.view.all": "All",
   "dock.view.mentions": "Mentions",
@@ -42,8 +42,10 @@
   "dock.combo.off": "Fold repeats into a ×N combo and hide spam, as on stream",
   "dock.feat.on": "The spotlighted message is shown above the chat. Press to not show it here.",
   "dock.feat.off": "Show the spotlighted message above the chat",
-  "dock.view.unread": { "one": "{n} new", "other": "{n} new" },
-
+  "dock.view.unread": {
+    "one": "{n} new",
+    "other": "{n} new"
+  },
   "dock.notice.noChannels": "No channels connected yet",
   "dock.notice.setup": "Set up",
   "dock.notice.problem": "{who}: {text}",
@@ -53,7 +55,6 @@
   "dock.notice.noSource": "The chat isn't in your scene yet",
   "dock.notice.addSource": "Add to scene",
   "dock.notice.noSourceManual": "To show the chat on stream, add a Stream Chat source to your scene in OBS",
-
   "dock.empty.noChannels.title": "Connect your channels",
   "dock.empty.noChannels.text": "Add your YouTube, Twitch or Kick channel and its chat appears here.",
   "dock.empty.noChannels.btn": "Set up channels",
@@ -65,7 +66,6 @@
   "dock.empty.mentionsOff": "Mention highlighting is off.",
   "dock.empty.mentionsSettings": "Set up mentions",
   "dock.empty.events": "No donations, subscriptions or raids yet.",
-
   "dock.tools.aria": "Actions for the message from {name}",
   "dock.tools.unfeature": "Remove the spotlight",
   "dock.tools.reply": "Reply",
@@ -76,7 +76,6 @@
   "dock.tools.ban": "Ban {name}",
   "dock.tools.banAsk": "Ban?",
   "dock.tools.banConfirm": "Click again to ban {name}",
-
   "dock.menu.feature": "Spotlight",
   "dock.menu.featureHint": "Shown on stream on its own, larger",
   "dock.menu.featureStars": "Shown on stream on its own; profanity shows as stars",
@@ -86,7 +85,10 @@
   "dock.menu.featureUntil": "Until you remove it",
   "dock.menu.featureFor": "For {n} s",
   "dock.menu.queue": "Queue for the spotlight",
-  "dock.menu.queueN": {"one": "Queue ({n} waiting)", "other": "Queue ({n} waiting)"},
+  "dock.menu.queueN": {
+    "one": "Queue ({n} waiting)",
+    "other": "Queue ({n} waiting)"
+  },
   "dock.menu.reply": "Reply",
   "dock.menu.hide": "This message",
   "dock.menu.unhide": "Show this message again",
@@ -101,7 +103,6 @@
   "dock.menu.history": "Message history",
   "dock.menu.signIn": "Sign in to moderate",
   "dock.menu.notMod": "Your account can't moderate here",
-
   "dock.mod.delete": "Delete message",
   "dock.mod.timeout": "Timeout",
   "dock.mod.timeoutFor": "Timeout for {name}",
@@ -123,15 +124,24 @@
   "dock.mod.timedOut": "{name} can't write for {time}",
   "dock.mod.banned": "{name} is banned",
   "dock.mod.unbanned": "{name} can write again",
-  "dock.n.hours": { "one": "{n} hour", "other": "{n} hours" },
-  "dock.n.days": { "one": "{n} day", "other": "{n} days" },
-
+  "dock.mod.late": "No answer yet. Check the chat: it may have worked.",
+  "dock.n.hours": {
+    "one": "{n} hour",
+    "other": "{n} hours"
+  },
+  "dock.n.days": {
+    "one": "{n} day",
+    "other": "{n} days"
+  },
   "dock.flag.deleted": "deleted",
   "dock.flag.deletedHint": "A moderator deleted this message; it's gone from the stream",
   "dock.flag.ban": "banned",
   "dock.flag.banHint": "The author was banned; their messages are gone from the stream",
   "dock.flag.timeout": "timeout",
-  "dock.flag.timeoutN": { "one": "timeout {n} min", "other": "timeout {n} min" },
+  "dock.flag.timeoutN": {
+    "one": "timeout {n} min",
+    "other": "timeout {n} min"
+  },
   "dock.flag.timeoutHint": "The author got a timeout; their messages are gone from the stream",
   "dock.flag.ai": "deleted by Kick AI",
   "dock.flag.aiHint": "Kick's automatic moderation deleted this message; it's gone from the stream",
@@ -149,35 +159,45 @@
   "dock.flag.repeatHint": "The same message again; hidden on stream",
   "dock.flag.censor": "profanity",
   "dock.flag.censorHint": "Contains profanity; hidden on stream",
-
   "dock.onscreen.aria": "In the spotlight now",
   "dock.onscreen.label": "Spotlight",
   "dock.onscreen.sec": "{n} s left",
   "dock.onscreen.untilRemoved": "until you remove it",
-  "dock.onscreen.queue": { "one": "{n} in the queue", "other": "{n} in the queue" },
+  "dock.onscreen.queue": {
+    "one": "{n} in the queue",
+    "other": "{n} in the queue"
+  },
   "dock.onscreen.next": "Spotlight the next one",
   "dock.onscreen.remove": "Remove the spotlight",
-
   "dock.history.back": "Back to chat",
   "dock.history.aria": "Messages from {name}",
-  "dock.history.count": { "one": "{n} message in this panel", "other": "{n} messages in this panel" },
+  "dock.history.count": {
+    "one": "{n} message in this panel",
+    "other": "{n} messages in this panel"
+  },
   "dock.history.empty": "This panel has no messages from them any more.",
-
   "dock.composer.placeholder": "Message to {channel}",
   "dock.composer.offline": "No connection to Stream Chat",
   "dock.composer.send": "Send",
   "dock.composer.keys": "Enter sends, Shift+Enter starts a new line",
   "dock.composer.channel": "Writing to {channel}. Change",
   "dock.composer.channelMenu": "Write to",
-  "dock.composer.left": { "one": "{n} character left", "other": "{n} characters left" },
-  "dock.composer.over": { "one": "{n} character too many", "other": "{n} characters too many" },
+  "dock.composer.left": {
+    "one": "{n} character left",
+    "other": "{n} characters left"
+  },
+  "dock.composer.over": {
+    "one": "{n} character too many",
+    "other": "{n} characters too many"
+  },
   "dock.composer.replyTo": "↳ Replying to {name}",
   "dock.composer.cancelReply": "Cancel reply",
-
+  "dock.composer.late": "No answer yet. Check the chat: the message may be there.",
+  "dock.composer.putBack": "Put back “{text}”",
+  "dock.composer.putBackHint": "Put the text back into the field. It was for {channel}",
   "dock.signin.out": "Sign in to write and moderate",
   "dock.signin.expired": "Sign in again to write and moderate",
   "dock.signin.pending": "Finish signing in to write and moderate",
-
   "dock.toast.refresh": "Looking for streams…",
   "dock.toast.testSent": "Sample messages sent",
   "dock.toast.cleared": "Chat cleared",
@@ -188,8 +208,21 @@
   "dock.toast.hiddenMsg": "Message removed from the stream",
   "dock.toast.hiddenForever": "{name} is hidden on stream for good",
   "dock.toast.hiddenSession": "{name} is hidden on stream until the stream ends",
-  "dock.toast.queued": {"one": "Queued for the spotlight: {n}", "other": "Queued for the spotlight: {n}"},
+  "dock.toast.queued": {
+    "one": "Queued for the spotlight: {n}",
+    "other": "Queued for the spotlight: {n}"
+  },
   "dock.toast.featured": "Message spotlighted",
   "dock.toast.offscreen": "Spotlight removed",
-  "dock.toast.sourceAdded": "The chat was added to the current scene"
+  "dock.toast.sourceAdded": "The chat was added to the current scene",
+  "dock.sample.hello": "hi everyone, made it for the start this time",
+  "dock.sample.game": "so what are we playing today?",
+  "dock.sample.answer": "Finishing the story, then a few rounds with you",
+  "dock.sample.months": "five months here, time flies",
+  "dock.sample.mention": "@{name} turn the game down a bit, we can hardly hear you",
+  "dock.sample.rules": "the server link is pinned, come on in",
+  "dock.sample.gift": "for a new microphone",
+  "dock.sample.joy": "what a twist, did not see that coming",
+  "dock.sample.sub": "Subscription · 5 months",
+  "dock.sample.superchat": "Super Chat · $10"
 }

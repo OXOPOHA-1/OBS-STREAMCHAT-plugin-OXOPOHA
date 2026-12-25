@@ -1,0 +1,698 @@
+{
+ "id": "novel",
+ "group": "cute",
+ "order": 70,
+ "name": {
+  "en": "Visual novel",
+  "ru": "Новелла",
+  "uk": "Новела"
+ },
+ "about": {
+  "en": "A dialogue box at the bottom of the screen, one message at a time, letter by letter",
+  "ru": "Окно диалога внизу экрана: по одному сообщению, буква за буквой",
+  "uk": "Вікно діалогу внизу екрана: по одному повідомленню, літера за літерою"
+ },
+ "size": [
+  900,
+  220
+ ],
+ "design": {
+  "flow": {
+   "kind": "single",
+   "at": "bottom",
+   "pad": 14,
+   "width": 100
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 0,
+   "bodyGap": -24,
+   "maxLines": 5,
+   "frame": {
+    "on": false
+   },
+   "name": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 20,
+     "weight": 700,
+     "paint": "onSecond",
+     "line": 125
+    },
+    "tag": {
+     "on": true,
+     "paint": "second",
+     "alpha": 100,
+     "radius": 200,
+     "padX": 24,
+     "padY": 11,
+     "border": 5,
+     "borderPaint": "base",
+     "borderAlpha": 100
+    }
+   },
+   "value": {
+    "x": -8,
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 20,
+     "weight": 700,
+     "paint": "base",
+     "line": 125
+    },
+    "tag": {
+     "on": true,
+     "paint": "text",
+     "alpha": 100,
+     "radius": 200,
+     "padX": 21,
+     "padY": 11,
+     "border": 5,
+     "borderPaint": "base",
+     "borderAlpha": 100
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 31,
+     "weight": 600,
+     "line": 132
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 31,
+     "weight": 600,
+     "paint": "second",
+     "line": 132
+    }
+   },
+   "shrink": 30,
+   "minHigh": 164,
+   "bubble": {
+    "on": true,
+    "fit": "wide",
+    "paint": {
+     "fade": [
+      "base",
+      "#e2ebff"
+     ],
+     "angle": 90
+    },
+    "alpha": 97,
+    "radius": 26,
+    "padX": 40,
+    "padY": 25,
+    "drop": -3,
+    "border": 0,
+    "shadow": {
+     "x": 0,
+     "y": 4,
+     "blur": 16,
+     "spread": 0,
+     "paint": "#0b1433",
+     "alpha": 34
+    }
+   },
+   "decor": [
+    {
+     "id": "flower",
+     "text": "✿",
+     "at": "topRight",
+     "x": -26,
+     "y": 24,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 34,
+      "weight": 400,
+      "paint": "#ff9dbb",
+      "outline": 6,
+      "outlinePaint": "base"
+     }
+    },
+    {
+     "id": "next",
+     "text": "▼",
+     "at": "bottomRight",
+     "x": -34,
+     "y": -21,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 17,
+      "weight": 400,
+      "paint": "second"
+     }
+    }
+   ]
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text"
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": "base"
+      },
+      "tag": {
+       "paint": "text"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      },
+      "tag": {
+       "paint": "accent"
+      }
+     }
+    },
+    "burst": {
+     "kind": "stars",
+     "count": 10,
+     "size": 15,
+     "power": 80,
+     "secs": 1.8,
+     "paint": {
+      "any": [
+       "accent",
+       "second"
+      ],
+      "by": "letter"
+     }
+    }
+   }
+  ],
+  "spot": {
+   "at": "top",
+   "room": "over",
+   "size": 100,
+   "card": {
+    "minHigh": 0,
+    "bubble": {
+     "on": false
+    },
+    "decor": [],
+    "maxLines": 3,
+    "bodyGap": 2,
+    "frame": {
+     "on": true,
+     "fit": "wide",
+     "paint": "base",
+     "alpha": 100,
+     "radius": 26,
+     "padX": 34,
+     "padY": 24
+    },
+    "text": {
+     "face": {
+      "size": 34
+     }
+    }
+   }
+  },
+  "combo": {
+   "at": "bottom",
+   "room": "over",
+   "size": 100,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 24,
+    "weight": 700,
+    "italic": false,
+    "paint": "onSecond"
+   },
+   "card": {
+    "minHigh": 0,
+    "bubble": {
+     "on": false
+    },
+    "decor": [],
+    "frame": {
+     "on": true,
+     "fit": "hug",
+     "paint": "second",
+     "alpha": 100,
+     "radius": 200,
+     "padX": 24,
+     "padY": 9,
+     "border": 5,
+     "borderPaint": "base",
+     "borderAlpha": 100
+    },
+    "text": {
+     "face": {
+      "size": 22,
+      "weight": 700,
+      "paint": "onSecond"
+     }
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "unit": "letter",
+    "what": "text",
+    "ms": 60,
+    "each": 18,
+    "y": 0,
+    "alpha": 0,
+    "ease": "linear"
+   },
+   "leave": {
+    "unit": "letter",
+    "what": "text",
+    "ms": 90
+   },
+   "shift": 200
+  }
+ },
+ "themes": [
+  {
+   "id": "school",
+   "name": {
+    "en": "School",
+    "ru": "Школа",
+    "uk": "Школа"
+   },
+   "colors": {
+    "accent": "#ffd54a",
+    "second": "#4274ee",
+    "base": "#ffffff",
+    "text": "#232c4b"
+   }
+  },
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#ffdf9c",
+    "second": "#c0b0ff",
+    "base": "#171a40",
+    "text": "#f1f2ff"
+   },
+   "changes": {
+    "card": {
+     "bubble": {
+      "paint": {
+       "fade": [
+        "base",
+        "#0e102b"
+       ],
+       "angle": 90
+      },
+      "alpha": 95,
+      "border": 1.5,
+      "borderPaint": "second",
+      "borderAlpha": 45,
+      "shadow": {
+       "x": 0,
+       "y": 4,
+       "blur": 16,
+       "spread": 0,
+       "paint": "#000000",
+       "alpha": 34
+      }
+     },
+     "decor": [
+      {
+       "id": "moon",
+       "text": "☾",
+       "at": "topRight",
+       "x": -26,
+       "y": 24,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 30,
+        "weight": 400,
+        "paint": "accent",
+        "outline": 6,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "star",
+       "text": "✦",
+       "at": "topRight",
+       "x": -62,
+       "y": 46,
+       "alpha": 80,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 13,
+        "weight": 400,
+        "paint": "accent"
+       }
+      },
+      {
+       "id": "star2",
+       "text": "✦",
+       "at": "topRight",
+       "x": -38,
+       "y": 62,
+       "alpha": 60,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 9,
+        "weight": 400,
+        "paint": "accent"
+       }
+      },
+      {
+       "id": "next",
+       "text": "▼",
+       "at": "bottomRight",
+       "x": -34,
+       "y": -21,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 17,
+        "weight": 400,
+        "paint": "second"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "princess",
+   "name": {
+    "en": "Princess",
+    "ru": "Принцесса",
+    "uk": "Принцеса"
+   },
+   "colors": {
+    "accent": "#e8b84a",
+    "second": "#b9506f",
+    "base": "#fff7f2",
+    "text": "#4f2333"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "font": "Lora, Georgia",
+       "italic": true
+      }
+     },
+     "value": {
+      "face": {
+       "font": "Lora, Georgia"
+      }
+     },
+     "text": {
+      "face": {
+       "font": "Lora, Georgia",
+       "weight": 500
+      }
+     },
+     "title": {
+      "face": {
+       "font": "Lora, Georgia",
+       "weight": 500,
+       "italic": true
+      }
+     },
+     "bubble": {
+      "paint": "base",
+      "alpha": 100,
+      "border": 7,
+      "borderPaint": "base",
+      "inner": {
+       "x": 0,
+       "y": 0,
+       "blur": 0,
+       "spread": 8.4,
+       "paint": "second",
+       "alpha": 100
+      },
+      "shadow": {
+       "x": 0,
+       "y": 4,
+       "blur": 16,
+       "spread": 0,
+       "paint": "#3a0c1c",
+       "alpha": 30
+      }
+     },
+     "decor": [
+      {
+       "id": "crown",
+       "text": "♛",
+       "at": "topRight",
+       "x": -26,
+       "y": 25,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 36,
+        "weight": 400,
+        "paint": "second",
+        "outline": 6,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "next",
+       "text": "▼",
+       "at": "bottomRight",
+       "x": -36,
+       "y": -25,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 16,
+        "weight": 400,
+        "paint": "second"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "detective",
+   "name": {
+    "en": "Detective",
+    "ru": "Детектив",
+    "uk": "Детектив"
+   },
+   "colors": {
+    "accent": "#f2c14e",
+    "second": "#c5303b",
+    "base": "#0f0f11",
+    "text": "#efebe3"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "font": "Geist Mono, Cascadia Mono"
+      },
+      "tag": {
+       "radius": 0,
+       "border": 0,
+       "padY": 7,
+       "padX": 18
+      }
+     },
+     "value": {
+      "x": 0,
+      "face": {
+       "font": "Geist Mono, Cascadia Mono"
+      },
+      "tag": {
+       "radius": 0,
+       "border": 0,
+       "padY": 7,
+       "padX": 16
+      }
+     },
+     "text": {
+      "face": {
+       "font": "Geist Mono, Cascadia Mono",
+       "size": 28,
+       "weight": 500,
+       "line": 142
+      }
+     },
+     "title": {
+      "face": {
+       "font": "Geist Mono, Cascadia Mono",
+       "size": 28,
+       "weight": 500,
+       "line": 142,
+       "paint": "accent"
+      }
+     },
+     "bodyGap": -20,
+     "bubble": {
+      "paint": "base",
+      "alpha": 94,
+      "radius": 0,
+      "stripe": "top",
+      "stripeWidth": 3,
+      "stripePaint": "second",
+      "shadow": {
+       "x": 0,
+       "y": 4,
+       "blur": 16,
+       "spread": 0,
+       "paint": "#000000",
+       "alpha": 34
+      }
+     },
+     "decor": [
+      {
+       "id": "umbrella",
+       "text": "☂",
+       "at": "topRight",
+       "x": -26,
+       "y": 20,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 32,
+        "weight": 400,
+        "paint": "second",
+        "outline": 6,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "next",
+       "text": "▼",
+       "at": "bottomRight",
+       "x": -34,
+       "y": -21,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 16,
+        "weight": 400,
+        "paint": "second"
+       }
+      }
+     ]
+    },
+    "spot": {
+     "card": {
+      "frame": {
+       "radius": 0
+      }
+     }
+    },
+    "combo": {
+     "card": {
+      "frame": {
+       "radius": 0,
+       "border": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "cafe",
+   "name": {
+    "en": "Café",
+    "ru": "Кофейня",
+    "uk": "Кав'ярня"
+   },
+   "colors": {
+    "accent": "#efb04a",
+    "second": "#8d573a",
+    "base": "#fbf3e6",
+    "text": "#432819"
+   },
+   "changes": {
+    "card": {
+     "bubble": {
+      "paint": {
+       "fade": [
+        "base",
+        "#f3e0c6"
+       ],
+       "angle": 90
+      },
+      "shadow": {
+       "x": 0,
+       "y": 4,
+       "blur": 16,
+       "spread": 0,
+       "paint": "#2a1509",
+       "alpha": 34
+      }
+     },
+     "decor": [
+      {
+       "id": "cup",
+       "text": "☕",
+       "at": "topRight",
+       "x": -26,
+       "y": 23,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 32,
+        "weight": 400,
+        "paint": "second",
+        "outline": 6,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "next",
+       "text": "▼",
+       "at": "bottomRight",
+       "x": -34,
+       "y": -21,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 17,
+        "weight": 400,
+        "paint": "second"
+       }
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

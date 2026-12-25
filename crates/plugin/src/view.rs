@@ -3,14 +3,16 @@
 //! a scaled scene item into a resized one, and which external targets may be opened. Kept apart
 //! so it can be unit-tested.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use streamchat_core::ChatSize;
 
+use crate::sys;
+
 /// The registered id of the chat source type. Never change it: scene files refer to it.
 pub const SOURCE_ID: &str = "stream_chat";
-/// The id of obs-browser's source type, which draws the chat page.
+/// The id of obs-browser's source type, which shows styles with CSS of their own.
 pub const BROWSER_SOURCE_ID: &str = "browser_source";
 /// The dock's object name. Never change it: OBS restores the dock's place by this name.
 pub const DOCK_ID: &str = "stream_chat_dock";
@@ -51,14 +53,26 @@ pub fn page_url(port: u16, path: &str, query: &[(&str, &str)]) -> String {
     url
 }
 
-/// The overlay page for one chat source.
+/// The page that shows one chat source in a browser. `page=1`: made of HTML, so that the CSS of the
+/// style applies, and not of pictures the engine draws.
 pub fn overlay_url(port: u16, view: &str) -> String {
-    page_url(port, "overlay", &[("view", view)])
+    page_url(port, "overlay", &[("view", view), ("page", "1")])
 }
 
 /// The streamer's dock page.
 pub fn dock_url(port: u16) -> String {
     page_url(port, "dock", &[])
+}
+
+/// The look of the cover that lies over the dock while there is no page to see, as a Qt style
+/// sheet. The colours are those the page itself begins with (`--bg` and `--text` in `ui.css`), so
+/// that nothing flashes when the page takes over.
+pub fn cover_style(dark: bool) -> &'static str {
+    if dark {
+        "background-color:#0c0c0d;color:#eeeef0;border:none;padding:24px;font-size:14px"
+    } else {
+        "background-color:#f3f3f4;color:#19191b;border:none;padding:24px;font-size:14px"
+    }
 }
 
 /// Percent-encodes everything except RFC 3986 unreserved characters.
@@ -185,14 +199,38 @@ pub fn placement(size: ChatSize, canvas_width: u32, canvas_height: u32) -> Place
     Placement { width, height, x: x as f32, y: y as f32 }
 }
 
-/// What a scaled scene item of a chat source becomes: the source's new size, and whether the
-/// item stays flipped (a negative scale) on each axis once its scale is back to 1.
+/// The size of a chat that should be this large: that, or in the same proportions as much of it as
+/// the canvas has room for.
+pub fn fitted(size: ChatSize, canvas_width: u32, canvas_height: u32) -> (i64, i64) {
+    let (width, height) = (f64::from(size.width), f64::from(size.height));
+    let room = (f64::from(canvas_width) / width).min(f64::from(canvas_height) / height).min(1.0);
+    let side = |px: f64| clamp_size((px * room).round() as i64);
+    (side(width), side(height))
+}
+
+/// Where a scene item of this size has to stand for all of it to be on the canvas; as near as
+/// possible to where it is. `at` is the place of the side or corner that `align` names
+/// (`OBS_ALIGN_*`), and so is the answer.
+pub fn inside(at: (f32, f32), size: (f32, f32), align: u32, canvas: (f32, f32)) -> (f32, f32) {
+    let along = |at: f32, size: f32, canvas: f32, first: u32, last: u32| {
+        let before = match align {
+            a if a & first != 0 => 0.0,
+            a if a & last != 0 => size,
+            _ => size / 2.0,
+        };
+        (at - before).min(canvas - size).max(0.0) + before
+    };
+    (
+        along(at.0, size.0, canvas.0, sys::OBS_ALIGN_LEFT, sys::OBS_ALIGN_RIGHT),
+        along(at.1, size.1, canvas.1, sys::OBS_ALIGN_TOP, sys::OBS_ALIGN_BOTTOM),
+    )
+}
+
+/// What a scaled scene item of a chat source becomes: the source's new size.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Resized {
     pub width: i64,
     pub height: i64,
-    pub flip_x: bool,
-    pub flip_y: bool,
 }
 
 /// Turns a scene item's scale into a size, so the frame keeps the size the person dragged it to
@@ -214,12 +252,25 @@ pub fn resized(width: u32, height: u32, crop_x: i64, crop_y: i64, scale_x: f32, 
         let visible = (i64::from(size) - crop) as f64 * f64::from(scale.abs());
         clamp_size(visible.round() as i64 + crop)
     };
-    Some(Resized {
-        width: side(width, crop_x, scale_x),
-        height: side(height, crop_y, scale_y),
-        flip_x: scale_x < 0.0,
-        flip_y: scale_y < 0.0,
-    })
+    Some(Resized { width: side(width, crop_x, scale_x), height: side(height, crop_y, scale_y) })
+}
+
+/// Whether two scales are the same size, whatever their flips.
+pub fn same_scale(a: (f32, f32), b: (f32, f32)) -> bool {
+    const TOLERANCE: f32 = 1e-3;
+    let same = |a: f32, b: f32| (a.abs() - b.abs()).abs() < TOLERANCE;
+    same(a.0, b.0) && same(a.1, b.1)
+}
+
+/// The scale of an item once its size is in its source: 1, still flipped where it was flipped.
+pub fn unit_scale(scale: (f32, f32)) -> (f32, f32) {
+    let unit = |n: f32| if n < 0.0 { -1.0 } else { 1.0 };
+    (unit(scale.0), unit(scale.1))
+}
+
+/// A folder as an absolute path without `..`, whatever the working directory becomes later.
+pub fn absolute(dir: &str) -> PathBuf {
+    std::path::absolute(dir).unwrap_or_else(|_| PathBuf::from(dir))
 }
 
 /// What the engine may ask to open outside OBS.
@@ -272,9 +323,9 @@ mod tests {
         assert_eq!(dock_url(4780), "http://127.0.0.1:4780/dock");
         assert_eq!(
             overlay_url(4780, "1c3f9a2e-7b1d-4f0e-9a51-0d6f2c7e8b11"),
-            "http://127.0.0.1:4780/overlay?view=1c3f9a2e-7b1d-4f0e-9a51-0d6f2c7e8b11"
+            "http://127.0.0.1:4780/overlay?view=1c3f9a2e-7b1d-4f0e-9a51-0d6f2c7e8b11&page=1"
         );
-        assert_eq!(overlay_url(1, "a b&c=d/é"), "http://127.0.0.1:1/overlay?view=a%20b%26c%3Dd%2F%C3%A9");
+        assert_eq!(overlay_url(1, "a b&c=d/é"), "http://127.0.0.1:1/overlay?view=a%20b%26c%3Dd%2F%C3%A9&page=1");
         assert_eq!(overlay_url(0, "x"), "about:blank");
         assert_eq!(page_url(80, "/a", &[("k", "1"), ("j", "2")]), "http://127.0.0.1:80/a?k=1&j=2");
     }
@@ -285,7 +336,7 @@ mod tests {
         assert_eq!(
             s.to_json(),
             json!({
-                "url": "http://127.0.0.1:4780/overlay?view=v1",
+                "url": "http://127.0.0.1:4780/overlay?view=v1&page=1",
                 "width": 500,
                 "height": 800,
                 "shutdown": false,
@@ -315,6 +366,26 @@ mod tests {
         assert_eq!((p.width, p.height), (300, 467));
         let p = placement(ChatSize::new(2000, 2000), 1920, 1080);
         assert_eq!((p.width, p.height, p.x, p.y), (1920, 1080, 0.0, 0.0));
+    }
+
+    #[test]
+    fn a_fitted_chat_keeps_its_proportions_on_a_small_canvas() {
+        assert_eq!(fitted(ChatSize::new(1280, 460), 1920, 1080), (1280, 460));
+        assert_eq!(fitted(ChatSize::new(1280, 460), 640, 360), (640, 230));
+        assert_eq!(fitted(ChatSize::new(520, 1400), 1920, 1080), (401, 1080));
+    }
+
+    #[test]
+    fn an_item_stays_on_the_canvas() {
+        let canvas = (1920.0, 1080.0);
+        let corner = sys::OBS_ALIGN_LEFT | sys::OBS_ALIGN_TOP;
+        // A column on the right becomes wide: it grows to the left.
+        assert_eq!(inside((1450.0, 190.0), (1280.0, 460.0), corner, canvas), (640.0, 190.0));
+        assert_eq!(inside((100.0, 50.0), (1280.0, 460.0), corner, canvas), (100.0, 50.0), "it was fine there");
+        assert_eq!(inside((-300.0, 900.0), (500.0, 400.0), corner, canvas), (0.0, 680.0));
+        assert_eq!(inside((1900.0, 540.0), (400.0, 300.0), sys::OBS_ALIGN_RIGHT, canvas), (1900.0, 540.0));
+        assert_eq!(inside((100.0, 1080.0), (400.0, 300.0), sys::OBS_ALIGN_BOTTOM, canvas), (200.0, 1080.0));
+        assert_eq!(inside((50.0, 50.0), (2400.0, 1080.0), corner, canvas), (0.0, 0.0), "too large: from the corner");
     }
 
     #[test]
@@ -358,22 +429,61 @@ mod tests {
 
     #[test]
     fn scale_becomes_size() {
-        let r = |width, height, flip_x, flip_y| Some(Resized { width, height, flip_x, flip_y });
-        assert_eq!(resized(500, 800, 0, 0, 1.5, 0.5), r(750, 400, false, false));
-        assert_eq!(resized(499, 799, 0, 0, 1.333, 1.333), r(665, 1065, false, false));
-        // A flipped item keeps its flip; only the size changes.
-        assert_eq!(resized(500, 800, 0, 0, -2.0, 1.0), r(1000, 800, true, false));
-        assert_eq!(resized(500, 800, 0, 0, 1.0, -0.5), r(500, 400, false, true));
+        let r = |width, height| Some(Resized { width, height });
+        assert_eq!(resized(500, 800, 0, 0, 1.5, 0.5), r(750, 400));
+        assert_eq!(resized(499, 799, 0, 0, 1.333, 1.333), r(665, 1065));
+        // A flip is no size.
+        assert_eq!(resized(500, 800, 0, 0, -2.0, 1.0), r(1000, 800));
+        assert_eq!(resized(500, 800, 0, 0, 1.0, -0.5), r(500, 400));
         // Crop is not scaled by OBS, so it is kept as it is.
-        assert_eq!(resized(500, 800, 100, 0, 2.0, 1.0), r(900, 800, false, false));
+        assert_eq!(resized(500, 800, 100, 0, 2.0, 1.0), r(900, 800));
         // Clamped to the limits of the width and height fields.
-        assert_eq!(resized(500, 800, 0, 0, 0.01, 100.0), r(MIN_SIZE, MAX_SIZE, false, false));
+        assert_eq!(resized(500, 800, 0, 0, 0.01, 100.0), r(MIN_SIZE, MAX_SIZE));
         // Nothing to do.
         assert_eq!(resized(500, 800, 0, 0, 1.0, 1.0), None);
         assert_eq!(resized(500, 800, 0, 0, -1.0, 1.00001), None);
         assert_eq!(resized(500, 800, 0, 0, 0.0, 1.5), None);
         assert_eq!(resized(500, 800, 0, 0, f32::NAN, 1.5), None);
         assert_eq!(resized(0, 800, 0, 0, 2.0, 2.0), None);
+    }
+
+    #[test]
+    fn a_canvas_change_scales_every_item_alike() {
+        // 1080 to 1440 lines: the same factor in every scene, flipped items included.
+        assert!(same_scale((1.333_333, 1.333_333), (-1.333_3, 1.333_4)));
+        assert!(!same_scale((1.333, 1.333), (1.333, 1.0)));
+        assert!(!same_scale((1.5, 1.5), (1.0, 1.0)));
+        assert_eq!(unit_scale((-1.333, 0.5)), (-1.0, 1.0));
+        assert_eq!(unit_scale((2.0, -2.0)), (1.0, -1.0));
+    }
+
+    /// The cover and the page it hides must look the same.
+    #[test]
+    fn the_cover_has_the_colours_of_the_page() {
+        let css = include_str!("../../../web/css/ui.css");
+        let colours = |name: &str| -> Vec<&str> {
+            css.lines()
+                .filter_map(|line| line.trim().strip_prefix(name)?.strip_prefix(':')?.trim().split(';').next())
+                .collect()
+        };
+        for (n, dark) in [true, false].into_iter().enumerate() {
+            let style = cover_style(dark);
+            let start = format!("background-color:{};color:{};", colours("--bg")[n], colours("--text")[n]);
+            assert!(style.starts_with(&start), "{style} should start with {start}");
+        }
+    }
+
+    #[test]
+    fn a_portable_data_folder_can_be_opened() {
+        // What a portable OBS answers, here with a folder that exists from the crate's directory.
+        assert_eq!(external_target("../plugin/src"), None);
+        let dir = absolute("../plugin/src/");
+        assert!(dir.is_absolute() && dir.join("lib.rs").is_file(), "{}", dir.display());
+        assert_eq!(external_target(dir.to_str().unwrap()), Some(External::Folder));
+        if cfg!(windows) {
+            assert!(!dir.to_str().unwrap().contains(".."), "{}", dir.display());
+            assert!(!dir.to_str().unwrap().contains('/'), "{}", dir.display());
+        }
     }
 
     #[test]

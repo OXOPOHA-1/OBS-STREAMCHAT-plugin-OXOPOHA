@@ -97,6 +97,7 @@
     image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5 16 11l-9 8.5"/>',
     folder: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5S9.7 5.9 12 3.5z"/>',
+    snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.6 4.4 12 6.8l2.4-2.4M9.6 19.6l2.4-2.4 2.4 2.4M4 10.9l3.3-.9-.9-3.3M20 13.1l-3.3.9.9 3.3M4 13.1l3.3.9-.9 3.3M20 10.9l-3.3-.9.9-3.3"/>',
     sun: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3v1.8M12 19.2V21M3 12h1.8M19.2 12H21M5.6 5.6l1.3 1.3M17.1 17.1l1.3 1.3M5.6 18.4l1.3-1.3M17.1 6.9l1.3-1.3"/>',
     moon: '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>',
     lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/>',
@@ -111,6 +112,10 @@
     layers: '<path d="M12 3.5 21 8l-9 4.5L3 8z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5 12 21l9-4.5"/>',
     smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.5 4.5 0 0 0 7 0"/>' + dot(9.2, 9.8) + dot(14.8, 9.8),
     zap: '<path d="M13 3 5 13.5h6.5L11 21l8-10.5h-6.5z"/>',
+    text: '<path d="M5 7.5V5h14v2.5M12 5v14M9.5 19h5"/>',
+    square: '<rect x="3.5" y="6" width="17" height="12" rx="3"/>',
+    face: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="10" r="2.7"/><path d="M6.6 18.4a6 6 0 0 1 10.8 0"/>',
+    list: '<path d="M8.5 6.5H20M8.5 12H20M8.5 17.5H20"/>' + dot(4.6, 6.5) + dot(4.6, 12) + dot(4.6, 17.5),
   };
   const ALIAS = { settings: 'gear', feature: 'star', x: 'close', delete: 'trash', mention: 'at', mentions: 'at',
     clear: 'broom', timeout: 'clock', more_h: 'more', chat: 'message', moderation: 'shield' };
@@ -187,11 +192,15 @@
     hasBadge(type) { return !!BADGE[type]; },
     badgeTypes: Object.keys(BADGE),
 
-    // Rewrites an emote/badge/emoji URL to the engine's image proxy; other URLs pass through.
+    // Rewrites an emote/badge/emoji URL to the engine's image proxy; local addresses pass through.
+    // Other servers are never asked (they would learn the streamer's address): '' fires the image's
+    // error event, so the text is shown until the engine has downloaded the picture.
     pic(u) {
       let host = '';
       try { host = /^https:\/\//i.test(u || '') ? new URL(u).hostname : ''; } catch (e) { /* ignore */ }
-      return picBase && PIC_HOSTS.test(host) ? picBase + '/pic?u=' + encodeURIComponent(u) + hold : u;
+      if (!picBase) return u;
+      if (PIC_HOSTS.test(host)) return picBase + '/pic?u=' + encodeURIComponent(u) + hold;
+      return /^\s*([a-z][a-z0-9+.-]*:)?[\\/]{2}/i.test(u || '') ? '' : u;
     },
   };
 

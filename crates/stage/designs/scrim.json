@@ -1,0 +1,405 @@
+{
+ "id": "scrim",
+ "group": "simple",
+ "order": 30,
+ "name": {
+  "en": "Dimmed corner",
+  "ru": "Затемнение",
+  "uk": "Затемнення"
+ },
+ "about": {
+  "en": "A soft shade under the chat, for the lower left of the screen",
+  "ru": "Мягкая тень под чатом, ставить в левый нижний угол экрана",
+  "uk": "М'яка тінь під чатом, ставити в лівий нижній кут екрана"
+ },
+ "size": [
+  540,
+  660
+ ],
+ "design": {
+  "flow": {
+   "gap": 16,
+   "pad": 28,
+   "width": 94
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "on": false
+   },
+   "badge": {
+    "size": 92
+   },
+   "name": {
+    "face": {
+     "size": 20,
+     "weight": 700,
+     "paint": "soft",
+     "shadow": {
+      "y": 1,
+      "blur": 4,
+      "alpha": 55
+     }
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 27,
+     "weight": 600,
+     "line": 128,
+     "shadow": {
+      "y": 1,
+      "blur": 4,
+      "spread": 1,
+      "alpha": 62
+     },
+     "haze": {
+      "y": 1,
+      "blur": 16,
+      "spread": 4,
+      "alpha": 42
+     }
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 20,
+     "weight": 700,
+     "paint": "second",
+     "shadow": {
+      "y": 1,
+      "blur": 4,
+      "alpha": 55
+     }
+    }
+   },
+   "value": {
+    "face": {
+     "size": 22,
+     "weight": 800,
+     "paint": "accent",
+     "shadow": {
+      "y": 1,
+      "blur": 4,
+      "alpha": 55
+     }
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "mention",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "text": {
+      "face": {
+       "weight": 800
+      }
+     }
+    }
+   },
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title"
+     ],
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "name": {
+      "face": {
+       "paint": "accent"
+      }
+     }
+    }
+   }
+  ],
+  "spot": {
+   "size": 130,
+   "card": {
+    "frame": {
+     "on": true,
+     "fit": "wide",
+     "paint": "base",
+     "alpha": 66,
+     "radius": 30,
+     "soft": 50,
+     "padX": 0,
+     "padY": 6,
+     "out": 24
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ease": "fast",
+     "ms": 240,
+     "scale": 100,
+     "x": -28
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 125,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 27,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent",
+    "shadow": {
+     "y": 1,
+     "blur": 5,
+     "spread": 1,
+     "alpha": 50
+    }
+   },
+   "card": {
+    "frame": {
+     "on": false,
+     "fit": "hug"
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ease": "fast",
+     "ms": 200,
+     "scale": 100,
+     "x": -28
+    }
+   }
+  },
+  "scene": {
+   "fadeTop": 18,
+   "layers": [
+    {
+     "id": "shade",
+     "kind": "frame",
+     "x": 34,
+     "y": 78,
+     "w": 134,
+     "h": 132,
+     "frame": {
+      "on": true,
+      "radius": 0,
+      "alpha": 86,
+      "paint": {
+       "fade": [
+        "base",
+        "base",
+        "#00000000"
+       ],
+       "angle": 0
+      },
+      "soft": 110
+     },
+     "withChat": true
+    }
+   ]
+  },
+  "motion": {
+   "arrive": {
+    "ms": 240,
+    "x": -28,
+    "y": 0,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 200
+   },
+   "shift": 220
+  }
+ },
+ "themes": [
+  {
+   "id": "black",
+   "name": {
+    "en": "Black",
+    "ru": "Чёрный",
+    "uk": "Чорний"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#cdb6ff",
+    "base": "#06070a",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "navy",
+   "name": {
+    "en": "Navy",
+    "ru": "Синий",
+    "uk": "Синій"
+   },
+   "colors": {
+    "accent": "#ffd86b",
+    "second": "#9bd6ff",
+    "base": "#04103c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "plum",
+   "name": {
+    "en": "Plum",
+    "ru": "Сливовый",
+    "uk": "Сливовий"
+   },
+   "colors": {
+    "accent": "#ffcf70",
+    "second": "#ffaad5",
+    "base": "#30093d",
+    "text": "#fff7fc"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "pine",
+   "name": {
+    "en": "Dark green",
+    "ru": "Тёмно-зелёный",
+    "uk": "Темно-зелений"
+   },
+   "colors": {
+    "accent": "#ffd86b",
+    "second": "#8ff0c0",
+    "base": "#02261d",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "milk",
+   "name": {
+    "en": "Light",
+    "ru": "Светлый",
+    "uk": "Світлий"
+   },
+   "colors": {
+    "accent": "#9d3200",
+    "second": "#5a2bd6",
+    "base": "#ffffff",
+    "text": "#101216"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second",
+       "shadow": {
+        "paint": "#ffffff",
+        "alpha": 80
+       }
+      }
+     },
+     "text": {
+      "face": {
+       "shadow": {
+        "paint": "#ffffff",
+        "alpha": 80
+       },
+       "haze": {
+        "paint": "#ffffff",
+        "alpha": 60
+       }
+      }
+     },
+     "title": {
+      "face": {
+       "shadow": {
+        "paint": "#ffffff",
+        "alpha": 80
+       }
+      }
+     },
+     "value": {
+      "face": {
+       "shadow": {
+        "paint": "#ffffff",
+        "alpha": 80
+       }
+      }
+     }
+    },
+    "combo": {
+     "count": {
+      "shadow": {
+       "paint": "#ffffff",
+       "alpha": 80
+      }
+     }
+    }
+   }
+  }
+ ]
+}

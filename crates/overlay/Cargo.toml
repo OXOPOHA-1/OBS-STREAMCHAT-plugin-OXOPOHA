@@ -1,18 +1,43 @@
 [package]
 name = "streamchat-overlay"
-description = "Stream Chat on top of the screen: a transparent, always-on-top window that shows the plugin's chat page over a game, for streamers with one monitor"
+description = "Stream Chat on top of a game: a window one can see through that shows the chat and lets every click pass"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-[[bin]]
-name = "stream-chat-overlay"
-path = "src/main.rs"
-
 [dependencies]
+streamchat-core.workspace = true
+streamchat-draw.workspace = true
+streamchat-show.workspace = true
+streamchat-text.workspace = true
+log.workspace = true
+parking_lot.workspace = true
 serde_json.workspace = true
-# The window and the system web view (WebView2 on Windows, which Windows 10 and 11 already have).
-tao = { version = "0.38.0", default-features = false, features = ["rwh_06"] }
-wry = { version = "0.58.2", default-features = false, features = ["os-webview"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Wdk_System_SystemServices",
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Performance",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Accessibility",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+streamchat-stage.workspace = true
+gif.workspace = true
+png.workspace = true
+tokio = { workspace = true, features = ["rt", "rt-multi-thread", "time"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { workspace = true, features = ["Win32_Security", "Win32_System_StationsAndDesktops"] }

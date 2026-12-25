@@ -10,7 +10,11 @@ use super::*;
 use crate::events::{ban_reason, kick_parts};
 
 fn ev(kind: &str, label: &str) -> Option<EventInfo> {
-    Some(EventInfo { kind: kind.into(), label: label.into(), color: None })
+    Some(EventInfo { kind: kind.into(), label: label.into(), ..Default::default() })
+}
+
+fn gift(label: &str) -> Option<EventInfo> {
+    Some(EventInfo { gift: true, ..ev("sub", label).unwrap() })
 }
 
 fn has_emote(d: &Value) -> bool {
@@ -236,9 +240,9 @@ async fn subscriptions_and_gifted_subscriptions() {
     let pushed = ctx.sink.pushed();
     let g = &pushed[pushed.len() - gifts.len()..];
     assert_eq!(g[0].user.name, gifts[0].data["gifter_username"].as_str().unwrap());
-    assert_eq!(g[0].event, ev("sub", "Дарит 5 подписок"));
+    assert_eq!(g[0].event, gift("Дарит 5 подписок"));
     assert_eq!(g[0].id, format!("kk:ev:gift:{}", gifts[0].data["correlation_id"].as_str().unwrap()));
-    assert_eq!(g[1].event, ev("sub", "Дарит 1 подписку"));
+    assert_eq!(g[1].event, gift("Дарит 1 подписку"));
 }
 
 #[tokio::test]
@@ -264,7 +268,7 @@ async fn subscription_months_and_gift_fallbacks() {
         (format!("kk:ev:sub:1:ann:3:{slot}").as_str(), ev("sub", "Подписка · 3 мес."))
     );
     assert_eq!((p[1].id.as_str(), p[1].user.name.as_str()), (format!("kk:ev:gift:1:@bob:2:{slot}").as_str(), "Bob"));
-    assert_eq!(p[1].event, ev("sub", "Дарит 2 подписки"));
+    assert_eq!(p[1].event, gift("Дарит 2 подписки"));
     // Nothing known: one subscription from "Kick", with the original's "undefined" in the id.
     assert_eq!(
         (p[2].id.as_str(), p[2].user.name.as_str()),
@@ -283,7 +287,7 @@ async fn gift_chunks_hash_the_details_as_kick_wrote_them() {
     chat.handle_frame(&frame);
     let want = crate::js::hash36(r#"{"total_chunks":3,"chunk_index":1}"#);
     assert_eq!(ctx.sink.pushed()[0].id, format!("kk:ev:gift:c9:{want}"));
-    assert_eq!(ctx.sink.pushed()[0].event, ev("sub", "Дарит 3 подписки"));
+    assert_eq!(ctx.sink.pushed()[0].event, gift("Дарит 3 подписки"));
 }
 
 #[tokio::test(start_paused = true)]
@@ -428,6 +432,7 @@ async fn rewards_with_title_colour_and_viewer_text() {
             kind: "reward".into(),
             label: format!("Награда · {}", d["reward_title"].as_str().unwrap()),
             color: Some(d["reward_background_color"].as_str().unwrap().into()),
+            gift: false,
         })
     );
     assert!(p[0].parts.is_empty());

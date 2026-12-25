@@ -1,0 +1,654 @@
+{
+ "id": "sticker",
+ "group": "cute",
+ "order": 60,
+ "name": {
+  "en": "Stickers",
+  "ru": "Наклейки",
+  "uk": "Наліпки"
+ },
+ "about": {
+  "en": "Bright stickers with a white edge, donations on shiny foil",
+  "ru": "Яркие наклейки с белым краем, донаты на блестящей фольге",
+  "uk": "Яскраві наліпки з білим краєм, донати на блискучій фользі"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 22,
+   "pad": 22
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 0,
+   "bodyGap": -22,
+   "jitter": 1.4,
+   "frame": {
+    "fit": "hug",
+    "paint": {
+     "any": [
+      "#ffd02e",
+      "#ff8fb6",
+      "#57c4ff",
+      "#4fd88b",
+      "#b79dff",
+      "#ff8d63"
+     ],
+     "by": "message"
+    },
+    "alpha": 100,
+    "radius": 21,
+    "padX": 24,
+    "padY": 18,
+    "drop": 0,
+    "border": 5.5,
+    "borderPaint": "#ffffff",
+    "borderAlpha": 100,
+    "shadow": {
+     "x": 0,
+     "y": 3,
+     "blur": 6,
+     "spread": 0,
+     "paint": "#000000",
+     "alpha": 38
+    }
+   },
+   "name": {
+    "y": -30,
+    "x": -6,
+    "face": {
+     "font": "Rubik, Segoe UI",
+     "size": 16,
+     "weight": 700,
+     "paint": "#ffffff",
+     "line": 122
+    },
+    "tag": {
+     "on": true,
+     "paint": "text",
+     "alpha": 100,
+     "radius": 14,
+     "padX": 15,
+     "padY": 8,
+     "border": 5.5,
+     "borderPaint": "#ffffff",
+     "borderAlpha": 100
+    }
+   },
+   "value": {
+    "y": -30,
+    "x": -12,
+    "face": {
+     "font": "Rubik, Segoe UI",
+     "size": 16,
+     "weight": 700,
+     "paint": "#17131c",
+     "line": 122
+    },
+    "tag": {
+     "on": true,
+     "paint": "accent",
+     "alpha": 100,
+     "radius": 14,
+     "padX": 15,
+     "padY": 8,
+     "border": 5.5,
+     "borderPaint": "#ffffff",
+     "borderAlpha": 100
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Rubik, Segoe UI",
+     "size": 23,
+     "weight": 700,
+     "line": 128
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "font": "Rubik, Segoe UI",
+     "size": 23,
+     "weight": 700,
+     "line": 128
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text",
+     "frame": {
+      "paint": "text"
+     },
+     "text": {
+      "face": {
+       "paint": "#ffffff"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "accent"
+      }
+     }
+    }
+   },
+   {
+    "id": "subs-text",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "titleAt": "none",
+     "parts": [
+      "name",
+      "title",
+      "value"
+     ],
+     "title": {
+      "y": -30,
+      "x": -12,
+      "face": {
+       "size": 16,
+       "weight": 700,
+       "paint": "#17131c",
+       "line": 122,
+       "alpha": 100
+      },
+      "tag": {
+       "on": true,
+       "paint": "accent",
+       "alpha": 100,
+       "radius": 14,
+       "padX": 15,
+       "padY": 8,
+       "border": 5.5,
+       "borderPaint": "#ffffff",
+       "borderAlpha": 100
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "borderPaint": "accent"
+     },
+     "name": {
+      "tag": {
+       "borderPaint": "accent"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "frame": {
+      "paint": {
+       "fade": [
+        "#ff86dc",
+        "#8f9bff",
+        "#58efd6",
+        "#fff05a",
+        "#ff86dc"
+       ],
+       "angle": 24,
+       "run": 0.08
+      },
+      "border": 7
+     },
+     "text": {
+      "face": {
+       "paint": "#17131c"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "#17131c"
+      }
+     }
+    },
+    "burst": {
+     "kind": "stars",
+     "count": 8,
+     "size": 15,
+     "power": 75,
+     "secs": 1.6,
+     "paint": {
+      "any": [
+       "#ffc6ee",
+       "#c3ccff",
+       "#b8fff0",
+       "#fdffb8"
+      ],
+      "by": "letter"
+     }
+    }
+   }
+  ],
+  "spot": {
+   "size": 100,
+   "card": {
+    "name": {
+     "face": {
+      "size": 18
+     }
+    },
+    "text": {
+     "face": {
+      "size": 30
+     }
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 100,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "font": "Rubik, Segoe UI",
+    "size": 30,
+    "weight": 700,
+    "italic": false,
+    "paint": "text"
+   },
+   "card": {
+    "bodyGap": 0,
+    "frame": {
+     "fit": "hug"
+    },
+    "text": {
+     "face": {
+      "size": 30
+     }
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 300,
+    "y": 44,
+    "flipX": 72,
+    "turn": -3,
+    "alpha": 100,
+    "ease": "back"
+   },
+   "leave": {
+    "ms": 200,
+    "scale": 0,
+    "turn": 8,
+    "alpha": 100,
+    "ease": "back"
+   },
+   "shift": 220
+  }
+ },
+ "themes": [
+  {
+   "id": "set",
+   "name": {
+    "en": "Set",
+    "ru": "Набор",
+    "uk": "Набір"
+   },
+   "colors": {
+    "accent": "#ffe14d",
+    "second": "#b79dff",
+    "base": "#ffd02e",
+    "text": "#17131c"
+   }
+  },
+  {
+   "id": "gum",
+   "name": {
+    "en": "Bubblegum",
+    "ru": "Жвачка",
+    "uk": "Жуйка"
+   },
+   "colors": {
+    "accent": "#fff06b",
+    "second": "#ff6f98",
+    "base": "#ff9cc2",
+    "text": "#420b26"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#ff9fc6",
+        "#ff7391",
+        "#ffc4da",
+        "#ff9a8a"
+       ],
+       "by": "message"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "sea",
+   "name": {
+    "en": "Sea",
+    "ru": "Море",
+    "uk": "Море"
+   },
+   "colors": {
+    "accent": "#ffe14d",
+    "second": "#6aa9ff",
+    "base": "#79d3ff",
+    "text": "#0c1c4a"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#79d3ff",
+        "#73a6ff",
+        "#79e6d8",
+        "#a8b6ff"
+       ],
+       "by": "message"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "lemonade",
+   "name": {
+    "en": "Lemonade",
+    "ru": "Лимонад",
+    "uk": "Лимонад"
+   },
+   "colors": {
+    "accent": "#ff9ec4",
+    "second": "#a9e34b",
+    "base": "#ffe04a",
+    "text": "#1a2a10"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#ffe04a",
+        "#b4ea4e",
+        "#ffb743",
+        "#86e6bd"
+       ],
+       "by": "message"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белые",
+    "uk": "Білі"
+   },
+   "colors": {
+    "accent": "#ffe14d",
+    "second": "#b79dff",
+    "base": "#ffffff",
+    "text": "#1b1722"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": "#f1eff4"
+     },
+     "name": {
+      "face": {
+       "paint": "text"
+      },
+      "tag": {
+       "paint": {
+        "any": [
+         "#ffd02e",
+         "#ff8fb6",
+         "#57c4ff",
+         "#4fd88b",
+         "#b79dff",
+         "#ff8d63"
+        ],
+        "by": "message"
+       }
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "#ffffff"
+      },
+      "tag": {
+       "paint": "text"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "black",
+   "name": {
+    "en": "Black",
+    "ru": "Чёрные",
+    "uk": "Чорні"
+   },
+   "colors": {
+    "accent": "#ffe14d",
+    "second": "#8f86ff",
+    "base": "#1a1820",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": "base"
+     },
+     "name": {
+      "face": {
+       "paint": "base"
+      },
+      "tag": {
+       "paint": {
+        "any": [
+         "#ffd02e",
+         "#ff8fb6",
+         "#57c4ff",
+         "#4fd88b",
+         "#b79dff",
+         "#ff8d63"
+        ],
+        "by": "message"
+       }
+      }
+     }
+    },
+    "special": [
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "titleAt": "text",
+       "frame": {
+        "paint": "#3a3650"
+       },
+       "title": {
+        "face": {
+         "paint": "accent"
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "titleAt": "none",
+       "parts": [
+        "name",
+        "title",
+        "value"
+       ],
+       "title": {
+        "y": -30,
+        "x": -12,
+        "face": {
+         "size": 16,
+         "weight": 700,
+         "paint": "#17131c",
+         "line": 122,
+         "alpha": 100
+        },
+        "tag": {
+         "on": true,
+         "paint": "accent",
+         "alpha": 100,
+         "radius": 14,
+         "padX": 15,
+         "padY": 8,
+         "border": 5.5,
+         "borderPaint": "#ffffff",
+         "borderAlpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "borderPaint": "accent"
+       },
+       "name": {
+        "tag": {
+         "borderPaint": "accent"
+        }
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "frame": {
+        "paint": {
+         "fade": [
+          "#ff86dc",
+          "#8f9bff",
+          "#58efd6",
+          "#fff05a",
+          "#ff86dc"
+         ],
+         "angle": 24,
+         "run": 0.08
+        },
+        "border": 7
+       },
+       "text": {
+        "face": {
+         "paint": "#17131c"
+        }
+       },
+       "title": {
+        "face": {
+         "paint": "#17131c"
+        }
+       },
+       "name": {
+        "face": {
+         "paint": "#ffffff"
+        },
+        "tag": {
+         "paint": "#17131c"
+        }
+       }
+      },
+      "burst": {
+       "kind": "stars",
+       "count": 8,
+       "size": 15,
+       "power": 75,
+       "secs": 1.6,
+       "paint": {
+        "any": [
+         "#ffc6ee",
+         "#c3ccff",
+         "#b8fff0",
+         "#fdffb8"
+        ],
+        "by": "letter"
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

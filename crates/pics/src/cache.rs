@@ -376,6 +376,11 @@ impl Pics {
         hosts::allowed(url)
     }
 
+    /// `true` while large files do not get through from the server of `url`.
+    pub fn is_slow(&self, url: &str) -> bool {
+        self.inner.is_capped(&host_of(url))
+    }
+
     /// The image for a `/pic` request: from memory, from disk, or downloaded, waiting at most
     /// `hold` ([`HOLD`] or [`HOLD_PANEL`]) for a download. After `Pending` or `Failed`, a
     /// [`PicEvent`] tells pages how it ended.

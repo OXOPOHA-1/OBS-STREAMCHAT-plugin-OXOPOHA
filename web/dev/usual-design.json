@@ -1,0 +1,1659 @@
+{
+  "card": {
+    "avatar": {
+      "border": 0,
+      "borderPaint": "user",
+      "gap": 12,
+      "low": false,
+      "out": false,
+      "pictures": [],
+      "shape": "circle",
+      "size": 36,
+      "tall": false,
+      "turn": 0,
+      "x": 0,
+      "y": 0
+    },
+    "badge": {
+      "ink": "own",
+      "paint": "#ffffff",
+      "size": 100,
+      "tag": {
+        "alpha": 100,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 4,
+        "padY": 4,
+        "paint": "platform",
+        "radius": 200,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "turn": 0,
+      "x": 0,
+      "y": 0
+    },
+    "bodyGap": 2,
+    "bubble": {
+      "alpha": 60,
+      "border": 0,
+      "borderAlpha": 100,
+      "borderPaint": "text",
+      "drop": 0,
+      "edge": "plain",
+      "fit": "hug",
+      "frost": 0,
+      "glow": {
+        "paint": "user",
+        "power": 100,
+        "size": 0
+      },
+      "image": "",
+      "imageAlpha": 100,
+      "imageEdge": 16,
+      "imageFit": "cover",
+      "inner": {
+        "alpha": 0,
+        "blur": 4,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "moreLeft": 0,
+      "moreRight": 0,
+      "on": false,
+      "out": 0,
+      "padX": 10,
+      "padY": 6,
+      "paint": "base",
+      "radius": 8,
+      "shadow": {
+        "alpha": 0,
+        "blur": 4,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "shape": "round",
+      "sharp": [],
+      "sharpRadius": 3,
+      "soft": 0,
+      "stripe": "none",
+      "stripeInset": false,
+      "stripePaint": "platform",
+      "stripeWidth": 4,
+      "tail": "none",
+      "tailSize": 12,
+      "wash": {
+        "angle": 0,
+        "fade": [
+          "event",
+          "#00000000"
+        ],
+        "over": "all",
+        "run": 0
+      },
+      "washAlpha": 0
+    },
+    "decor": [],
+    "emote": {
+      "alone": 250,
+      "moving": true,
+      "size": 155,
+      "y": 0
+    },
+    "frame": {
+      "alpha": 60,
+      "border": 0,
+      "borderAlpha": 100,
+      "borderPaint": "text",
+      "drop": 0,
+      "edge": "plain",
+      "fit": "wide",
+      "frost": 0,
+      "glow": {
+        "paint": "user",
+        "power": 100,
+        "size": 0
+      },
+      "image": "",
+      "imageAlpha": 100,
+      "imageEdge": 16,
+      "imageFit": "cover",
+      "inner": {
+        "alpha": 0,
+        "blur": 4,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "moreLeft": 0,
+      "moreRight": 0,
+      "on": true,
+      "out": 0,
+      "padX": 10,
+      "padY": 6,
+      "paint": "base",
+      "radius": 8,
+      "shadow": {
+        "alpha": 0,
+        "blur": 4,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "shape": "round",
+      "sharp": [],
+      "sharpRadius": 3,
+      "soft": 0,
+      "stripe": "none",
+      "stripeInset": false,
+      "stripePaint": "platform",
+      "stripeWidth": 4,
+      "tail": "none",
+      "tailSize": 12,
+      "wash": {
+        "angle": 0,
+        "fade": [
+          "event",
+          "#00000000"
+        ],
+        "over": "all",
+        "run": 0
+      },
+      "washAlpha": 0
+    },
+    "head": {
+      "alpha": 60,
+      "border": 0,
+      "borderAlpha": 100,
+      "borderPaint": "text",
+      "drop": 0,
+      "edge": "plain",
+      "fit": "hug",
+      "frost": 0,
+      "glow": {
+        "paint": "user",
+        "power": 100,
+        "size": 0
+      },
+      "image": "",
+      "imageAlpha": 100,
+      "imageEdge": 16,
+      "imageFit": "cover",
+      "inner": {
+        "alpha": 0,
+        "blur": 4,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "moreLeft": 0,
+      "moreRight": 0,
+      "on": false,
+      "out": 0,
+      "padX": 10,
+      "padY": 6,
+      "paint": "base",
+      "radius": 8,
+      "shadow": {
+        "alpha": 0,
+        "blur": 4,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "shape": "round",
+      "sharp": [],
+      "sharpRadius": 3,
+      "soft": 0,
+      "stripe": "none",
+      "stripeInset": false,
+      "stripePaint": "platform",
+      "stripeWidth": 4,
+      "tail": "none",
+      "tailSize": 12,
+      "wash": {
+        "angle": 0,
+        "fade": [
+          "event",
+          "#00000000"
+        ],
+        "over": "all",
+        "run": 0
+      },
+      "washAlpha": 0
+    },
+    "icon": {
+      "ink": "own",
+      "paint": "#ffffff",
+      "size": 100,
+      "tag": {
+        "alpha": 100,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 4,
+        "padY": 4,
+        "paint": "platform",
+        "radius": 200,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "turn": 0,
+      "x": 0,
+      "y": 0
+    },
+    "jitter": 0,
+    "join": false,
+    "lines": "start",
+    "maxLines": 0,
+    "minHigh": 0,
+    "mirror": true,
+    "name": {
+      "after": "",
+      "before": "",
+      "cell": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "cellBy": "line",
+      "even": true,
+      "face": {
+        "alpha": 100,
+        "bend": 0,
+        "font": "",
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "haze": {
+          "alpha": 0,
+          "blur": 12,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "italic": false,
+        "line": 130,
+        "outline": 0,
+        "outlinePaint": "#000000",
+        "paint": "user",
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "size": 20,
+        "spacing": 0,
+        "upper": false,
+        "weight": 700,
+        "width": 100
+      },
+      "tag": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "turn": 0,
+      "x": 0,
+      "y": 0
+    },
+    "nameMiddle": false,
+    "nameWidth": 35,
+    "partGap": 5,
+    "parts": [
+      "icon",
+      "badges",
+      "name"
+    ],
+    "plan": "stack",
+    "reply": true,
+    "replySize": 80,
+    "shrink": 0,
+    "sign": {
+      "ink": "paint",
+      "paint": "event",
+      "size": 100,
+      "tag": {
+        "alpha": 100,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 4,
+        "padY": 4,
+        "paint": "platform",
+        "radius": 200,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "turn": 0,
+      "x": 0,
+      "y": 0
+    },
+    "stand": "flow",
+    "text": {
+      "after": "",
+      "before": "",
+      "cell": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "cellBy": "line",
+      "even": true,
+      "face": {
+        "alpha": 100,
+        "bend": 0,
+        "font": "Segoe UI",
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "haze": {
+          "alpha": 0,
+          "blur": 12,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "italic": false,
+        "line": 130,
+        "outline": 0,
+        "outlinePaint": "#000000",
+        "paint": "text",
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "size": 20,
+        "spacing": 0,
+        "upper": false,
+        "weight": 600,
+        "width": 100
+      },
+      "tag": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "turn": 0,
+      "x": 0,
+      "y": 0
+    },
+    "time": {
+      "after": "",
+      "before": "",
+      "cell": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "cellBy": "line",
+      "even": true,
+      "face": {
+        "alpha": 60,
+        "bend": 0,
+        "font": "",
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "haze": {
+          "alpha": 0,
+          "blur": 12,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "italic": false,
+        "line": 130,
+        "outline": 0,
+        "outlinePaint": "#000000",
+        "paint": "text",
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "size": 14,
+        "spacing": 0,
+        "upper": false,
+        "weight": 600,
+        "width": 100
+      },
+      "tag": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "turn": 0,
+      "x": 0,
+      "y": 0
+    },
+    "title": {
+      "after": "",
+      "before": "★ ",
+      "cell": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "cellBy": "line",
+      "even": true,
+      "face": {
+        "alpha": 100,
+        "bend": 0,
+        "font": "",
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "haze": {
+          "alpha": 0,
+          "blur": 12,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "italic": false,
+        "line": 130,
+        "outline": 0,
+        "outlinePaint": "#000000",
+        "paint": "event",
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "size": 17,
+        "spacing": 0,
+        "upper": false,
+        "weight": 800,
+        "width": 100
+      },
+      "tag": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "turn": 0,
+      "x": 0,
+      "y": 0
+    },
+    "titleAt": "above",
+    "turn": 0,
+    "value": {
+      "after": "",
+      "before": "",
+      "cell": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "cellBy": "line",
+      "even": true,
+      "face": {
+        "alpha": 100,
+        "bend": 0,
+        "font": "",
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "haze": {
+          "alpha": 0,
+          "blur": 12,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "italic": false,
+        "line": 130,
+        "outline": 0,
+        "outlinePaint": "#000000",
+        "paint": "event",
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "size": 17,
+        "spacing": 0,
+        "upper": false,
+        "weight": 800,
+        "width": 100
+      },
+      "tag": {
+        "alpha": 60,
+        "border": 0,
+        "borderAlpha": 100,
+        "borderPaint": "text",
+        "drop": 0,
+        "edge": "plain",
+        "fit": "hug",
+        "frost": 0,
+        "glow": {
+          "paint": "user",
+          "power": 100,
+          "size": 0
+        },
+        "image": "",
+        "imageAlpha": 100,
+        "imageEdge": 16,
+        "imageFit": "cover",
+        "inner": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "moreLeft": 0,
+        "moreRight": 0,
+        "on": false,
+        "out": 0,
+        "padX": 10,
+        "padY": 6,
+        "paint": "base",
+        "radius": 8,
+        "shadow": {
+          "alpha": 0,
+          "blur": 4,
+          "paint": "#000000",
+          "spread": 0,
+          "x": 0,
+          "y": 2
+        },
+        "shape": "round",
+        "sharp": [],
+        "sharpRadius": 3,
+        "soft": 0,
+        "stripe": "none",
+        "stripeInset": false,
+        "stripePaint": "platform",
+        "stripeWidth": 4,
+        "tail": "none",
+        "tailSize": 12,
+        "wash": {
+          "angle": 0,
+          "fade": [
+            "event",
+            "#00000000"
+          ],
+          "over": "all",
+          "run": 0
+        },
+        "washAlpha": 0
+      },
+      "turn": 0,
+      "x": 0,
+      "y": 0
+    }
+  },
+  "colors": {
+    "accent": "#ffd23f",
+    "base": "#000000",
+    "second": "#9146ff",
+    "text": "#ffffff"
+  },
+  "combo": {
+    "at": "bottom",
+    "bar": true,
+    "burst": {
+      "behind": true,
+      "count": 40,
+      "kind": "none",
+      "paint": {
+        "any": [
+          "#ff5c7a",
+          "#ffd23f",
+          "#4adb8b",
+          "#5b8cff",
+          "#c792ea"
+        ],
+        "by": "letter"
+      },
+      "power": 100,
+      "secs": 1.6,
+      "size": 12
+    },
+    "card": {},
+    "count": {
+      "alpha": 100,
+      "bend": 0,
+      "font": "",
+      "glow": {
+        "paint": "user",
+        "power": 100,
+        "size": 0
+      },
+      "haze": {
+        "alpha": 0,
+        "blur": 12,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "italic": true,
+      "line": 130,
+      "outline": 0,
+      "outlinePaint": "#000000",
+      "paint": "#ffd23f",
+      "shadow": {
+        "alpha": 0,
+        "blur": 4,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "size": 26,
+      "spacing": 0,
+      "upper": false,
+      "weight": 800,
+      "width": 100
+    },
+    "jump": 40,
+    "motion": {},
+    "room": "push",
+    "secs": 6,
+    "size": 140,
+    "space": 15,
+    "tiers": true
+  },
+  "flow": {
+    "align": "start",
+    "at": "center",
+    "bounce": 35,
+    "clear": 0,
+    "from": "bottom",
+    "gap": 4,
+    "kind": "column",
+    "life": 0,
+    "max": 30,
+    "mirror": false,
+    "pad": 8,
+    "speed": 120,
+    "spread": 60,
+    "whole": true,
+    "width": 100
+  },
+  "motion": {
+    "arrive": {
+      "alpha": 0,
+      "each": 0,
+      "ease": "smooth",
+      "flipX": 0,
+      "flipY": 0,
+      "ms": 260,
+      "order": "first",
+      "scale": 100,
+      "skew": 0,
+      "turn": 0,
+      "unit": "card",
+      "what": "all",
+      "x": 0,
+      "y": 18
+    },
+    "idle": [],
+    "leave": {
+      "alpha": 0,
+      "each": 0,
+      "ease": "smooth",
+      "flipX": 0,
+      "flipY": 0,
+      "ms": 220,
+      "order": "first",
+      "scale": 100,
+      "skew": 0,
+      "turn": 0,
+      "unit": "card",
+      "what": "all",
+      "x": 0,
+      "y": 0
+    },
+    "shift": 220,
+    "shiftEase": "smooth"
+  },
+  "scene": {
+    "air": {
+      "above": false,
+      "alpha": 100,
+      "count": 40,
+      "kind": "none",
+      "paint": "text",
+      "size": 14,
+      "speed": 100,
+      "wind": 15,
+      "withChat": false
+    },
+    "emotes": {
+      "alone": false,
+      "alpha": 100,
+      "kind": "none",
+      "max": 60,
+      "secs": 6,
+      "size": 64,
+      "turn": true
+    },
+    "fadeBottom": 0,
+    "fadeLeft": 0,
+    "fadeRight": 0,
+    "fadeTop": 0,
+    "keep": false,
+    "layers": [],
+    "lens": {
+      "alpha": 100,
+      "curve": 0,
+      "glitch": 0,
+      "glow": 0,
+      "gray": 0,
+      "hue": 0,
+      "lines": 0,
+      "noise": 0,
+      "pixels": 0,
+      "split": 0,
+      "tiltX": 0,
+      "tiltY": 0,
+      "turn": 0,
+      "wave": 0,
+      "waveSpeed": 100
+    },
+    "panel": {
+      "alpha": 60,
+      "border": 0,
+      "borderAlpha": 100,
+      "borderPaint": "text",
+      "drop": 0,
+      "edge": "plain",
+      "fit": "hug",
+      "frost": 0,
+      "glow": {
+        "paint": "user",
+        "power": 100,
+        "size": 0
+      },
+      "image": "",
+      "imageAlpha": 100,
+      "imageEdge": 16,
+      "imageFit": "cover",
+      "inner": {
+        "alpha": 0,
+        "blur": 4,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "moreLeft": 0,
+      "moreRight": 0,
+      "on": false,
+      "out": 0,
+      "padX": 10,
+      "padY": 6,
+      "paint": "base",
+      "radius": 14,
+      "shadow": {
+        "alpha": 0,
+        "blur": 4,
+        "paint": "#000000",
+        "spread": 0,
+        "x": 0,
+        "y": 2
+      },
+      "shape": "round",
+      "sharp": [],
+      "sharpRadius": 3,
+      "soft": 0,
+      "stripe": "none",
+      "stripeInset": false,
+      "stripePaint": "platform",
+      "stripeWidth": 4,
+      "tail": "none",
+      "tailSize": 12,
+      "wash": {
+        "angle": 0,
+        "fade": [
+          "event",
+          "#00000000"
+        ],
+        "over": "all",
+        "run": 0
+      },
+      "washAlpha": 0
+    }
+  },
+  "special": [
+    {
+      "burst": {
+        "behind": true,
+        "count": 40,
+        "kind": "none",
+        "paint": {
+          "any": [
+            "#ff5c7a",
+            "#ffd23f",
+            "#4adb8b",
+            "#5b8cff",
+            "#c792ea"
+          ],
+          "by": "letter"
+        },
+        "power": 100,
+        "secs": 1.6,
+        "size": 12
+      },
+      "card": {
+        "frame": {
+          "washAlpha": 32
+        }
+      },
+      "id": "events",
+      "motion": {},
+      "name": "",
+      "on": true,
+      "when": {
+        "emotes": false,
+        "events": [
+          "paid",
+          "subs",
+          "gifts",
+          "raids",
+          "rewards",
+          "notices"
+        ],
+        "letters": 0,
+        "lettersMax": 0,
+        "loud": false,
+        "mention": false,
+        "people": [],
+        "plain": false,
+        "platforms": [],
+        "roles": [],
+        "words": []
+      }
+    },
+    {
+      "burst": {
+        "behind": true,
+        "count": 40,
+        "kind": "none",
+        "paint": {
+          "any": [
+            "#ff5c7a",
+            "#ffd23f",
+            "#4adb8b",
+            "#5b8cff",
+            "#c792ea"
+          ],
+          "by": "letter"
+        },
+        "power": 100,
+        "secs": 1.6,
+        "size": 12
+      },
+      "card": {
+        "frame": {
+          "washAlpha": 24
+        }
+      },
+      "id": "mentions",
+      "motion": {},
+      "name": "",
+      "on": true,
+      "when": {
+        "emotes": false,
+        "events": [],
+        "letters": 0,
+        "lettersMax": 0,
+        "loud": false,
+        "mention": true,
+        "people": [],
+        "plain": false,
+        "platforms": [],
+        "roles": [],
+        "words": []
+      }
+    }
+  ],
+  "spot": {
+    "at": "top",
+    "burst": {
+      "behind": true,
+      "count": 40,
+      "kind": "none",
+      "paint": {
+        "any": [
+          "#ff5c7a",
+          "#ffd23f",
+          "#4adb8b",
+          "#5b8cff",
+          "#c792ea"
+        ],
+        "by": "letter"
+      },
+      "power": 100,
+      "secs": 1.6,
+      "size": 12
+    },
+    "card": {},
+    "motion": {},
+    "on": true,
+    "room": "push",
+    "size": 140,
+    "space": 25
+  },
+  "v": 1
+}

@@ -2,7 +2,9 @@
 //!
 //! Everything here exists so that a streamer who says "the chat does not work" can hand over one
 //! text file that answers most questions: what is connected, what the pages saw, and the recent
-//! log. Secrets never reach that file: proxy credentials and tokens are removed on the way.
+//! log. Secrets never reach that file: proxy credentials and tokens are removed on the way. People
+//! attach it to public pages, so links to broadcasts are shortened and the name of the Windows
+//! account is taken out too.
 
 use std::collections::VecDeque;
 use std::fs::{self, File, OpenOptions};
@@ -31,6 +33,7 @@ use streamchat_core::t;
 
 use crate::app::{Paths, Shared};
 use crate::http::{body_object, download, fail, ok};
+use crate::proxy;
 
 /// `app.log` is renamed to `app.old.log` when it grows past this size.
 const LOG_MAX: u64 = 2 * 1024 * 1024;
@@ -377,6 +380,91 @@ fn hide_auth_word(word: &str) -> String {
     format!("{}***@{host}", &before[..lead_len])
 }
 
+/// Characters of a broadcast id left in the report: enough to tell two broadcasts apart, not enough
+/// to open one that is not public.
+const VIDEO_ID_SHOWN: usize = 4;
+
+fn short_id(id: &str) -> String {
+    format!("{}…", id.chars().take(VIDEO_ID_SHOWN).collect::<String>())
+}
+
+/// Shortens what looks like a YouTube video id (11 characters of `[A-Za-z0-9_-]`, not a plain
+/// word) in a log line of the YouTube connector.
+fn shorten_ids(line: &str) -> String {
+    let id_char = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    let mut out = String::with_capacity(line.len());
+    let mut rest = line;
+    while let Some(start) = rest.find(id_char) {
+        out.push_str(&rest[..start]);
+        rest = &rest[start..];
+        let end = rest.find(|c| !id_char(c)).unwrap_or(rest.len());
+        let word = &rest[..end];
+        if word.len() == 11 && word.bytes().any(|b| b.is_ascii_uppercase() || b.is_ascii_digit()) {
+            out.push_str(&short_id(word));
+        } else {
+            out.push_str(word);
+        }
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Replaces the user's home folder, whose name is the name of the account, with `label`.
+fn hide_home(text: String, home: &str, label: &str) -> String {
+    let home = home.trim_end_matches(['\\', '/']);
+    if home.len() < 4 {
+        return text;
+    }
+    let mut text = text;
+    // As written, with the other slashes, and inside JSON.
+    for form in [home.to_string(), home.replace('\\', "/"), home.replace('\\', "\\\\")] {
+        let needle = form.to_ascii_lowercase();
+        let hay = text.to_ascii_lowercase();
+        let mut out = String::with_capacity(text.len());
+        let mut from = 0;
+        for (at, _) in hay.match_indices(&needle) {
+            let end = at + needle.len();
+            // `C:\Users\Ann` is not a part of `C:\Users\Anna`.
+            if text[end..].starts_with(|c: char| c.is_alphanumeric() || c == '_' || c == '-') {
+                continue;
+            }
+            out.push_str(&text[from..at]);
+            out.push_str(label);
+            from = end;
+        }
+        out.push_str(&text[from..]);
+        text = out;
+    }
+    text
+}
+
+/// The last pass over the whole report: what must not be in it wherever it came from.
+fn scrub(shared: &Shared, mut text: String) -> String {
+    let config = shared.config.get();
+    let mut ids: Vec<String> = Vec::new();
+    for input in config.youtube_videos.iter().chain(&config.youtube) {
+        match streamchat_youtube::parse_input(input, true) {
+            Some(streamchat_youtube::Target::Video(id)) => ids.push(id),
+            Some(streamchat_youtube::Target::Channel(entry)) => ids.extend(entry.video_id),
+            None => {}
+        }
+    }
+    ids.extend(shared.hub.statuses().into_iter().flat_map(|s| s.streams.unwrap_or_default()).map(|x| x.id));
+    for id in ids.iter().filter(|id| id.len() > VIDEO_ID_SHOWN) {
+        text = text.replace(id.as_str(), &short_id(id));
+    }
+    // A proxy that cannot be read may be a password in any place.
+    if config.proxy.len() > 5 && proxy::is_secret(&config.proxy) {
+        text = text.replace(&config.proxy, &proxy::mask(&config.proxy));
+    }
+    let (var, label) = if cfg!(windows) { ("USERPROFILE", "%USERPROFILE%") } else { ("HOME", "~") };
+    match std::env::var(var) {
+        Ok(home) => hide_home(text, &home, label),
+        Err(_) => text,
+    }
+}
+
 // ---- the log file
 
 struct LogFile {
@@ -698,16 +786,12 @@ impl RawCapture {
 // ---- the report
 
 /// The proxy for the report: its address only, never credentials.
-fn proxy_summary(proxy: &str) -> String {
-    let proxy = proxy.trim();
-    if proxy.is_empty() {
-        return t!("Report.Proxy.None");
-    }
-    let (scheme, rest) = proxy.split_once("://").map_or(("", proxy), |(s, r)| (s, r));
-    let scheme = if scheme.is_empty() { String::new() } else { format!("{scheme}://") };
-    match rest.rsplit_once('@') {
-        Some((_, host)) => t!("Report.Proxy.Auth", address = format!("{scheme}{host}")),
-        None => t!("Report.Proxy.Set", address = format!("{scheme}{rest}")),
+fn proxy_summary(setting: &str) -> String {
+    match proxy::place(setting) {
+        Some(address) if proxy::is_secret(setting) => t!("Report.Proxy.Auth", address = address),
+        Some(address) => t!("Report.Proxy.Set", address = address),
+        None if proxy::is_secret(setting) => t!("Report.Proxy.Bad"),
+        None => t!("Report.Proxy.None"),
     }
 }
 
@@ -860,6 +944,14 @@ fn cut_middle(text: String, max: usize) -> String {
     format!("{}\n…\n{}", &text[..head_end], &text[tail_start..])
 }
 
+fn log_lines(logs: &Path) -> Vec<String> {
+    let clean = |line: &String| {
+        let line = redact(&hide_auth(line));
+        if line.contains("[youtube]") { shorten_ids(&line) } else { line }
+    };
+    log_tail(logs, REPORT_LOG_LINES).iter().map(clean).collect()
+}
+
 /// The plain-text diagnostic report (line ends `\n`). Reads files: call it off the async runtime.
 pub fn report_text(shared: &Shared) -> String {
     let mut out: Vec<String> =
@@ -882,10 +974,10 @@ pub fn report_text(shared: &Shared) -> String {
         part(&title, text.lines().map(|l| hide_auth(&redact(l))).collect());
     }
     let logs = shared.paths.logs.clone();
-    part(&t!("Report.Log"), log_tail(&logs, REPORT_LOG_LINES).iter().map(|l| redact(&hide_auth(l))).collect());
+    part(&t!("Report.Log"), log_lines(&logs));
     let mut text = out.join("\n");
     text.push('\n');
-    cut_middle(text, REPORT_MAX)
+    cut_middle(scrub(shared, text), REPORT_MAX)
 }
 
 /// The report as Notepad reads it best: UTF-8 with a byte-order mark and Windows line ends.
@@ -1011,6 +1103,19 @@ mod tests {
         assert_eq!(hide_auth("proxy=bob:pw@host.example:1080"), "proxy=***@host.example:1080");
         assert_eq!(hide_auth("mail me@example.com"), "mail me@example.com");
         assert_eq!(hide_auth("«bob:pw@[::1]:80»"), "«***@[::1]:80»");
+    }
+
+    #[test]
+    fn broadcasts_and_the_account_name_are_shortened() {
+        assert_eq!(
+            shorten_ids("[youtube] Ann: found broadcast aB3_x-9Zq0L “Repetition” unavailable"),
+            "[youtube] Ann: found broadcast aB3_… “Repetition” unavailable"
+        );
+        assert_eq!(shorten_ids("aB3_x-9Zq0L"), "aB3_…");
+        assert_eq!(shorten_ids("нет aB3_x-9Zq0L12 тут"), "нет aB3_x-9Zq0L12 тут");
+        let text = r"Folder: C:\Users\Аня\AppData; c:/users/Аня/x; {C:\\Users\\Аня\\y}; C:\Users\Аня2\z".to_string();
+        assert_eq!(hide_home(text, r"C:\Users\Аня", "~"), r"Folder: ~\AppData; ~/x; {~\\y}; C:\Users\Аня2\z");
+        assert_eq!(hide_home("C:\\x".into(), "C:\\", "~"), "C:\\x");
     }
 
     #[test]

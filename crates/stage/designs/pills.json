@@ -1,0 +1,383 @@
+{
+ "id": "pills",
+ "group": "bubbles",
+ "order": 40,
+ "name": {
+  "en": "Island",
+  "ru": "Остров",
+  "uk": "Острів"
+ },
+ "about": {
+  "en": "Pills in the middle, the newest on top; long ones open up",
+  "ru": "Капсулы по центру, новая сверху, длинные раскрываются",
+  "uk": "Капсули по центру, нова згори, довгі розкриваються"
+ },
+ "size": [
+  600,
+  420
+ ],
+ "design": {
+  "flow": {
+   "from": "top",
+   "align": "center",
+   "gap": 6,
+   "pad": 14
+  },
+  "card": {
+   "plan": "line",
+   "parts": [
+    "avatar",
+    "name",
+    "title",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 4,
+   "maxLines": 2,
+   "frame": {
+    "fit": "hug",
+    "alpha": 100,
+    "radius": 26,
+    "padX": 17,
+    "padY": 7,
+    "border": 1,
+    "borderAlpha": 11
+   },
+   "avatar": {
+    "size": 34,
+    "x": -10
+   },
+   "name": {
+    "face": {
+     "size": 21,
+     "weight": 700,
+     "paint": "text",
+     "line": 130
+    },
+    "after": " "
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 21,
+     "weight": 500,
+     "line": 130,
+     "paint": "text",
+     "alpha": 90
+    }
+   },
+   "title": {
+    "before": "",
+    "after": " ",
+    "face": {
+     "size": 21,
+     "weight": 500,
+     "paint": "text",
+     "line": 130
+    }
+   },
+   "value": {
+    "face": {
+     "size": 21,
+     "weight": 700,
+     "paint": "text",
+     "line": 130
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "long",
+    "when": {
+     "letters": 30
+    },
+    "card": {
+     "plan": "side",
+     "maxLines": 0,
+     "bodyGap": 0,
+     "frame": {
+      "radius": 28,
+      "padX": 16,
+      "padY": 11
+     },
+     "avatar": {
+      "size": 46,
+      "x": 0,
+      "gap": 13
+     },
+     "name": {
+      "face": {
+       "size": 18,
+       "weight": 600
+      }
+     },
+     "title": {
+      "face": {
+       "size": 18
+      }
+     },
+     "value": {
+      "face": {
+       "size": 18
+      }
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "title": {
+      "face": {
+       "paint": "second"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   },
+   {
+    "id": "subs with a message",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "plan": "side",
+     "maxLines": 0,
+     "bodyGap": 0,
+     "frame": {
+      "radius": 28,
+      "padX": 16,
+      "padY": 11
+     },
+     "avatar": {
+      "size": 46,
+      "x": 0,
+      "gap": 13
+     },
+     "name": {
+      "face": {
+       "size": 18,
+       "weight": 600
+      }
+     },
+     "title": {
+      "face": {
+       "size": 18
+      }
+     },
+     "value": {
+      "face": {
+       "size": 18
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "plan": "side",
+     "parts": [
+      "name",
+      "value"
+     ],
+     "maxLines": 0,
+     "bodyGap": 0,
+     "frame": {
+      "paint": "accent",
+      "borderAlpha": 0,
+      "radius": 28,
+      "padX": 16,
+      "padY": 11
+     },
+     "avatar": {
+      "size": 46,
+      "x": 0,
+      "gap": 13
+     },
+     "name": {
+      "face": {
+       "size": 18,
+       "weight": 600,
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent",
+       "alpha": 100
+      }
+     },
+     "value": {
+      "face": {
+       "size": 18,
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "second",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": -16,
+    "scale": 70,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 180,
+    "scale": 92
+   },
+   "shift": 240
+  },
+  "spot": {
+   "card": {
+    "plan": "side",
+    "bodyGap": 0,
+    "frame": {
+     "fit": "hug",
+     "radius": 28,
+     "padX": 16,
+     "padY": 11
+    },
+    "avatar": {
+     "size": 46,
+     "x": 0,
+     "gap": 13
+    },
+    "name": {
+     "face": {
+      "size": 18,
+      "weight": 600
+     }
+    }
+   }
+  },
+  "combo": {
+   "at": "bottom",
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 24,
+    "weight": 800,
+    "italic": false,
+    "paint": "second"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "padX": 22,
+     "radius": 28
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "black",
+   "name": {
+    "en": "Black",
+    "ru": "Чёрный",
+    "uk": "Чорний"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ff9f0a",
+    "base": "#000000",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#0c0c0f",
+    "second": "#c2410c",
+    "base": "#ffffff",
+    "text": "#0c0c0f"
+   }
+  },
+  {
+   "id": "green",
+   "name": {
+    "en": "Green",
+    "ru": "Зелёный",
+    "uk": "Зелений"
+   },
+   "colors": {
+    "accent": "#32d15c",
+    "second": "#32d15c",
+    "base": "#07130b",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "violet",
+   "name": {
+    "en": "Violet",
+    "ru": "Фиолетовый",
+    "uk": "Фіолетовий"
+   },
+   "colors": {
+    "accent": "#c4b0ff",
+    "second": "#c4b0ff",
+    "base": "#1c1038",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "lime",
+   "name": {
+    "en": "Lime",
+    "ru": "Лайм",
+    "uk": "Лайм"
+   },
+   "colors": {
+    "accent": "#101210",
+    "second": "#2f5a00",
+    "base": "#cdf53b",
+    "text": "#101210"
+   }
+  }
+ ]
+}

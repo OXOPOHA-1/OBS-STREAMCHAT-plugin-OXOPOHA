@@ -440,6 +440,58 @@ async fn global_sets_are_loaded_hourly_and_attempts_are_throttled() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn without_a_channel_nothing_is_refreshed() {
+    let w = world();
+    serve_globals(&w.http);
+    w.emotes.set_in_use(false);
+    w.pass(3 * 60 * 60).await;
+    assert_eq!(w.http.total(), 0);
+    // The first channel: at once, then hourly.
+    w.emotes.set_in_use(true);
+    w.idle().await;
+    assert_eq!(w.http.count(STV_GLOBAL), 1);
+    w.emotes.set_in_use(true);
+    w.pass(61 * 60).await;
+    assert_eq!(w.http.count(STV_GLOBAL), 2);
+    // The last one is removed.
+    w.emotes.set_in_use(false);
+    let before = w.http.total();
+    w.pass(3 * 60 * 60).await;
+    assert_eq!(w.http.total(), before);
+    assert!(w.emotes.global_len() > 0, "what is loaded stays");
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_linked_set_waits_for_the_first_channel() {
+    let w = world();
+    serve_globals(&w.http);
+    w.http.route(&set_url(SET_A), stv_set(&[("Linked", "l1")]));
+    w.emotes.set_in_use(false);
+    w.emotes.configure(SET_A, true);
+    w.pass(60 * 60).await;
+    assert_eq!(w.http.total(), 0);
+    w.emotes.set_in_use(true);
+    w.idle().await;
+    assert!(w.emotes.find("Linked").is_some());
+}
+
+#[tokio::test(start_paused = true)]
+async fn learned_youtube_emoji_are_limited_and_the_oldest_go_first() {
+    let w = world();
+    for i in 0..5000 {
+        w.emotes.learn_youtube(&format!(":_e{i}:"), "https://yt3.ggpht.com/x");
+    }
+    let known = |i: usize| w.emotes.find(&format!(":_e{i}:")).is_some();
+    assert!(known(0));
+    w.emotes.learn_youtube(":_e0:", "https://yt3.ggpht.com/y");
+    assert!(known(0) && known(4999), "a changed picture needs no room");
+    w.emotes.learn_youtube(":_e5000:", "https://yt3.ggpht.com/x");
+    assert!(!known(0) && !known(249) && known(250) && known(5000));
+    let parts = w.emotes.apply_youtube_shortcodes(text("a :_e4999: b"));
+    assert_eq!(show(&parts), ["t:a ", "e::_e4999:=https://yt3.ggpht.com/x", "t: b"]);
+}
+
+#[tokio::test(start_paused = true)]
 async fn the_linked_set_follows_the_settings() {
     let w = world();
     w.http.route(&set_url(SET_A), stv_set(&[("FromA", "a")]));

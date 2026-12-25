@@ -1,0 +1,302 @@
+{
+ "id": "labels",
+ "group": "show",
+ "order": 10,
+ "name": {
+  "en": "Labels",
+  "ru": "Плашки",
+  "uk": "Плашки"
+ },
+ "about": {
+  "en": "Every line on a label of its own, letters run in from the left",
+  "ru": "Каждая строка на своей плашке, буквы бегут слева направо",
+  "uk": "Кожен рядок на своїй плашці, літери біжать зліва направо"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 14,
+   "pad": 16
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 0,
+   "bodyGap": -2,
+   "frame": {
+    "on": false
+   },
+   "name": {
+    "face": {
+     "size": 18,
+     "weight": 800,
+     "paint": "base",
+     "line": 124
+    },
+    "tag": {
+     "on": true,
+     "paint": "text",
+     "alpha": 100,
+     "radius": 0,
+     "padX": 12,
+     "padY": 3
+    }
+   },
+   "text": {
+    "face": {
+     "font": "TikTok Sans, Bahnschrift",
+     "size": 25,
+     "weight": 700,
+     "line": 144
+    },
+    "cell": {
+     "on": true,
+     "alpha": 100,
+     "radius": 0,
+     "padX": 12,
+     "padY": 5
+    }
+   },
+   "title": {
+    "face": {
+     "size": 18,
+     "weight": 800,
+     "paint": "onSecond",
+     "line": 124
+    },
+    "before": "",
+    "tag": {
+     "on": true,
+     "paint": "second",
+     "alpha": 100,
+     "radius": 0,
+     "padX": 12,
+     "padY": 3
+    }
+   },
+   "value": {
+    "face": {
+     "size": 18,
+     "weight": 800,
+     "paint": "onAccent",
+     "line": 124
+    },
+    "tag": {
+     "on": true,
+     "paint": "accent",
+     "alpha": 100,
+     "radius": 0,
+     "padX": 12,
+     "padY": 3
+    }
+   },
+   "emote": {
+    "size": 124,
+    "alone": 230
+   }
+  },
+  "special": [
+   {
+    "id": "mention",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": "text"
+      },
+      "tag": {
+       "paint": "base"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "base"
+      },
+      "cell": {
+       "paint": "text"
+      }
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title"
+     ]
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "name": {
+      "face": {
+       "paint": "base"
+      },
+      "tag": {
+       "paint": "text"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      },
+      "cell": {
+       "paint": "accent"
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "unit": "letter",
+    "what": "all",
+    "ms": 80,
+    "each": 7,
+    "x": 0,
+    "y": 0,
+    "alpha": 0,
+    "ease": "linear"
+   },
+   "leave": {
+    "ms": 120
+   },
+   "shift": 130
+  },
+  "spot": {
+   "size": 150,
+   "card": {
+    "frame": {
+     "on": false
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 130,
+   "tiers": false,
+   "count": {
+    "size": 30,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "on": true,
+     "fit": "hug",
+     "paint": "base",
+     "alpha": 100,
+     "radius": 0,
+     "padX": 12,
+     "padY": 5
+    },
+    "text": {
+     "cell": {
+      "on": false
+     }
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "black",
+   "name": {
+    "en": "Black",
+    "ru": "Чёрные",
+    "uk": "Чорні"
+   },
+   "colors": {
+    "accent": "#ffe14a",
+    "second": "#8c43ff",
+    "base": "#0b0b0d",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белые",
+    "uk": "Білі"
+   },
+   "colors": {
+    "accent": "#ff4b1f",
+    "second": "#1f5bff",
+    "base": "#ffffff",
+    "text": "#0b0b0d"
+   }
+  },
+  {
+   "id": "blue",
+   "name": {
+    "en": "Blue",
+    "ru": "Синие",
+    "uk": "Сині"
+   },
+   "colors": {
+    "accent": "#ffe14a",
+    "second": "#0b0b0d",
+    "base": "#1c3df5",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "orange",
+   "name": {
+    "en": "Orange",
+    "ru": "Оранжевые",
+    "uk": "Помаранчеві"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#f7e3d6",
+    "base": "#ff5a1f",
+    "text": "#0d0a08"
+   }
+  },
+  {
+   "id": "violet",
+   "name": {
+    "en": "Violet",
+    "ru": "Фиолетовые",
+    "uk": "Фіолетові"
+   },
+   "colors": {
+    "accent": "#d2ff3c",
+    "second": "#ff8fd0",
+    "base": "#5b2be8",
+    "text": "#ffffff"
+   }
+  }
+ ]
+}

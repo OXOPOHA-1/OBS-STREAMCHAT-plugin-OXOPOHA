@@ -47,8 +47,7 @@
     const minus = h('button.btn.icon.small', { type: 'button', tabIndex: -1, 'aria-label': t('filters.spam.less') }, icon('minus', 16));
     const plus = h('button.btn.icon.small', { type: 'button', tabIndex: -1, 'aria-label': t('filters.spam.more') }, icon('plus', 16));
     const fix = n => { n = Math.round(n); if (!Number.isFinite(n)) return null; n = Math.min(o.max, Math.max(o.min, n)); return o.fix ? o.fix(n) : n; };
-    let timer = 0;
-    const commit = n => { input.value = String(n); clearTimeout(timer); timer = setTimeout(() => o.onChange(n), 300); };
+    const commit = n => { input.value = String(n); o.onChange(n); };
     const step = d => {
       let n = (Number(input.value) || 0) + d;
       if (n === o.skip) n += d;
@@ -69,12 +68,12 @@
 
   // The tiny picture of what a choice does.
   function art(kind) {
-    const line = (name, color, extra) => h('span.fx-art-line', [h('b', { text: name, style: 'color:' + color }), h('span', { text: ' KEKW' }), extra || null]);
-    let rows;
-    if (kind === 'off') rows = [line('anna', '#7aa2ff'), line('night_owl', '#4adb8b'), line('kot', '#f5bb45')];
-    else if (kind === 'row') rows = [line('anna', '#7aa2ff', h('span.fx-art-combo', { text: '×3' }))];
-    else if (kind === 'count') rows = [line('anna', '#7aa2ff'), h('span.fx-art-line.fx-art-burst', [h('span', { text: 'KEKW' }), h('b.fx-art-combo', { text: '×12' })])];
-    else rows = [line('anna', '#7aa2ff')];
+    const line = (color, ...rest) => h('span.fx-art-line', [h('i', { style: 'background:' + color }), 'KEKW', ...rest]);
+    const blue = '#7aa2ff', green = '#4adb8b', yellow = '#f5bb45';
+    const rows = kind === 'off' ? [line(blue), line(green), line(yellow)]
+      : kind === 'row' ? [line(blue, h('b', { text: '×3' }))]
+      : kind === 'count' ? [line(blue), h('span.fx-art-burst', ['KEKW', h('b', { text: '×12' })])]
+      : [line(blue)];
     return h('span.fx-art.fx-art-chat', { 'aria-hidden': 'true' }, rows);
   }
 
@@ -85,10 +84,11 @@
     v.combo.set(combo);
     v.comboWin.fill(Number(a.comboWindow) || 30);
     v.comboDock.input.checked = !!a.comboDock;
-    v.comboRest.classList.toggle('fx-dim', combo === 'off');
+    v.comboRest.hidden = combo === 'off';
+    v.comboLook.hidden = combo !== 'count';
 
     v.on.input.checked = !!a.enabled;
-    v.personRest.classList.toggle('fx-dim', !a.enabled);
+    v.personRest.hidden = !a.enabled;
     v.repeats.set(a.repeats);
     v.window.fill(Number(a.window) || 60);
     v.flood.set(a.flood);
@@ -96,6 +96,10 @@
     v.repeatsHint.textContent = t('filters.spam.repeatsHint', { n: a.repeats, time: durFor(a.window) });
     v.mods.input.checked = !!a.exemptMods;
     v.dock.set(a.dock === 'hide' ? 'hide' : 'dim');
+    // The combo card in the own chat counts the repeats there: faded rows beside it would say the same twice.
+    const counted = combo === 'count' && !!a.comboDock;
+    v.dockHint.textContent = t(counted ? 'filters.spam.dockCounted' : 'filters.spam.dockHint');
+    for (const b of v.dock.el.children) b.disabled = counted;
   }
 
   Settings.register({
@@ -113,27 +117,29 @@
       // --- repeats by different people
       v.combo = K().choices({
         label: t('filters.spam.combo'),
-        items: ['count', 'row', 'hide', 'off'].map(k => ({ v: k, title: t('filters.spam.combo.' + k), hint: t('filters.spam.combo.' + k + 'Hint'), art: art(k) })),
+        items: ['count', 'row', 'hide', 'off'].map(k => ({ v: k, title: t('filters.spam.combo.' + k), hint: k === 'count' ? t('filters.spam.combo.countHint') : '', art: art(k) })),
         value: 'off',
         onChange: k => v.st.set('combo', k),
       });
       v.comboWin = durSelect('fxComboWin', [10, 20, 30, 60, 120, 300, 600], n => v.st.set('comboWindow', n));
-      v.comboDock = K().switchRow({ id: 'fxComboDock', title: t('filters.spam.comboDock'), hint: t('filters.spam.comboDockHint'),
+      v.comboDock = K().switchRow({ id: 'fxComboDock', title: t('filters.spam.comboDock'),
         onChange: on => v.st.set('comboDock', on) });
-      v.comboRest = h('div', [
-        K().row({ title: t('filters.spam.comboWindow'), hint: t('filters.spam.comboWindowHint'), labelFor: 'fxComboWin', control: v.comboWin }),
-        v.comboDock.el]);
-      const comboCard = h('div.card', [
+      v.comboLook = h('button.btn.small', { type: 'button', on: { click: () => ctx.go('look', 'combo') } }, [icon('palette', 16), h('span', { text: t('filters.spam.comboLook') })]);
+      v.comboRest = h('div.fx-after', [
+        K().row({ title: t('filters.spam.comboWindow'), labelFor: 'fxComboWin', control: v.comboWin }),
+        v.comboDock.el, v.comboLook]);
+      const comboCard = h('div.card.fx-ways', [
         h('div.card-head', h('div', [h('h2', { i18n: 'filters.spam.combo' }), h('p.hint', { i18n: 'filters.spam.comboHint' })])),
         v.combo.el, v.comboRest]);
 
       // --- one person
       v.on = K().switchRow({ id: 'fxSpamOn', title: t('filters.spam.on'), hint: t('filters.spam.onHint'), onChange: on => v.st.set('enabled', on) });
-      v.repeats = stepper({ id: 'fxRepeats', min: 1, max: 20, get: () => v.st.get().repeats, onChange: n => v.st.set('repeats', n) });
+      v.repeats = stepper({ id: 'fxRepeats', min: 1, max: 20, get: () => v.st.get().repeats, onChange: n => v.st.set('repeats', n, 300) });
       v.repeatsHint = h('span.hint');
       v.window = durSelect('fxWindow', [10, 30, 60, 120, 300, 600, 1800, 3600], n => v.st.set('window', n));
-      v.flood = stepper({ id: 'fxFlood', min: 0, max: 50, skip: 1, fix: n => (n === 1 ? 2 : n), get: () => v.st.get().flood, onChange: n => v.st.set('flood', n) });
+      v.flood = stepper({ id: 'fxFlood', min: 0, max: 50, skip: 1, fix: n => (n === 1 ? 2 : n), get: () => v.st.get().flood, onChange: n => v.st.set('flood', n, 300) });
       v.floodHint = h('span.hint');
+      v.dockHint = h('span.hint');
       v.mods = K().switchRow({ id: 'fxMods', title: t('filters.spam.mods'), onChange: on => v.st.set('exemptMods', on) });
       v.dock = K().seg({ small: true, labelledBy: 'fxSpamDockT', value: 'dim',
         items: [{ v: 'dim', label: t('filters.spam.dock.dim') }, { v: 'hide', label: t('filters.spam.dock.hide') }],
@@ -143,11 +149,11 @@
         K().row({ title: t('filters.spam.window'), labelFor: 'fxWindow', control: v.window }),
         h('div.row', [h('label.row-label', { for: 'fxFlood' }, [h('span.title', { i18n: 'filters.spam.flood' }), v.floodHint]), h('div.row-control', v.flood.el)]),
         v.mods.el,
-        h('div.row', [h('div.row-label', [h('span.title#fxSpamDockT', { i18n: 'filters.spam.dock' }), h('span.hint', { i18n: 'filters.spam.dockHint' })]),
+        h('div.row', [h('div.row-label', [h('span.title#fxSpamDockT', { i18n: 'filters.spam.dock' }), v.dockHint]),
           h('div.row-control', v.dock.el)]),
       ]);
       const personCard = h('div.card', [
-        h('div.card-head', h('div', [h('h2', { i18n: 'filters.spam.person' })])),
+        h('div.card-head', h('h2', { i18n: 'filters.spam.person' })),
         v.on.el, v.personRest]);
 
       el.append(comboCard, personCard);

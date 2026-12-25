@@ -4,11 +4,13 @@ use streamchat_core::i18n::{self, Lang};
 
 const EN: &str = include_str!("../locale/en-US.ini");
 const RU: &str = include_str!("../locale/ru-RU.ini");
+const UK: &str = include_str!("../locale/uk-UA.ini");
 
 /// Registers the plugin's catalogs with the shared translation registry. Idempotent.
 pub fn register_locales() {
     i18n::register(Lang::En, EN);
     i18n::register(Lang::Ru, RU);
+    i18n::register(Lang::Uk, UK);
 }
 
 /// Follows the OBS interface language (`ru-RU`, `en-US`…). The engine may later switch to the
@@ -43,8 +45,9 @@ mod tests {
 
     #[test]
     fn catalogs_match_and_cover_the_code() {
-        let (en, ru) = (keys(EN), keys(RU));
-        assert_eq!(en, ru, "en-US and ru-RU must have the same keys");
+        let en = keys(EN);
+        assert_eq!(en, keys(RU), "en-US and ru-RU must have the same keys");
+        assert_eq!(en, keys(UK), "en-US and uk-UA must have the same keys");
         let used = used_keys(&[
             include_str!("backend.rs"),
             include_str!("chat_source.rs"),
@@ -52,6 +55,7 @@ mod tests {
             include_str!("frontend.rs"),
             include_str!("host.rs"),
             include_str!("module.rs"),
+            include_str!("resize.rs"),
             include_str!("source_props.rs"),
             include_str!("sources.rs"),
         ]);

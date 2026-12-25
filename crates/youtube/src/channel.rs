@@ -12,9 +12,9 @@ use tokio::sync::Notify;
 use tokio::task::AbortHandle;
 
 use crate::chat::{ChatReader, ChatSetup, EndReason};
-use crate::context::{Cancel, YT, YouTube};
+use crate::context::{Cancel, YT, YouTube, channel_source};
 use crate::input::ChannelEntry;
-use crate::texts::{Line, Problem, chat_off, net_problem};
+use crate::texts::{Line, Problem, chat_off, net_problem, refused};
 use crate::web::{at, is_channel_id, is_video_id, truthy, truthy_text};
 
 /// The "Streams" tab of a channel page.
@@ -28,24 +28,52 @@ const CHECK_EVERY: Duration = Duration::from_secs(20);
 const CHECK_AFTER_USER_ERROR: Duration = Duration::from_secs(5 * 60);
 /// A candidate that is not live is not looked at again for this long.
 const NOT_LIVE_SKIP_MS: u64 = 10 * 60_000;
+/// The same for one that may be live after all: its channel names it as live, the player told
+/// nothing about it, or its chat just closed. A wrong guess costs one request.
+const DOUBTFUL_SKIP_MS: u64 = 60_000;
+const CHECK_AFTER_REFUSAL: Duration = Duration::from_secs(60);
+/// How long the channel's status speaks of a refusal: past the next try, which repeats it.
+const REFUSED_SHOWN_MS: u64 = 3 * 60_000;
 
-/// Something the streamer has to fix (a wrong handle or link): shown with a hint.
+/// A video that may be a broadcast of the channel.
+struct Candidate {
+    id: String,
+    /// YouTube names it as the channel's live broadcast (as opposed to a link entered by hand).
+    named_live: bool,
+}
+
+fn add(list: &mut Vec<Candidate>, id: &str, named_live: bool) {
+    match list.iter_mut().find(|c| c.id == id) {
+        Some(c) => c.named_live |= named_live,
+        None => list.push(Candidate { id: id.to_string(), named_live }),
+    }
+}
+
+/// Why a check brought nothing: shown with a hint.
 #[derive(Clone, Debug, PartialEq)]
 enum CheckError {
     ChannelNotFound,
     VideoNotFound,
+    /// The player tells nothing about the entered video; YouTube's reason.
+    Refused(String),
     Net(Problem),
 }
 
 impl CheckError {
-    fn is_user(&self) -> bool {
-        !matches!(self, CheckError::Net(_))
+    /// When to check again.
+    fn retry_after(&self) -> Duration {
+        match self {
+            CheckError::ChannelNotFound | CheckError::VideoNotFound => CHECK_AFTER_USER_ERROR,
+            CheckError::Refused(_) => CHECK_AFTER_REFUSAL,
+            CheckError::Net(_) => CHECK_EVERY,
+        }
     }
 
     fn line(&self, yt: &YouTube) -> Line {
         let (text, hint) = match self {
             CheckError::ChannelNotFound => ("YouTube.Error.ChannelNotFound", "YouTube.Error.ChannelNotFoundHint"),
             CheckError::VideoNotFound => ("YouTube.Error.VideoNotFound", "YouTube.Error.VideoNotFoundHint"),
+            CheckError::Refused(reason) => return refused(reason),
             CheckError::Net(p) => return net_problem(p, yt.route_kind(), false),
         };
         Line { text: t!(text), detail: Some(t!(hint)) }
@@ -57,6 +85,7 @@ impl std::fmt::Display for CheckError {
         match self {
             CheckError::ChannelNotFound => f.write_str("channel not found"),
             CheckError::VideoNotFound => f.write_str("video not found"),
+            CheckError::Refused(reason) => write!(f, "the player refuses: {reason}"),
             CheckError::Net(p) => write!(f, "{p}"),
         }
     }
@@ -75,8 +104,13 @@ struct ChannelState {
     plain_video: bool,
     /// A `UC…` entered by hand is checked to exist first.
     verified: bool,
-    /// Another watcher polls the same channel (entered in another form).
+    /// Another watcher polls the same channel (entered in another form); this one waits to take over.
     dup: bool,
+    /// The watcher that already got this one's broadcast links.
+    handed_to: Weak<ChannelInner>,
+    /// The player tells nothing about a broadcast of the channel: YouTube's reason, and until when
+    /// (local ms) it is worth showing.
+    refused: Option<(String, u64)>,
     /// Check again right away, without the pause.
     soon: bool,
     cycle: u64,
@@ -118,6 +152,8 @@ impl ChannelWatcher {
             plain_video: false,
             verified: entry.channel_id.is_none(),
             dup: false,
+            handed_to: Weak::new(),
+            refused: None,
             soon: false,
             cycle: 0,
             error: None,
@@ -160,7 +196,10 @@ impl Connector for ChannelWatcher {
         self.inner.stop();
     }
 
+    /// "Find the stream now", also what the start of a stream in OBS calls: the videos passed over
+    /// lately are looked at again too.
     fn refresh(&self) {
+        self.inner.st.lock().skip.clear();
         self.inner.refresh();
     }
 }
@@ -187,6 +226,8 @@ impl ChannelInner {
             let mut owners = self.yt.owners.lock();
             if owners.get(&id).is_some_and(|w| w.ptr_eq(&self.me)) {
                 owners.remove(&id);
+                drop(owners);
+                self.yt.released.notify_waiters();
             }
         }
     }
@@ -201,15 +242,27 @@ impl ChannelInner {
         !self.cancel.is_cancelled() && !self.st.lock().dup
     }
 
-    /// A link to a broadcast of this channel was entered separately: read it here (once per channel).
-    pub(crate) fn adopt_video(&self, id: &str) {
+    /// A link to a broadcast of this channel was entered separately, and the player says it is live
+    /// or scheduled: read it here (once per channel), whatever was thought of it before. `false`
+    /// when this watcher reads as many broadcasts as it may.
+    pub(crate) fn adopt_video(&self, id: &str) -> bool {
         let mut st = self.st.lock();
-        if st.videos.iter().any(|v| v == id) || st.pollers.iter().any(|(v, _)| v == id) {
-            return;
+        if st.pollers.iter().any(|(v, _)| v == id) {
+            return true;
         }
-        st.videos.push(id.to_string());
-        st.soon = true;
-        self.wake.notify_one();
+        if st.pollers.len() >= MAX_STREAMS {
+            return false;
+        }
+        let skipped = st.skip.remove(id).is_some();
+        let known = st.videos.iter().any(|v| v == id);
+        if !known {
+            st.videos.push(id.to_string());
+        }
+        if skipped || !known {
+            st.soon = true;
+            self.wake.notify_one();
+        }
+        true
     }
 
     /// Another watcher of the same channel hands over its broadcast links.
@@ -245,17 +298,13 @@ impl ChannelInner {
                         st.error = Some(e);
                     }
                 }
-                let wait = if st.error.as_ref().is_some_and(CheckError::is_user) {
-                    CHECK_AFTER_USER_ERROR
-                } else {
-                    CHECK_EVERY
-                };
+                let wait = st.error.as_ref().map_or(CHECK_EVERY, CheckError::retry_after);
                 (st.dup, wait, st.soon)
             };
             if dup {
-                log::info!(target: "youtube", "{}: this channel is also entered in another form, checking it once", self.key);
                 self.yt.svc.hub.drop_status(&self.key);
-                return;
+                self.wait_for_the_channel().await;
+                continue;
             }
             self.publish(None);
             self.st.lock().cycle += 1;
@@ -271,6 +320,29 @@ impl ChannelInner {
         }
     }
 
+    /// Waits until this entry may have to take over from the one that polls the same channel (it
+    /// was removed from the settings).
+    async fn wait_for_the_channel(&self) {
+        let released = self.yt.released.notified();
+        tokio::pin!(released);
+        released.as_mut().enable();
+        if self.other_owner().is_none() {
+            return;
+        }
+        tokio::select! {
+            _ = tokio::time::sleep(CHECK_EVERY) => {}
+            _ = self.wake.notified() => {}
+            _ = released => {}
+        }
+    }
+
+    /// The other watcher that polls this one's channel, if there is one.
+    fn other_owner(&self) -> Option<Arc<ChannelInner>> {
+        let id = self.st.lock().channel_id.clone()?;
+        let owner = self.yt.owners.lock().get(&id).and_then(Weak::upgrade)?;
+        (!Weak::ptr_eq(&owner.me, &self.me) && !owner.cancel.is_cancelled()).then_some(owner)
+    }
+
     async fn check(&self) -> Result<(), CheckError> {
         let yt = &self.yt;
         if self.st.lock().channel_id.is_none() {
@@ -284,12 +356,7 @@ impl ChannelInner {
         }
         let Some(channel_id) = self.claim() else { return Ok(()) };
 
-        let mut candidates: Vec<String> = Vec::new();
-        let add = |list: &mut Vec<String>, id: &str| {
-            if !list.iter().any(|v| v == id) {
-                list.push(id.to_string());
-            }
-        };
+        let mut candidates: Vec<Candidate> = Vec::new();
         let checked_at = yt.now();
         let live_url = format!("{YT}/channel/{channel_id}/live");
         let r = yt.innertube("navigation/resolve_url", json!({ "url": live_url })).await.map_err(CheckError::Net)?;
@@ -300,10 +367,10 @@ impl ChannelInner {
             let since = if st.ok_at > 0 { st.ok_at.saturating_sub(30_000) } else { st.started_at };
             st.ok_at = checked_at;
             if let Some(v) = video_id_in_endpoint(r.get("endpoint")) {
-                add(&mut candidates, &v);
+                add(&mut candidates, &v, true);
             }
             for v in &st.videos {
-                add(&mut candidates, v);
+                add(&mut candidates, v, false);
             }
             (since, st.cycle, !st.pollers.is_empty(), st.verified)
         };
@@ -324,7 +391,7 @@ impl ChannelInner {
                         return Err(CheckError::ChannelNotFound);
                     }
                     for v in live_in_browse(&b) {
-                        add(&mut candidates, &v);
+                        add(&mut candidates, &v, true);
                     }
                     let title = truthy_text(at(&b, &["metadata", "channelMetadataRenderer", "title"]))
                         .or_else(|| truthy_text(at(&b, &["header", "pageHeaderRenderer", "pageTitle"])));
@@ -346,7 +413,10 @@ impl ChannelInner {
         let yt = &self.yt;
         if let Some(video) = &self.entry.video_id {
             let info = yt.video_info(video).await.map_err(CheckError::Net)?;
-            let id = info.channel_id.ok_or(CheckError::VideoNotFound)?;
+            let id = info.channel_id.ok_or(match info.refusal {
+                Some(reason) => CheckError::Refused(reason),
+                None => CheckError::VideoNotFound,
+            })?;
             return Ok((id, Some(info.author).filter(|a| !a.is_empty())));
         }
         let url = self.entry.url.clone().unwrap_or_default();
@@ -378,6 +448,7 @@ impl ChannelInner {
             }
             if info.live || info.upcoming {
                 p.set_not_live(0);
+                p.confirm();
             }
             let name = self.st.lock().name.clone();
             if info.live && p.upcoming() {
@@ -395,11 +466,11 @@ impl ChannelInner {
     }
 
     /// Starts reading the candidates that are live or scheduled.
-    async fn open_new(&self, candidates: Vec<String>, since_local: u64) -> Result<(), CheckError> {
+    async fn open_new(&self, candidates: Vec<Candidate>, since_local: u64) -> Result<(), CheckError> {
         let yt = &self.yt;
         let now = yt.now();
         self.st.lock().elsewhere = false;
-        for id in candidates {
+        for Candidate { id, named_live } in candidates {
             {
                 let mut st = self.st.lock();
                 if st.pollers.len() >= MAX_STREAMS {
@@ -422,24 +493,42 @@ impl ChannelInner {
             if !info.author.is_empty() {
                 st.name = info.author.clone();
             }
-            if !info.live && !info.upcoming {
+            let unconfirmed = info.channel_id.is_none();
+            if unconfirmed {
+                // Nothing is known about the video. One its channel names as live is read anyway:
+                // the chat page often works where the player refuses.
+                st.refused = info.refusal.map(|reason| (reason, now + REFUSED_SHOWN_MS));
+                if !named_live {
+                    st.skip.insert(id, now + DOUBTFUL_SKIP_MS);
+                    continue;
+                }
+            } else if !info.live && !info.upcoming {
+                st.refused = None;
                 // An entered link that is not a live broadcast: not checked again, the channel is watched.
                 let before = st.videos.len();
                 st.videos.retain(|v| *v != id);
                 if st.videos.len() != before && !info.stream && st.from_video {
                     st.plain_video = true;
                 }
-                st.skip.insert(id, now + NOT_LIVE_SKIP_MS);
+                st.skip.insert(id, now + if named_live { DOUBTFUL_SKIP_MS } else { NOT_LIVE_SKIP_MS });
                 continue;
+            } else {
+                st.refused = None;
             }
-            let kind = if info.live { "broadcast" } else { "scheduled broadcast" };
+            let kind = match (unconfirmed, info.upcoming) {
+                (true, _) => "unconfirmed broadcast",
+                (false, true) => "scheduled broadcast",
+                (false, false) => "broadcast",
+            };
             log::info!(target: "youtube", "{}: found {kind} {id} “{}”", st.name, info.title);
             st.plain_video = false;
             let setup = ChatSetup {
                 title: info.title,
                 upcoming: info.upcoming,
                 since: yt.to_yt(since_local),
+                unconfirmed,
                 channel_label: st.name.clone(),
+                source: st.channel_id.as_deref().map(channel_source).unwrap_or_default(),
                 on_change: {
                     let me = self.me.clone();
                     Box::new(move || {
@@ -465,23 +554,21 @@ impl ChannelInner {
         Ok(())
     }
 
-    /// A chat closed by itself. The broadcast is looked at again after a pause that depends on why.
+    /// A chat closed by itself. The player is asked about the broadcast again in a minute: when it
+    /// is over, that is the last question; when the chat was closed by mistake, it is read on.
     fn chat_ended(&self, id: &str, reason: EndReason) {
         let now = self.yt.now();
         {
             let mut st = self.st.lock();
             st.pollers.retain(|(v, _)| v != id);
-            st.videos.retain(|v| v != id);
-            let pause = match reason {
-                EndReason::Ended => 30 * 60_000,
-                // Closed on the player's word: ask the player again in a minute.
-                EndReason::Finished => 60_000,
-            };
-            st.skip.insert(id.to_string(), now + pause);
+            st.skip.insert(id.to_string(), now + DOUBTFUL_SKIP_MS);
         }
         log::info!(target: "youtube", "{id}: chat closed ({reason:?})");
         self.publish(None);
-        self.refresh();
+        // Without a chat nothing was read and nothing changed: the next regular check will do.
+        if reason != EndReason::NoChat {
+            self.refresh();
+        }
     }
 
     /// Becomes the watcher of its channel, or hands its broadcast links to the one that already is.
@@ -491,18 +578,32 @@ impl ChannelInner {
             return None;
         }
         let id = self.st.lock().channel_id.clone()?;
+        self.yt.learn_channel(&self.key, &id);
         let mut owners = self.yt.owners.lock();
         let owner = owners.get(&id).and_then(Weak::upgrade);
         if let Some(owner) = owner.filter(|o| !Weak::ptr_eq(&o.me, &self.me) && !o.cancel.is_cancelled()) {
-            let (videos, from_video) = {
-                let st = self.st.lock();
-                (st.videos.clone(), st.from_video)
+            // Handed over once: later the owner knows more about them (that one ended, say).
+            let handed = {
+                let mut st = self.st.lock();
+                st.dup = true;
+                let first = !Weak::ptr_eq(&st.handed_to, &owner.me);
+                st.handed_to = owner.me.clone();
+                first.then(|| (st.videos.clone(), st.from_video))
             };
-            owner.adopt(&videos, from_video);
-            self.st.lock().dup = true;
+            if let Some((videos, from_video)) = handed {
+                log::info!(target: "youtube", "{}: this channel is also entered in another form, checking it once", self.key);
+                owner.adopt(&videos, from_video);
+            }
             return None;
         }
         owners.insert(id.clone(), self.me.clone());
+        let mut st = self.st.lock();
+        if st.dup {
+            log::info!(target: "youtube", "{}: the other entry of this channel is gone, taking over", self.key);
+            st.dup = false;
+            st.handed_to = Weak::new();
+            st.cycle = 0;
+        }
         Some(id)
     }
 
@@ -512,7 +613,10 @@ impl ChannelInner {
         if st.dup || self.cancel.is_cancelled() {
             return;
         }
-        let streams: Vec<_> = st.pollers.iter().map(|(_, p)| p.info()).collect();
+        let refusal = st.refused.as_ref().filter(|(_, until)| *until > self.yt.now()).map(|(reason, _)| reason);
+        // A chat tried in spite of a refusal is worth a row once it answers.
+        let tried = |p: &ChatReader| refusal.is_some() && p.unconfirmed() && p.info().state == State::Connecting;
+        let streams: Vec<_> = st.pollers.iter().filter(|(_, p)| !tried(p)).map(|(_, p)| p.info()).collect();
         let route = self.yt.route_kind();
         let (state, line) = if let Some((state, text)) = forced {
             (state, Line { text, detail: None })
@@ -545,6 +649,8 @@ impl ChannelInner {
             let line =
                 Line { text: t!("YouTube.Status.ReadViaLink"), detail: Some(t!("YouTube.Status.ReadViaLinkHint")) };
             (State::Ok, line)
+        } else if let Some(reason) = refusal {
+            (State::Error, refused(reason))
         } else if st.plain_video && st.from_video {
             let line =
                 Line { text: t!("YouTube.Status.PlainVideo"), detail: Some(t!("YouTube.Status.PlainVideoHint")) };
@@ -630,7 +736,7 @@ mod tests {
         w.inner.publish(Some((State::Connecting, "…".into())));
         assert!(kit.svc.hub.status(&w.inner.key).is_none(), "no status reappears after stop");
         kit.http.on("youtubei/v1/player", None, vec![Reply::json(&json!({ "videoDetails": { "isLive": true } }))]);
-        w.inner.open_new(vec!["LIVEVIDEO01".into()], 0).await.ok();
+        w.inner.open_new(vec![Candidate { id: "LIVEVIDEO01".into(), named_live: true }], 0).await.ok();
         assert!(w.inner.st.lock().pollers.is_empty(), "no reader starts after stop");
         assert!(!yt.is_reading("LIVEVIDEO01"));
     }

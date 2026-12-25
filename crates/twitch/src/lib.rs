@@ -16,6 +16,7 @@ mod badges;
 mod channel;
 pub mod connection;
 mod emotes;
+mod gifts;
 pub mod interpret;
 pub mod irc;
 pub mod rooms;
@@ -30,6 +31,7 @@ use streamchat_core::i18n::{self, Lang};
 pub fn register_locales() {
     i18n::register(Lang::En, include_str!("../locale/en-US.ini"));
     i18n::register(Lang::Ru, include_str!("../locale/ru-RU.ini"));
+    i18n::register(Lang::Uk, include_str!("../locale/uk-UA.ini"));
 }
 
 #[cfg(test)]

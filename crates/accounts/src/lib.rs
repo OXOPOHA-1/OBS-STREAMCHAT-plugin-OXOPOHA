@@ -6,7 +6,7 @@
 //! YouTube and Kick report `available: false` until they get modules of their own; callers
 //! address every platform the same way, by [`Platform`], so adding one changes no caller.
 //!
-//! What it publishes is the `Accounts` object of the local API (the design notes ("api-v2", kept outside this repository)), through
+//! What it publishes is the `Accounts` object of the local API, through
 //! [`Accounts::snapshot`] and the `on_change` callback. Tokens are kept in one file in the data
 //! folder, sealed for the current Windows user (see the `token_file` module for the
 //! details and for other systems), and never written to the log.
@@ -34,6 +34,7 @@ use crate::twitch::TwitchAccount;
 pub fn register_locales() {
     i18n::register(Lang::En, include_str!("../locale/en-US.ini"));
     i18n::register(Lang::Ru, include_str!("../locale/ru-RU.ini"));
+    i18n::register(Lang::Uk, include_str!("../locale/uk-UA.ini"));
 }
 
 /// Called with the full `Accounts` object whenever any part of it changes.

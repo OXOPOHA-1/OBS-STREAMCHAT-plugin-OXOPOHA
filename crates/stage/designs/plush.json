@@ -1,0 +1,1887 @@
+{
+ "id": "plush",
+ "group": "cute",
+ "order": 40,
+ "name": {
+  "en": "Ears",
+  "ru": "Ушки",
+  "uk": "Вушка"
+ },
+ "about": {
+  "en": "Soft bubbles with ears, every colour another animal",
+  "ru": "Мягкие пузыри с ушками, в каждом цвете свой зверь",
+  "uk": "М'які бульбашки з вушками, у кожному кольорі свій звір"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 27,
+   "pad": 24
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "paint": "base",
+    "alpha": 100,
+    "radius": 26,
+    "padX": 22,
+    "padY": 14,
+    "border": 3.5,
+    "borderPaint": "second",
+    "borderAlpha": 100
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": "text",
+     "alpha": 72,
+     "line": 125
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Nunito, Segoe UI",
+     "size": 23,
+     "weight": 700,
+     "line": 128,
+     "outline": 0.4,
+     "outlinePaint": "text"
+    }
+   },
+   "value": {
+    "face": {
+     "size": 16,
+     "weight": 700,
+     "paint": "base",
+     "line": 120
+    },
+    "tag": {
+     "on": true,
+     "paint": "text",
+     "alpha": 100,
+     "radius": 200,
+     "padX": 9,
+     "padY": 1
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 23,
+     "weight": 700,
+     "paint": "text",
+     "alpha": 72,
+     "line": 128
+    }
+   },
+   "decor": [
+    {
+     "id": "la",
+     "text": "▲",
+     "at": "topLeft",
+     "x": 32,
+     "y": -2,
+     "turn": -13,
+     "behind": true,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 34,
+      "paint": "second",
+      "outline": 8.5,
+      "outlinePaint": "second"
+     }
+    },
+    {
+     "id": "ra",
+     "text": "▲",
+     "at": "topLeft",
+     "x": 77,
+     "y": -2,
+     "turn": 13,
+     "behind": true,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 34,
+      "paint": "second",
+      "outline": 8.5,
+      "outlinePaint": "second"
+     }
+    },
+    {
+     "id": "lb",
+     "text": "▲",
+     "at": "topLeft",
+     "x": 32,
+     "y": -2,
+     "turn": -13,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 34,
+      "paint": "base",
+      "outline": 5,
+      "outlinePaint": "base"
+     }
+    },
+    {
+     "id": "rb",
+     "text": "▲",
+     "at": "topLeft",
+     "x": 77,
+     "y": -2,
+     "turn": 13,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 34,
+      "paint": "base",
+      "outline": 5,
+      "outlinePaint": "base"
+     }
+    },
+    {
+     "id": "lc",
+     "text": "▲",
+     "at": "topLeft",
+     "x": 32,
+     "y": -4,
+     "turn": -13,
+     "alpha": 55,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 20,
+      "paint": "#00000000",
+      "outline": 3,
+      "outlinePaint": "second"
+     }
+    },
+    {
+     "id": "rc",
+     "text": "▲",
+     "at": "topLeft",
+     "x": 77,
+     "y": -4,
+     "turn": 13,
+     "alpha": 55,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 20,
+      "paint": "#00000000",
+      "outline": 3,
+      "outlinePaint": "second"
+     }
+    }
+   ]
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text",
+     "frame": {
+      "wash": {
+       "fade": [
+        "#00000000",
+        "second"
+       ],
+       "angle": 90
+      },
+      "washAlpha": 46
+     },
+     "title": {
+      "face": {
+       "alpha": 100
+      }
+     }
+    }
+   },
+   {
+    "id": "subs-text",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "titleAt": "none",
+     "parts": [
+      "name",
+      "title",
+      "value"
+     ],
+     "title": {
+      "face": {
+       "size": 17,
+       "weight": 700,
+       "alpha": 78,
+       "line": 125
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "wash": {
+       "fade": [
+        "#00000000",
+        "accent"
+       ],
+       "angle": 90
+      },
+      "washAlpha": 85
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "frame": {
+      "paint": "accent",
+      "washAlpha": 0
+     },
+     "name": {
+      "face": {
+       "alpha": 88
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "accent"
+      }
+     },
+     "decor": [
+      {
+       "id": "la",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 32,
+       "y": -2,
+       "turn": -13,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "ra",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 77,
+       "y": -2,
+       "turn": 13,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "lb",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 32,
+       "y": -2,
+       "turn": -13,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "accent",
+        "outline": 5,
+        "outlinePaint": "accent"
+       }
+      },
+      {
+       "id": "rb",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 77,
+       "y": -2,
+       "turn": 13,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "accent",
+        "outline": 5,
+        "outlinePaint": "accent"
+       }
+      },
+      {
+       "id": "lc",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 32,
+       "y": -4,
+       "turn": -13,
+       "alpha": 75,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "paint": "#00000000",
+        "outline": 3,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "rc",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 77,
+       "y": -4,
+       "turn": 13,
+       "alpha": 75,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "paint": "#00000000",
+        "outline": 3,
+        "outlinePaint": "second"
+       }
+      }
+     ]
+    },
+    "burst": {
+     "kind": "hearts",
+     "count": 9,
+     "size": 13,
+     "power": 70,
+     "secs": 1.7,
+     "paint": {
+      "any": [
+       "second",
+       "accent"
+      ],
+      "by": "letter"
+     }
+    }
+   }
+  ],
+  "spot": {
+   "size": 100,
+   "card": {
+    "name": {
+     "face": {
+      "size": 19
+     }
+    },
+    "text": {
+     "face": {
+      "size": 30
+     }
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 100,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 30,
+    "weight": 700,
+    "italic": false,
+    "paint": "text"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug"
+    },
+    "text": {
+     "face": {
+      "size": 30
+     }
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 320,
+    "y": 40,
+    "scale": 74,
+    "alpha": 100,
+    "ease": "back"
+   },
+   "leave": {
+    "ms": 200,
+    "scale": 0,
+    "alpha": 100,
+    "ease": "back"
+   },
+   "shift": 240
+  }
+ },
+ "themes": [
+  {
+   "id": "cat",
+   "name": {
+    "en": "Cat",
+    "ru": "Кошка",
+    "uk": "Кішка"
+   },
+   "colors": {
+    "accent": "#ffd45c",
+    "second": "#e98ba5",
+    "base": "#fff6f3",
+    "text": "#5a2a3a"
+   }
+  },
+  {
+   "id": "bear",
+   "name": {
+    "en": "Bear",
+    "ru": "Мишка",
+    "uk": "Ведмедик"
+   },
+   "colors": {
+    "accent": "#ffcf3f",
+    "second": "#a2673c",
+    "base": "#f5dfc3",
+    "text": "#4b2b17"
+   },
+   "changes": {
+    "card": {
+     "decor": [
+      {
+       "id": "la",
+       "text": "●",
+       "at": "topLeft",
+       "x": 32,
+       "y": -5,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 28,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "ra",
+       "text": "●",
+       "at": "topLeft",
+       "x": 78,
+       "y": -5,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 28,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "lc",
+       "text": "●",
+       "at": "topLeft",
+       "x": 32,
+       "y": -6,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 20,
+        "paint": "base",
+        "outline": 2,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "rc",
+       "text": "●",
+       "at": "topLeft",
+       "x": 78,
+       "y": -6,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 20,
+        "paint": "base",
+        "outline": 2,
+        "outlinePaint": "base"
+       }
+      }
+     ]
+    },
+    "special": [
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "titleAt": "text",
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "second"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 46
+       },
+       "title": {
+        "face": {
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "titleAt": "none",
+       "parts": [
+        "name",
+        "title",
+        "value"
+       ],
+       "title": {
+        "face": {
+         "size": 17,
+         "weight": 700,
+         "alpha": 78,
+         "line": 125
+        }
+       }
+      }
+     },
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "accent"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 85
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "frame": {
+        "paint": "accent",
+        "washAlpha": 0
+       },
+       "name": {
+        "face": {
+         "alpha": 88
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "accent"
+        }
+       }
+      },
+      "burst": {
+       "kind": "hearts",
+       "count": 9,
+       "size": 13,
+       "power": 70,
+       "secs": 1.7,
+       "paint": {
+        "any": [
+         "second",
+         "accent"
+        ],
+        "by": "letter"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "frog",
+   "name": {
+    "en": "Frog",
+    "ru": "Лягушка",
+    "uk": "Жабка"
+   },
+   "colors": {
+    "accent": "#ffe066",
+    "second": "#5f9e4a",
+    "base": "#d3efae",
+    "text": "#1c3d14"
+   },
+   "changes": {
+    "card": {
+     "decor": [
+      {
+       "id": "la",
+       "text": "●",
+       "at": "topLeft",
+       "x": 34,
+       "y": -5,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 28,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "ra",
+       "text": "●",
+       "at": "topLeft",
+       "x": 80,
+       "y": -5,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 28,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "lb",
+       "text": "●",
+       "at": "topLeft",
+       "x": 34,
+       "y": -5,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 28,
+        "paint": "base",
+        "outline": 5,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "rb",
+       "text": "●",
+       "at": "topLeft",
+       "x": 80,
+       "y": -5,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 28,
+        "paint": "base",
+        "outline": 5,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "lc",
+       "text": "●",
+       "at": "topLeft",
+       "x": 35,
+       "y": -6,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 20,
+        "paint": "text"
+       }
+      },
+      {
+       "id": "rc",
+       "text": "●",
+       "at": "topLeft",
+       "x": 79,
+       "y": -6,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 20,
+        "paint": "text"
+       }
+      },
+      {
+       "id": "ld",
+       "text": "●",
+       "at": "topLeft",
+       "x": 37,
+       "y": -8,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 7,
+        "paint": "#ffffff"
+       }
+      },
+      {
+       "id": "rd",
+       "text": "●",
+       "at": "topLeft",
+       "x": 81,
+       "y": -8,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 7,
+        "paint": "#ffffff"
+       }
+      }
+     ]
+    },
+    "special": [
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "titleAt": "text",
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "second"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 46
+       },
+       "title": {
+        "face": {
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "titleAt": "none",
+       "parts": [
+        "name",
+        "title",
+        "value"
+       ],
+       "title": {
+        "face": {
+         "size": 17,
+         "weight": 700,
+         "alpha": 78,
+         "line": 125
+        }
+       }
+      }
+     },
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "accent"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 85
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "frame": {
+        "paint": "accent",
+        "washAlpha": 0
+       },
+       "name": {
+        "face": {
+         "alpha": 88
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "accent"
+        }
+       },
+       "decor": [
+        {
+         "id": "la",
+         "text": "●",
+         "at": "topLeft",
+         "x": 34,
+         "y": -5,
+         "behind": true,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 28,
+          "paint": "second",
+          "outline": 8.5,
+          "outlinePaint": "second"
+         }
+        },
+        {
+         "id": "ra",
+         "text": "●",
+         "at": "topLeft",
+         "x": 80,
+         "y": -5,
+         "behind": true,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 28,
+          "paint": "second",
+          "outline": 8.5,
+          "outlinePaint": "second"
+         }
+        },
+        {
+         "id": "lb",
+         "text": "●",
+         "at": "topLeft",
+         "x": 34,
+         "y": -5,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 28,
+          "paint": "accent",
+          "outline": 5,
+          "outlinePaint": "accent"
+         }
+        },
+        {
+         "id": "rb",
+         "text": "●",
+         "at": "topLeft",
+         "x": 80,
+         "y": -5,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 28,
+          "paint": "accent",
+          "outline": 5,
+          "outlinePaint": "accent"
+         }
+        },
+        {
+         "id": "lc",
+         "text": "●",
+         "at": "topLeft",
+         "x": 35,
+         "y": -6,
+         "face": {
+          "font": "Segoe UI Symbol"
+         }
+        },
+        {
+         "id": "rc",
+         "text": "●",
+         "at": "topLeft",
+         "x": 79,
+         "y": -6,
+         "face": {
+          "font": "Segoe UI Symbol"
+         }
+        },
+        {
+         "id": "ld",
+         "text": "●",
+         "at": "topLeft",
+         "x": 37,
+         "y": -8,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 7,
+          "paint": "#ffffff"
+         }
+        },
+        {
+         "id": "rd",
+         "text": "●",
+         "at": "topLeft",
+         "x": 81,
+         "y": -8,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 7,
+          "paint": "#ffffff"
+         }
+        }
+       ]
+      },
+      "burst": {
+       "kind": "hearts",
+       "count": 9,
+       "size": 13,
+       "power": 70,
+       "secs": 1.7,
+       "paint": {
+        "any": [
+         "second",
+         "accent"
+        ],
+        "by": "letter"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "bunny",
+   "name": {
+    "en": "Bunny",
+    "ru": "Зайка",
+    "uk": "Зайчик"
+   },
+   "colors": {
+    "accent": "#ffd45c",
+    "second": "#a795e6",
+    "base": "#f8f5ff",
+    "text": "#3b3166"
+   },
+   "changes": {
+    "flow": {
+     "gap": 30,
+     "pad": 32
+    },
+    "card": {
+     "decor": [
+      {
+       "id": "la",
+       "text": "I",
+       "at": "topLeft",
+       "x": 36,
+       "y": -8,
+       "turn": -9,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI",
+        "size": 36,
+        "weight": 400,
+        "paint": "second",
+        "outline": 11.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "ra",
+       "text": "I",
+       "at": "topLeft",
+       "x": 74,
+       "y": -8,
+       "turn": 11,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI",
+        "size": 36,
+        "weight": 400,
+        "paint": "second",
+        "outline": 11.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "lb",
+       "text": "I",
+       "at": "topLeft",
+       "x": 36,
+       "y": -8,
+       "turn": -9,
+       "face": {
+        "font": "Segoe UI",
+        "size": 36,
+        "weight": 400,
+        "paint": "base",
+        "outline": 8,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "rb",
+       "text": "I",
+       "at": "topLeft",
+       "x": 74,
+       "y": -8,
+       "turn": 11,
+       "face": {
+        "font": "Segoe UI",
+        "size": 36,
+        "weight": 400,
+        "paint": "base",
+        "outline": 8,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "lc",
+       "text": "I",
+       "at": "topLeft",
+       "x": 35,
+       "y": -11,
+       "turn": -9,
+       "face": {
+        "font": "Segoe UI",
+        "size": 27,
+        "weight": 400,
+        "paint": "#ffc2d6",
+        "outline": 3.5,
+        "outlinePaint": "#ffc2d6"
+       }
+      },
+      {
+       "id": "rc",
+       "text": "I",
+       "at": "topLeft",
+       "x": 75,
+       "y": -11,
+       "turn": 11,
+       "face": {
+        "font": "Segoe UI",
+        "size": 27,
+        "weight": 400,
+        "paint": "#ffc2d6",
+        "outline": 3.5,
+        "outlinePaint": "#ffc2d6"
+       }
+      }
+     ]
+    },
+    "special": [
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "titleAt": "text",
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "second"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 46
+       },
+       "title": {
+        "face": {
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "titleAt": "none",
+       "parts": [
+        "name",
+        "title",
+        "value"
+       ],
+       "title": {
+        "face": {
+         "size": 17,
+         "weight": 700,
+         "alpha": 78,
+         "line": 125
+        }
+       }
+      }
+     },
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "accent"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 85
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "frame": {
+        "paint": "accent",
+        "washAlpha": 0
+       },
+       "name": {
+        "face": {
+         "alpha": 88
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "accent"
+        }
+       },
+       "decor": [
+        {
+         "id": "la",
+         "text": "I",
+         "at": "topLeft",
+         "x": 36,
+         "y": -8,
+         "turn": -9,
+         "behind": true,
+         "face": {
+          "font": "Segoe UI",
+          "size": 36,
+          "weight": 400,
+          "paint": "second",
+          "outline": 11.5,
+          "outlinePaint": "second"
+         }
+        },
+        {
+         "id": "ra",
+         "text": "I",
+         "at": "topLeft",
+         "x": 74,
+         "y": -8,
+         "turn": 11,
+         "behind": true,
+         "face": {
+          "font": "Segoe UI",
+          "size": 36,
+          "weight": 400,
+          "paint": "second",
+          "outline": 11.5,
+          "outlinePaint": "second"
+         }
+        },
+        {
+         "id": "lb",
+         "text": "I",
+         "at": "topLeft",
+         "x": 36,
+         "y": -8,
+         "turn": -9,
+         "face": {
+          "font": "Segoe UI",
+          "size": 36,
+          "weight": 400,
+          "paint": "accent",
+          "outline": 8,
+          "outlinePaint": "accent"
+         }
+        },
+        {
+         "id": "rb",
+         "text": "I",
+         "at": "topLeft",
+         "x": 74,
+         "y": -8,
+         "turn": 11,
+         "face": {
+          "font": "Segoe UI",
+          "size": 36,
+          "weight": 400,
+          "paint": "accent",
+          "outline": 8,
+          "outlinePaint": "accent"
+         }
+        },
+        {
+         "id": "lc",
+         "text": "I",
+         "at": "topLeft",
+         "x": 35,
+         "y": -11,
+         "turn": -9,
+         "face": {
+          "font": "Segoe UI",
+          "size": 27,
+          "weight": 400,
+          "paint": "#ffa6c0",
+          "outline": 3.5,
+          "outlinePaint": "#ffa6c0"
+         }
+        },
+        {
+         "id": "rc",
+         "text": "I",
+         "at": "topLeft",
+         "x": 75,
+         "y": -11,
+         "turn": 11,
+         "face": {
+          "font": "Segoe UI",
+          "size": 27,
+          "weight": 400,
+          "paint": "#ffa6c0",
+          "outline": 3.5,
+          "outlinePaint": "#ffa6c0"
+         }
+        }
+       ]
+      },
+      "burst": {
+       "kind": "hearts",
+       "count": 9,
+       "size": 13,
+       "power": 70,
+       "secs": 1.7,
+       "paint": {
+        "any": [
+         "second",
+         "accent"
+        ],
+        "by": "letter"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "fox",
+   "name": {
+    "en": "Fox",
+    "ru": "Лисичка",
+    "uk": "Лисичка"
+   },
+   "colors": {
+    "accent": "#fff1d6",
+    "second": "#b4491b",
+    "base": "#ffb57a",
+    "text": "#42190a"
+   },
+   "changes": {
+    "card": {
+     "decor": [
+      {
+       "id": "la",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 32,
+       "y": -2,
+       "turn": -13,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "ra",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 77,
+       "y": -2,
+       "turn": 13,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "lc",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 32,
+       "y": 0,
+       "turn": -13,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 22,
+        "paint": "accent",
+        "outline": 3.5,
+        "outlinePaint": "accent"
+       }
+      },
+      {
+       "id": "rc",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 77,
+       "y": 0,
+       "turn": 13,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 22,
+        "paint": "accent",
+        "outline": 3.5,
+        "outlinePaint": "accent"
+       }
+      }
+     ]
+    },
+    "special": [
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "titleAt": "text",
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "second"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 40
+       },
+       "title": {
+        "face": {
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "titleAt": "none",
+       "parts": [
+        "name",
+        "title",
+        "value"
+       ],
+       "title": {
+        "face": {
+         "size": 17,
+         "weight": 700,
+         "alpha": 78,
+         "line": 125
+        }
+       }
+      }
+     },
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "accent"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 85
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "frame": {
+        "paint": "accent",
+        "washAlpha": 0
+       },
+       "name": {
+        "face": {
+         "alpha": 88
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "accent"
+        }
+       }
+      },
+      "burst": {
+       "kind": "hearts",
+       "count": 9,
+       "size": 13,
+       "power": 70,
+       "secs": 1.7,
+       "paint": {
+        "any": [
+         "second",
+         "accent"
+        ],
+        "by": "letter"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "night",
+   "name": {
+    "en": "Black cat",
+    "ru": "Чёрный кот",
+    "uk": "Чорний кіт"
+   },
+   "colors": {
+    "accent": "#ffd45c",
+    "second": "#746a98",
+    "base": "#2a2634",
+    "text": "#f6f1fb"
+   },
+   "changes": {
+    "card": {
+     "decor": [
+      {
+       "id": "la",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 32,
+       "y": -2,
+       "turn": -13,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "ra",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 77,
+       "y": -2,
+       "turn": 13,
+       "behind": true,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "second",
+        "outline": 8.5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "lb",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 32,
+       "y": -2,
+       "turn": -13,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "base",
+        "outline": 5,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "rb",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 77,
+       "y": -2,
+       "turn": 13,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 34,
+        "paint": "base",
+        "outline": 5,
+        "outlinePaint": "base"
+       }
+      },
+      {
+       "id": "lc",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 32,
+       "y": -4,
+       "turn": -13,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 20,
+        "paint": "#f39ab4",
+        "outline": 3,
+        "outlinePaint": "#f39ab4"
+       }
+      },
+      {
+       "id": "rc",
+       "text": "▲",
+       "at": "topLeft",
+       "x": 77,
+       "y": -4,
+       "turn": 13,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 20,
+        "paint": "#f39ab4",
+        "outline": 3,
+        "outlinePaint": "#f39ab4"
+       }
+      }
+     ]
+    },
+    "special": [
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "titleAt": "text",
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "second"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 70
+       },
+       "title": {
+        "face": {
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "titleAt": "none",
+       "parts": [
+        "name",
+        "title",
+        "value"
+       ],
+       "title": {
+        "face": {
+         "size": 17,
+         "weight": 700,
+         "alpha": 78,
+         "line": 125
+        }
+       }
+      }
+     },
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "wash": {
+         "fade": [
+          "#00000000",
+          "accent"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 45
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "frame": {
+        "paint": "accent",
+        "washAlpha": 0
+       },
+       "name": {
+        "face": {
+         "paint": "base",
+         "alpha": 88
+        }
+       },
+       "text": {
+        "face": {
+         "paint": "base",
+         "outlinePaint": "base"
+        }
+       },
+       "title": {
+        "face": {
+         "paint": "base"
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "accent"
+        },
+        "tag": {
+         "paint": "base"
+        }
+       },
+       "decor": [
+        {
+         "id": "la",
+         "text": "▲",
+         "at": "topLeft",
+         "x": 32,
+         "y": -2,
+         "turn": -13,
+         "behind": true,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 34,
+          "paint": "second",
+          "outline": 8.5,
+          "outlinePaint": "second"
+         }
+        },
+        {
+         "id": "ra",
+         "text": "▲",
+         "at": "topLeft",
+         "x": 77,
+         "y": -2,
+         "turn": 13,
+         "behind": true,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 34,
+          "paint": "second",
+          "outline": 8.5,
+          "outlinePaint": "second"
+         }
+        },
+        {
+         "id": "lb",
+         "text": "▲",
+         "at": "topLeft",
+         "x": 32,
+         "y": -2,
+         "turn": -13,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 34,
+          "paint": "accent",
+          "outline": 5,
+          "outlinePaint": "accent"
+         }
+        },
+        {
+         "id": "rb",
+         "text": "▲",
+         "at": "topLeft",
+         "x": 77,
+         "y": -2,
+         "turn": 13,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "size": 34,
+          "paint": "accent",
+          "outline": 5,
+          "outlinePaint": "accent"
+         }
+        },
+        {
+         "id": "lc",
+         "text": "▲",
+         "at": "topLeft",
+         "x": 32,
+         "y": -4,
+         "turn": -13,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "paint": "#f39ab4",
+          "outline": 3,
+          "outlinePaint": "#f39ab4"
+         }
+        },
+        {
+         "id": "rc",
+         "text": "▲",
+         "at": "topLeft",
+         "x": 77,
+         "y": -4,
+         "turn": 13,
+         "face": {
+          "font": "Segoe UI Symbol",
+          "paint": "#f39ab4",
+          "outline": 3,
+          "outlinePaint": "#f39ab4"
+         }
+        }
+       ]
+      },
+      "burst": {
+       "kind": "hearts",
+       "count": 9,
+       "size": 13,
+       "power": 70,
+       "secs": 1.7,
+       "paint": {
+        "any": [
+         "#f39ab4",
+         "accent"
+        ],
+        "by": "letter"
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

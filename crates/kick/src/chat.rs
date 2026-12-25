@@ -279,8 +279,9 @@ impl KickChat {
         Some(handle)
     }
 
-    pub(crate) fn push(&self, msg: Message) {
+    pub(crate) fn push(&self, mut msg: Message) {
         if !self.is_stopped() {
+            msg.source = self.key.clone();
             self.sink.push(msg);
         }
     }

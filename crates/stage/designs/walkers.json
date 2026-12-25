@@ -1,0 +1,466 @@
+{
+ "id": "walkers",
+ "group": "fun",
+ "order": 20,
+ "name": {
+  "en": "Walkers",
+  "ru": "Прогулка",
+  "uk": "Прогулянка"
+ },
+ "about": {
+  "en": "Viewers stroll along the bottom of the screen with what they said last",
+  "ru": "Зрители гуляют по нижнему краю экрана, над каждым его последнее сообщение",
+  "uk": "Глядачі гуляють нижнім краєм екрана, над кожним його останнє повідомлення"
+ },
+ "size": [
+  1400,
+  290
+ ],
+ "design": {
+  "flow": {
+   "kind": "walk",
+   "pad": 4,
+   "width": 22,
+   "max": 3,
+   "speed": 230,
+   "life": 40
+  },
+  "card": {
+   "plan": "over",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "lines": "center",
+   "bodyGap": 6,
+   "reply": false,
+   "maxLines": 3,
+   "frame": {
+    "on": false
+   },
+   "bubble": {
+    "on": true,
+    "fit": "hug",
+    "paint": "base",
+    "alpha": 100,
+    "radius": 22,
+    "padX": 16,
+    "padY": 9,
+    "shadow": {
+     "y": 4,
+     "blur": 18,
+     "alpha": 24
+    }
+   },
+   "avatar": {
+    "size": 78,
+    "border": 3,
+    "borderPaint": "base",
+    "y": 11
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": "text",
+     "line": 120
+    },
+    "tag": {
+     "on": true,
+     "fit": "hug",
+     "paint": "base",
+     "alpha": 100,
+     "radius": 200,
+     "padX": 9,
+     "padY": 2
+    },
+    "y": -12
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 500,
+     "line": 126
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 700,
+     "paint": "text"
+    },
+    "before": ""
+   },
+   "emote": {
+    "size": 150,
+    "alone": 230
+   },
+   "decor": [
+    {
+     "id": "dot",
+     "text": "●",
+     "at": "bottom",
+     "x": -14,
+     "y": -122,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 24,
+      "paint": "base"
+     }
+    },
+    {
+     "id": "dot2",
+     "text": "●",
+     "at": "bottom",
+     "x": -4,
+     "y": -110,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 11,
+      "paint": "base"
+     }
+    }
+   ]
+  },
+  "special": [
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "bubble": {
+      "border": 3,
+      "borderPaint": "accent"
+     },
+     "avatar": {
+      "borderPaint": "accent"
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text",
+     "bubble": {
+      "paint": "second"
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "avatar": {
+      "borderPaint": "second"
+     },
+     "name": {
+      "tag": {
+       "paint": "second"
+      },
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "decor": [
+      {
+       "id": "dot",
+       "text": "●",
+       "at": "bottom",
+       "x": -14,
+       "y": -122,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 24,
+        "paint": "second"
+       }
+      },
+      {
+       "id": "dot2",
+       "text": "●",
+       "at": "bottom",
+       "x": -4,
+       "y": -110,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 11,
+        "paint": "second"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "titleAt": "none",
+     "bubble": {
+      "paint": "accent"
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent",
+       "weight": 600
+      }
+     },
+     "avatar": {
+      "borderPaint": "accent"
+     },
+     "name": {
+      "tag": {
+       "paint": "accent"
+      },
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "decor": [
+      {
+       "id": "dot",
+       "text": "●",
+       "at": "bottom",
+       "x": -14,
+       "y": -122,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 24,
+        "paint": "accent"
+       }
+      },
+      {
+       "id": "dot2",
+       "text": "●",
+       "at": "bottom",
+       "x": -4,
+       "y": -110,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 11,
+        "paint": "accent"
+       }
+      }
+     ],
+     "parts": [
+      "name",
+      "value"
+     ],
+     "maxLines": 5,
+     "value": {
+      "y": -12,
+      "face": {
+       "size": 17,
+       "weight": 800,
+       "paint": "accent",
+       "line": 120
+      },
+      "tag": {
+       "on": true,
+       "fit": "hug",
+       "paint": "onAccent",
+       "alpha": 100,
+       "radius": 200,
+       "padX": 10,
+       "padY": 2
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 40,
+    "ease": "back"
+   },
+   "leave": {
+    "ms": 260,
+    "y": 40
+   }
+  },
+  "spot": {
+   "room": "over",
+   "size": 125,
+   "card": {
+    "plan": "stack",
+    "lines": "start",
+    "bodyGap": 0,
+    "decor": [],
+    "maxLines": 0,
+    "frame": {
+     "on": true,
+     "fit": "hug",
+     "paint": "base",
+     "alpha": 100,
+     "radius": 28,
+     "padX": 26,
+     "padY": 13,
+     "shadow": {
+      "y": 5,
+      "blur": 24,
+      "alpha": 28
+     }
+    },
+    "bubble": {
+     "on": false
+    },
+    "name": {
+     "y": 0,
+     "face": {
+      "size": 17,
+      "paint": "text",
+      "alpha": 74
+     },
+     "tag": {
+      "on": false
+     }
+    }
+   }
+  },
+  "combo": {
+   "at": "topRight",
+   "room": "over",
+   "size": 125,
+   "tiers": false,
+   "count": {
+    "size": 28,
+    "italic": false,
+    "paint": "onAccent"
+   },
+   "card": {
+    "decor": [],
+    "bubble": {
+     "on": false
+    },
+    "frame": {
+     "on": true,
+     "fit": "hug",
+     "paint": "accent",
+     "alpha": 100,
+     "radius": 200,
+     "padX": 24,
+     "padY": 8,
+     "shadow": {
+      "y": 5,
+      "blur": 24,
+      "alpha": 28
+     }
+    },
+    "text": {
+     "face": {
+      "paint": "onAccent"
+     }
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#6529df",
+    "base": "#ffffff",
+    "text": "#17171a"
+   }
+  },
+  {
+   "id": "dark",
+   "name": {
+    "en": "Dark",
+    "ru": "Тёмный",
+    "uk": "Темний"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#6529df",
+    "base": "#1b1b21",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "bubble": {
+      "border": 1.5,
+      "borderPaint": "#ffffff",
+      "borderAlpha": 16
+     },
+     "avatar": {
+      "borderPaint": "#ffffff"
+     },
+     "name": {
+      "tag": {
+       "border": 1.5,
+       "borderPaint": "#ffffff",
+       "borderAlpha": 16
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "lime",
+   "name": {
+    "en": "Lime",
+    "ru": "Лайм",
+    "uk": "Лайм"
+   },
+   "colors": {
+    "accent": "#ff6a3d",
+    "second": "#17190f",
+    "base": "#d3f840",
+    "text": "#161a08"
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "en": "Sky blue",
+    "ru": "Голубой",
+    "uk": "Блакитний"
+   },
+   "colors": {
+    "accent": "#ffcf3d",
+    "second": "#063adf",
+    "base": "#dcecff",
+    "text": "#0b2444"
+   }
+  },
+  {
+   "id": "pink",
+   "name": {
+    "en": "Pink",
+    "ru": "Розовый",
+    "uk": "Рожевий"
+   },
+   "colors": {
+    "accent": "#ffe069",
+    "second": "#a30364",
+    "base": "#ffe0ec",
+    "text": "#451128"
+   }
+  }
+ ]
+}

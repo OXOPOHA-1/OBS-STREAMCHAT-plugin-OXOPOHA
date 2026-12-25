@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Stream Chat</title>
-<style id="first-paint">html:not([data-theme="light"]){background:#15171c}</style>
+<style id="first-paint">html{background:#0c0c0d}</style>
+<script src="/js/colors.js"></script>
+<script src="/js/theme.js"></script>
 <link rel="stylesheet" href="/css/ui.css">
 <link rel="stylesheet" href="/css/settings.css">
 </head>
@@ -18,6 +20,7 @@
         <span class="st-brand-name" data-i18n="common.app.name"></span>
         <span class="st-brand-ver" id="ver"></span>
       </div>
+      <button type="button" class="btn icon small ghost st-close" hidden></button>
     </div>
     <div class="input-wrap st-search">
       <span id="searchIcon"></span>
@@ -29,13 +32,15 @@
 
   <div class="st-main" id="main">
     <header class="st-top" id="top">
-      <button type="button" class="btn ghost small st-back" id="back" hidden></button>
-      <button type="button" class="st-picker" id="picker" aria-haspopup="menu" aria-expanded="false"></button>
-      <h1 class="st-title" id="title"></h1>
+      <button type="button" class="btn icon small ghost st-back" id="back" hidden></button>
+      <h1 class="st-title ellipsis" id="title"></h1>
       <span class="st-saved" id="saved" role="status" aria-live="polite"></span>
+      <button type="button" class="btn icon small ghost st-close" id="close" hidden></button>
     </header>
     <div class="st-banner" id="banner" hidden></div>
-    <main class="st-content" id="content" tabindex="-1"></main>
+    <main class="st-content" id="content" tabindex="-1">
+      <div class="st-wait"><span class="skeleton short"></span><span class="skeleton block"></span><span class="skeleton block"></span></div>
+    </main>
   </div>
 </div>
 <div class="st-firstrun" id="firstrun" hidden></div>
@@ -44,5 +49,14 @@
 <script src="/js/icons.js"></script>
 <script src="/js/api.js"></script>
 <script src="/js/settings.js"></script>
+<script src="/js/twitch-sign-in.js"></script>
+<script src="/js/first-steps.js"></script>
+<script src="/js/stage-view.js"></script>
+<script src="/js/look/model.js"></script>
+<script src="/js/look/parts.js"></script>
+<script src="/js/look/controls.js"></script>
+<script src="/js/look/picture.js"></script>
+<script src="/js/look/gallery.js"></script>
+<script src="/js/look/sources.js"></script>
 </body>
 </html>

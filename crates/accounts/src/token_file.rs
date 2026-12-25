@@ -74,21 +74,23 @@ impl TokenFile {
 
     /// What the file holds; empty when it is missing or cannot be read.
     pub fn load(&self) -> Saved {
+        self.try_load().unwrap_or_else(|e| {
+            log::warn!(target: "accounts", "cannot read {}: {e}", self.path.display());
+            Saved::default()
+        })
+    }
+
+    /// Like [`TokenFile::load`], but tells a file that cannot be read now (another program holds
+    /// it) from a missing one.
+    pub fn try_load(&self) -> std::io::Result<Saved> {
         let bytes = match fs::read(&self.path) {
-            Ok(bytes) => bytes,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Saved::default(),
-            Err(e) => {
-                log::warn!(target: "accounts", "cannot read {}: {e}", self.path.display());
-                return Saved::default();
-            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Saved::default()),
+            read => read?,
         };
-        match decode(&bytes) {
-            Some(saved) => saved,
-            None => {
-                log::warn!(target: "accounts", "{} is damaged or belongs to another account; signed out", self.path.display());
-                Saved::default()
-            }
-        }
+        Ok(decode(&bytes).unwrap_or_else(|| {
+            log::warn!(target: "accounts", "{} is damaged or belongs to another account; signed out", self.path.display());
+            Saved::default()
+        }))
     }
 
     pub fn save(&self, saved: &Saved) -> std::io::Result<()> {

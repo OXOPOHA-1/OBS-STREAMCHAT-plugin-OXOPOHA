@@ -119,11 +119,13 @@
     }
     return out;
   }
-  // Look keys in a page address ("?theme=cards&size=28"): only valid ones are returned.
+  // Look keys in a page address ("?theme=cards&size=28"): only valid ones are returned. Never custom
+  // CSS: any website can open this page with an address of its own making, and CSS that matches the
+  // messages could report what it sees by loading pictures from that website.
   function lookFromQuery(params) {
     const out = {};
     for (const f of FIELDS) {
-      if (!params.has(f[0])) continue;
+      if (f[0] === 'css' || !params.has(f[0])) continue;
       const v = cleanValue(f, params.get(f[0]));
       if (v !== undefined) out[f[0]] = v;
     }
@@ -387,6 +389,22 @@
     return img;
   }
 
+  // Platform marks and badge drawings of the own chat. It keeps hundreds of rows, and an inline SVG is a
+  // whole little document of its own with a dozen objects behind it. There each kind is one picture that
+  // all rows share as their background.
+  const markRules = new Set();   // kinds that have their rule
+  let markCss = null;
+  function mark(kind, name) {
+    const cls = 'mark-' + kind + '-' + String(name).replace(/[^\w-]/g, '_');
+    if (!markRules.has(cls)) {
+      markRules.add(cls);
+      const svg = kind === 'p' ? window.Icons.platform(name, { size: 24, label: false }) : window.Icons.badge(name, { size: 24 });
+      if (!markCss) markCss = document.head.appendChild(document.createElement('style'));
+      markCss.sheet.insertRule('.' + cls + ' { background-image: url("data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg)) + '"); }');
+    }
+    return h('span', 'mark ' + cls);
+  }
+
   // Regional-indicator flags (🇷🇺) are drawn as letters on Windows: show them as pictures, like YouTube.
   function withFlags(parts) {
     const out = [];
@@ -408,15 +426,23 @@
   // opts:
   //   mode: 'overlay' | 'dock'   dock: scrolls, keeps hidden/deleted/filtered rows (dimmed, with a flag)
   //   raw: bool                  dock without filters (messages as they are)
-  //   max: number                dock: rows kept on screen (default 400); the overlay uses look.max
+  //   max: number                dock: rows kept on screen (default 400; more while it holds still, see
+  //                              "which rows the dock keeps"); the overlay uses look.max
   //   samples: bool              show Chat.samples() while there is nothing else (previews)
   //   scopeCss: bool             apply look.css to this instance only (several instances on one page)
   //   customCss: bool            apply look.css at all (default: true for the overlay, false for the dock)
+  //   nameColor(color) → css    the colour of a name; without it css/chat.css chooses between readable() on something
+  //                              dark and on something light
   //   flag(m, fx) → [kind, label, title] | null       dock: why a row is not on stream
   //   onAdd(m, live)             a new message entered the store (dock: mentions)
   //   onFeatured(featured)       the "show on screen" state changed
   //   onUnread(on)               dock: new messages arrived below while the person reads history
+  //   onUserScroll(near)         dock: the person scrolled; near: the newest message is in view. The page
+  //                              decides then whether the chat follows (scroll.stuck)
   //   onRows()                   rows were replaced or removed (dock: refresh the mentions list)
+  //   onReplace(old, row)        dock: `row` takes the place of `old`; with another message when it
+  //                              collects repeats (compare the data-id)
+  //   onDrop(row)                dock: a row left the list because of the row limit
   //   onClear()                  "clear chat"
   let instances = 0;
   function create(el, o) {
@@ -438,9 +464,12 @@
     let botsKey = null;
     let featuredSec = 15;
     let structKey = null;
+    let dress = null;                // dock: puts a finished row into the style of the stream (js/dock-style.js)
     const extraClasses = new Set();
 
     const STORE_MAX = dock ? 500 : 300;
+    const HOLD_ROWS = 1500;          // dock: rows in the list while it holds still
+    const KEEP_SPECIAL = 200;        // dock: mentions, and events, kept beyond the row limit
     const store = [];
     const seen = new Set();
     const rows = new Map();          // message id → row element
@@ -451,15 +480,28 @@
     let me = [];
     let featured = { current: null, queue: 0, until: 0 };
     let showingSamples = false;
-    const comboHeads = new Map();    // rk → { m, el } of the row that collects repeats
+    const early = new Set();         // dock: ids of the messages from before the history (init.kept)
+    const comboHeads = new Map();    // rk → { m, row, next }: the row that collects repeats (null: it left)
 
     const maxRows = () => (dock ? (opts.max || 400) : look.max);
+    let skipped = false;             // dock: rows were left out while it held still (see roomInHold)
+
+    // A dock nobody can see (another panel in front of it, OBS minimised) only collects messages. The
+    // rows are built once, when it is looked at again.
+    let asleep = dock && document.hidden;
+    let stale = false;               // the rows are not what they would be if it had been awake
+    if (dock) {
+      document.addEventListener('visibilitychange', () => {
+        asleep = document.hidden;
+        if (!asleep && stale) rerender();
+      });
+    }
 
     // ------------------------------------------------ look → classes and variables
     // How much slower or faster than normal the entrance plays.
     const animK = () => ({ fast: 0.6, normal: 1, slow: 1.7 })[look.animSpeed] || 1;
     function applyClasses() {
-      const c = ['chat', 'mode-' + (dock ? 'dock' : 'overlay'), 'theme-' + look.theme, 'align-' + look.align,
+      const c = ['chat', 'mode-' + (dock ? 'dock' : 'overlay'), 'theme-' + (dress ? 'dressed' : look.theme), 'align-' + look.align,
         'accent-' + look.accent, 'bar-' + look.accentSide, 'bar-shape-' + look.accentShape, 'names-' + look.nameColor, 'anim-' + (dock ? 'dock' : look.anim), 'feat-' + look.featured,
         'combo-' + look.comboPos, 'combo-tint-' + look.comboTint, look.comboGlow ? 'combo-glow' : 'combo-flat', 'featl-' + look.featLayout, 'combol-' + look.comboLayout,
         'parts-' + (dock ? 'all' : parts)];
@@ -523,7 +565,7 @@
       return true;
     }
     // input: a full look (plus the global keys `bots`, `featuredSec`). Applies at once; rebuilds rows
-    // only when the set of visible messages changes.
+    // only when the set of visible messages changes, and says whether it did.
     let zoom = 1, parts = 'all', featuredOn = true;
     function setLook(input, quiet) {
       const src = input && typeof input === 'object' ? input : {};
@@ -544,10 +586,13 @@
       gapPx = -1;
       placesForLayout();
       const key = JSON.stringify([look.p, look.evPaid, look.evSubs, look.evRaids, look.evOther, look.via, look.avatars, look.nocmd, look.max, look.hide, dock ? '' : botsKey]);
-      if (quiet) { structKey = key; return; }
+      if (quiet) { structKey = key; return false; }
+      const again = key !== structKey || (dock && botsChanged);
       if (key !== structKey) { structKey = key; rerender(); }
-      else if (dock && botsChanged) refreshAll();
+      else if (again) refreshAll();
+      if (dock && scroll.stuck) scheduleScroll(); // larger letters or emotes: the newest stays in view
       drawFeatured();
+      return again;
     }
 
     // ------------------------------------------------ filters, highlight
@@ -687,12 +732,14 @@
     // first letter of the name in the name's colour, so nothing moves when the picture arrives and
     // people without a picture still get one. YouTube sends the picture with the message; Twitch
     // and Kick ones are looked up by the engine on demand. The message never waits for it.
-    function avatarOf(m) {
+    // `instead`: a picture to show in the place of the person's own.
+    function avatarOf(m, instead) {
       const user = m.user || {};
       const box = h('span', 'avatar');
       box.appendChild(h('span', 'avatar-letter', (cleanName(user.name || '').replace(/^@/, '').charAt(0) || '?').toUpperCase()));
       let src = '';
-      if (m.sample || m.test) src = ''; // samples and test messages are nobody: the letter is enough
+      if (instead) src = instead;
+      else if (m.sample || m.test) src = ''; // samples and test messages are nobody: the letter is enough
       else if (typeof user.avatar === 'string' && /^https:\/\//i.test(user.avatar)) src = picSrc(user.avatar);
       else if (m.platform === 'twitch' && /^\d{1,20}$/.test(user.id || '')) src = '/avatar?p=twitch&id=' + user.id;
       // Kick names are Latin letters, digits, "_" and "-": anything else is a sample, not a person.
@@ -719,7 +766,8 @@
       } else letter();
       return s;
     }
-    function render(m, feat) {
+    // bare: a row that is not a part of the list and looks the same in every style (a combo card, the history).
+    function render(m, feat, bare) {
       const ev = evMode(m) === 'show' ? m.event : null;
       const user = m.user || {};
       const row = h('div', 'msg platform-' + m.platform);
@@ -735,14 +783,21 @@
       if (user.id) row.dataset.u = user.id;
       if (isHl(m)) row.classList.add('hl');
       if (dock && featured.current && featured.current.id === m.id) row.classList.add('onscreen');
-      row.style.setProperty('--uc-d', readable(user.color, false));
-      row.style.setProperty('--uc-l', readable(user.color, true));
+      if (opts.nameColor) row.style.setProperty('--uc', opts.nameColor(user.color));
+      else {
+        row.style.setProperty('--uc-d', readable(user.color, false));
+        row.style.setProperty('--uc-l', readable(user.color, true));
+      }
 
       const meta = h('span', 'meta');
       if (dock) meta.appendChild(h('span', 'time', window.I18n ? window.I18n.time(m.ts || Date.now()) : ''));
       if (window.Icons && PLATFORMS.includes(m.platform)) {
         const pf = h('span', 'platform-icon');
-        pf.appendChild(window.Icons.platform(m.platform, { size: 16, label: dock ? undefined : false }));
+        if (dock) {
+          pf.appendChild(mark('p', m.platform));
+          pf.setAttribute('role', 'img');
+          pf.setAttribute('aria-label', window.Icons.platformName(m.platform));
+        } else pf.appendChild(window.Icons.platform(m.platform, { size: 16, label: false }));
         meta.appendChild(pf);
       }
       // A message from a partner's chat in a shared session: that channel's picture, small.
@@ -757,14 +812,13 @@
         if (typeof b.url === 'string' && /^https:\/\//i.test(b.url)) {
           s.appendChild(makePic('badge-img', b.url, '', '', () => s.remove(), '', null));
         } else {
-          const svg = window.Icons && window.Icons.badge(b.type, { size: 16 });
-          if (!svg) continue;
-          s.appendChild(svg);
+          if (!window.Icons || !window.Icons.hasBadge(b.type)) continue;
+          s.appendChild(dock ? mark('b', b.type) : window.Icons.badge(b.type, { size: 16 }));
         }
         meta.appendChild(s);
       }
       const name = String(user.name || '');
-      if (!dock && look.avatars) {
+      if (look.avatars) {
         const av = avatarOf(m);
         if (av) meta.appendChild(av);
       }
@@ -834,6 +888,10 @@
       // The coloured stripe(s) along the side (css/chat.css, "stripe"): an element of their own,
       // straight bars inside the corners, never a shadow following the rounded edge.
       if (!dock) row.appendChild(h('span', 'bar'));
+      if (dress && !bare) {
+        dress(row, m, { parts, event: ev, mention: row.classList.contains('hl'),
+          avatar: (pictures, n) => avatarOf(m, pictures && pictures.length ? pictures[n % pictures.length] : '') });
+      }
       return row;
     }
 
@@ -861,6 +919,15 @@
       row._gone = true;
       const id = row.dataset.id;
       if (id && rows.get(id) === row) rows.delete(id);
+      // Its repeats may still be counted, but a row that left must not be kept in memory for that.
+      const head = row._rk && comboHeads.get(row._rk);
+      if (head && head.row === row) head.row = null;
+    }
+    function setHead(m, row) {
+      row._rk = m.rk;
+      comboHeads.set(m.rk, { m, row, next: null });
+      // One entry per distinct text: the newest ones only.
+      if (comboHeads.size > 300) comboHeads.delete(comboHeads.keys().next().value);
     }
     function removeRow(row, animated) {
       forget(row);
@@ -879,21 +946,86 @@
       const age = Date.now() - (m.ts || Date.now());
       row._fade = setTimeout(() => fadeOut(row), Math.max(look.hide * 1000 - age, 800));
     }
+    // ------------------------------------------------ which rows the dock keeps
+    // The newest `max` messages, and beyond them the last mentions and events (donations, subs,
+    // raids): a fast chat must not carry those away before the streamer looks. Such an older row
+    // gets the class "past": the "all" view hides it, the views Mentions and Events show it. Past
+    // rows stand before the others.
+    // While the chat holds still the limit is much higher, and what is on screen is never removed:
+    // when even that is full, new messages wait in the store and are drawn when the hold ends (or
+    // when the person scrolls down to them).
+    const isSpecial = row => row.classList.contains('hl') || row.classList.contains('event');
+    function pastCount() {
+      const c = list.children;
+      let i = 0;
+      while (i < c.length && c[i].classList.contains('past')) i++;
+      return i;
+    }
+    function dropRow(row) {
+      forget(row);
+      if (rowRO && hold) rowRO.unobserve(row);
+      row.remove();
+      if (opts.onDrop) opts.onDrop(row);
+    }
+    // The oldest row leaves the newest ones: → true when it stays as a past row.
+    function ageRow(row) {
+      if (!isSpecial(row)) { dropRow(row); return false; }
+      row.classList.add('past');
+      return true;
+    }
+    function trimRows() {
+      let at = pastCount(), aged = false;
+      for (let over = list.children.length - at - maxRows(); over > 0; over--) {
+        if (ageRow(list.children[at])) { at++; aged = true; }
+      }
+      if (!aged) return;
+      let hl = 0, ev = 0;
+      for (let i = at - 1; i >= 0; i--) {
+        const row = list.children[i];
+        const a = row.classList.contains('hl') && ++hl <= KEEP_SPECIAL;
+        const b = row.classList.contains('event') && ++ev <= KEEP_SPECIAL;
+        if (!a && !b) dropRow(row);
+      }
+    }
+    // Holding still: may one more row be added below? The oldest one makes room only when it is far
+    // above the view and the person is not scrolling right now.
+    function roomInHold() {
+      if (skipped) return false;
+      const at = pastCount();
+      if (list.children.length - at < HOLD_ROWS) return true;
+      const old = list.children[at];
+      const far = !visible(old) || old.getBoundingClientRect().bottom < list.getBoundingClientRect().top - 2 * list.clientHeight;
+      if (userScrolling() || !far || old === hold.el || old === pref) { skipped = true; return false; }
+      ageRow(old);
+      return true;
+    }
+
     function place(row, m, instant) {
       for (const img of row.querySelectorAll('img[data-u]')) picRefresh(img);
       if (dock) markPending(row);
+      if (dock && hold && !roomInHold()) {
+        forget(row);
+        if (!instant && opts.onUnread) opts.onUnread(true);
+        return;
+      }
       // Without an entrance there is no animationend to clear the class: it would stay and make
       // every old row enter at once when the style later gets an entrance.
       // A rush of messages is shown without motion (see rushing()).
-      const moving = !dock && !instant && look.anim !== 'none' && !rushing();
-      if (!instant && (dock || moving)) row.classList.add('enter');
+      const rush = !instant && (dock || look.anim !== 'none') && rushing();
+      const moving = !dock && !instant && look.anim !== 'none' && !rush;
+      if (!instant && !rush && (dock || moving)) row.classList.add('enter');
       list.appendChild(row);
       rows.set(m.id, row);
-      const max = maxRows();
-      while (list.children.length > max) {
-        const old = list.firstElementChild;
-        forget(old);
-        old.remove();
+      if (dock) {
+        if (stuck) movedAt = performance.now();
+        if (!hold) trimRows();
+      } else {
+        const max = maxRows();
+        while (list.children.length > max) {
+          const old = list.firstElementChild;
+          forget(old);
+          old.remove();
+        }
       }
       if (moving) {
         pushOthers(row);
@@ -928,7 +1060,7 @@
       const out = [];
       for (const m of vis) {
         m._count = 1;
-        if (m.rk && !m.event && !m.test && !m.sample) {
+        if (m.rk && !m.event && !m.test && !m.sample && !early.has(m.id)) {
           const head = heads.get(m.rk);
           if (head && (m.ts || 0) - (head._last || head.ts || 0) < win) {
             if (mode === 'row') {
@@ -952,6 +1084,8 @@
 
     let waitGen = 0;
     function rerender() {
+      if (asleep) { stale = true; return; }
+      stale = false;
       waitGen++; // messages still waiting for their pictures are drawn by this rebuild
       const anchor = dock && !scroll.stuck ? topVisible() : null;
       const heldId = hold && hold.el ? hold.el.dataset.id : '';
@@ -959,19 +1093,39 @@
       comboHeads.clear();
       if (comboMode() !== 'count') endCombos(); // repeats are shown another way now
       const vis = [];
-      for (const m of store) if (allowed(m) && !expired(m)) vis.push(m);
-      let show = fold(vis).slice(-maxRows());
+      // What the engine kept from before its history: only mentions and events, and only for their views.
+      const wanted = m => !early.has(m.id) || !!m.event || isHl(m);
+      for (const m of store) if (wanted(m) && allowed(m) && !expired(m)) vis.push(m);
+      const all = fold(vis);
+      let from = all.length;
+      for (let n = maxRows(); from > 0 && n > 0; from--) if (!early.has(all[from - 1].id)) n--;
+      let show = all.slice(from);
+      const past = new Set();
+      if (dock) {
+        skipped = false;
+        if (hold) {
+          // Holding still: as many as may stand there, and the row on screen is one of them.
+          from = Math.max(0, all.length - HOLD_ROWS);
+          const at = heldId ? all.findIndex(m => m.id === heldId) : -1;
+          if (at >= 0 && at - 100 < from) from = Math.max(0, at - 100);
+          show = all.slice(from, from + HOLD_ROWS);
+          skipped = from + HOLD_ROWS < all.length;
+        }
+        for (const m of specials(all.slice(0, from))) past.add(m);
+        show = Array.from(past).concat(show);
+      }
       showingSamples = false;
       if (!show.length && opts.samples) { show = Chat.samples(); showingSamples = true; for (const m of show) m._count = 1; }
       const frag = document.createDocumentFragment();
       for (const m of show) {
         const row = render(m);
+        if (past.has(m) || early.has(m.id)) row.classList.add('past');
         for (const img of row.querySelectorAll('img[data-u]')) picRefresh(img);
         if (dock) markPending(row);
         frag.appendChild(row);
         rows.set(m.id, row);
         armFade(row, m);
-        if (m.rk && comboMode() !== 'off') comboHeads.set(m.rk, { m, row });
+        if (m.rk && comboMode() !== 'off') setHead(m, row);
       }
       list.appendChild(frag);
       if (dock && hold) {
@@ -996,12 +1150,18 @@
 
     // Rebuild single rows (dock flags: deleted, hidden), leaving the others alone.
     function replaceRows(ids) {
+      if (asleep) { stale = true; return; }
+      const before = highOf(ids);
       for (const id of ids) {
         const old = rows.get(id);
         if (!old) continue;
         const m = byId(id);
         if (!m || !allowed(m)) { removeRow(old, false); continue; }
         const n = render(m);
+        if (old.classList.contains('past')) {
+          if (!isSpecial(n)) { dropRow(old); continue; } // no longer a mention
+          n.classList.add('past');
+        }
         for (const img of n.querySelectorAll('img[data-u]')) picRefresh(img);
         if (dock) markPending(n);
         if (old._fade) {
@@ -1013,12 +1173,15 @@
         swapped(old, n);
         rows.set(id, n);
         const head = m.rk && comboHeads.get(m.rk);
-        if (head && head.row === old) head.row = n;
+        if (head && head.row === old) { head.row = n; n._rk = m.rk; }
       }
       if (featKey && featured.current && ids.has(featured.current.id)) drawFeatured(true);
       if (dock) rowsChanged(null);
+      if (before !== highOf(ids)) othersMovedAt = performance.now();
       if (opts.onRows) opts.onRows();
     }
+    // How high these rows are, while the chat holds still: another height moves the rows around them.
+    const highOf = ids => (hold ? Array.from(ids, id => { const row = rows.get(id); return row ? row.offsetHeight : 0; }).join() : '');
     // A row was rebuilt in place: the held row and the observers follow it.
     function swapped(old, n) {
       if (pref === old) pref = n;
@@ -1043,22 +1206,50 @@
       seen.add(m.id);
       if (seen.size > 3000) { const arr = Array.from(seen); seen.clear(); arr.slice(-1500).forEach(x => seen.add(x)); }
       store.push(m);
-      if (store.length > STORE_MAX) fxCache.delete(store.shift().id);
+      if (!dock) { if (store.length > STORE_MAX) fxCache.delete(store.shift().id); }
+      else if (store.length >= pruneAt) prune();
       return true;
+    }
+    // The last mentions and events among these messages, oldest first.
+    function specials(msgs) {
+      const out = [];
+      let hl = 0, ev = 0;
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        const m = msgs[i];
+        if (!m.event && !isHl(m) || !allowed(m)) continue;
+        const a = isHl(m) && ++hl <= KEEP_SPECIAL;
+        const b = !!m.event && ++ev <= KEEP_SPECIAL;
+        if (a || b) out.push(m);
+      }
+      return out.reverse();
+    }
+    // The dock's store: the newest messages, every message that has a row or is about to get one (a
+    // row without its message would have no menu and could not be marked as deleted), the last
+    // mentions and events. Checked once in 50 messages.
+    let pruneAt = STORE_MAX + 50;
+    function prune() {
+      const recent = store.length - (hold ? HOLD_ROWS : STORE_MAX);
+      const wanted = new Set(specials(store));
+      for (const slot of waiting) wanted.add(slot.m);
+      const kept = store.filter((m, i) => {
+        const keep = i >= recent || rows.has(m.id) || wanted.has(m);
+        if (!keep) { fxCache.delete(m.id); early.delete(m.id); }
+        return keep;
+      });
+      store.length = 0;
+      for (const m of kept) store.push(m);
+      pruneAt = store.length + 50;
     }
 
     // A new message is shown once its pictures loaded (at most 2 s): otherwise OBS flashes an empty
     // row and the emotes pop in one by one. Order is kept.
     const WAIT_PICS = 2000;
     let waitChain = Promise.resolve();
+    const waiting = new Set();       // slots of the messages that wait
     function showLive(m) {
       const row = render(m);
       const mode = comboMode();
-      if (mode !== 'off' && m.rk && !m.event && !m.test) {
-        comboHeads.set(m.rk, { m, row });
-        // one entry per distinct text: keep the newest ones only (each holds a row element)
-        if (comboHeads.size > 300) comboHeads.delete(comboHeads.keys().next().value);
-      }
+      if (mode !== 'off' && m.rk && !m.event && !m.test) setHead(m, row);
       // Avatars do not hold a message back: their place is already taken (avatarOf).
       const pending = Array.from(row.querySelectorAll('img')).filter(i => !i.complete && !i.classList.contains('avatar-img'));
       const ready = pending.length ? Promise.race([
@@ -1070,13 +1261,58 @@
       // (one row with a counter), see add().
       const slot = { row, m };
       row._slot = slot;
+      waiting.add(slot);
       waitChain = waitChain.then(() => ready).then(() => {
         const r = slot.row, sm = slot.m;
         slot.placed = true;
+        waiting.delete(slot);
         // While waiting: a rebuild (it already drew this message), "clear", a moderator deletion.
         if (gen === waitGen && !r._gone && store.includes(sm) && allowed(sm) && !expired(sm)) place(r, sm, false);
-        else r._gone = true;
+        else forget(r);
       }).catch(e => console.error('message:', e));
+    }
+
+    // One row without an author: the newest repeat's content (so a 7TV picture changed during the
+    // stream shows up) and the counter, in the place of the first message.
+    function drawRepeat(head, m) {
+      const was = head.row;
+      const high = hold && was.parentNode === list ? was.offsetHeight : 0;
+      const row = render(m, false);
+      for (const img of row.querySelectorAll('img[data-u]')) picRefresh(img);
+      if (dock) markPending(row);
+      // For the page: a press meant for the row that stood here a moment ago must not count.
+      row._since = performance.now();
+      const slot = was._slot;
+      if (slot && !slot.placed) {
+        // The first message is still waiting for its pictures: this row is placed instead.
+        slot.row = row;
+        slot.m = m;
+        row._slot = slot;
+      } else {
+        if (dock && opts.onReplace && was.parentNode === list) opts.onReplace(was, row);
+        was.replaceWith(row);
+        clearTimeout(was._fade);
+        armFade(row, m);
+      }
+      if (dock) { swapped(was, row); rowsChanged(null); }
+      if (rows.get(head.m.id) === was) { rows.delete(head.m.id); rows.set(m.id, row); }
+      setCount(row, m._count, look.anim !== 'none');
+      if (high && row.offsetHeight !== high) othersMovedAt = performance.now();
+      setHead(m, row);
+    }
+    let releasing = false;           // the hold ends now: no row is kept any more
+    const held = row => !!hold && !releasing && !!row && (row === hold.el || row === pref) && row.parentNode === list;
+    // The rows that waited for the hold to end, or for the pointer to go to another row.
+    function drawHeldRepeats() {
+      for (const head of Array.from(comboHeads.values())) {
+        if (!head.next || held(head.row)) continue;
+        const m = head.next;
+        head.next = null;
+        if (!head.row || head.row.parentNode !== list || !store.includes(m)) continue;
+        m._count = head.m._count;
+        m._last = head.m._last;
+        drawRepeat(head, m);
+      }
     }
 
     function add(m) {
@@ -1084,30 +1320,26 @@
       if (opts.onAdd) opts.onAdd(m, true);
       if (!allowed(m) || expired(m)) return;
       if (showingSamples) { rerender(); return; }
+      if (asleep) { stale = true; return; }
       const mode = comboMode();
       if (mode !== 'off' && m.rk && !m.event && !m.test) {
         const head = comboHeads.get(m.rk);
         const last = head ? head.m._last || head.m.ts || 0 : 0;
-        if (head && (mode !== 'row' || !head.row._gone) && (m.ts || Date.now()) - last < comboWindow()) {
+        if (head && (mode !== 'row' || (head.row && !head.row.classList.contains('past'))) && (m.ts || Date.now()) - last < comboWindow()) {
           const count = (head.m._count || 1) + 1;
-          if (mode === 'row') {
-            // One row without an author: the newest repeat's content (so a 7TV picture changed
-            // during the stream shows up) and the counter, in the place of the first message.
+          if (mode === 'row' && held(head.row)) {
+            // Somebody is at this row, maybe about to press "Timeout": it stays the row of the same
+            // person, only the counter goes up. The newest repeat is drawn when they are done.
+            head.m._count = count;
+            head.m._last = m.ts || Date.now();
+            head.next = m;
+            const high = head.row.offsetHeight;
+            setCount(head.row, count, true);
+            if (head.row.offsetHeight !== high) othersMovedAt = performance.now();
+            rowsChanged(null);
+          } else if (mode === 'row') {
             m._count = count;
-            const row = render(m, false);
-            if (dock) markPending(row);
-            row._fade = head.row._fade;
-            const slot = head.row._slot;
-            if (slot && !slot.placed) {
-              // The first message is still waiting for its pictures: this row is placed instead.
-              slot.row = row;
-              slot.m = m;
-              row._slot = slot;
-            } else head.row.replaceWith(row);
-            if (dock) { swapped(head.row, row); rowsChanged(null); }
-            if (rows.get(head.m.id) === head.row) { rows.delete(head.m.id); rows.set(m.id, row); }
-            setCount(row, count, look.anim !== 'none');
-            comboHeads.set(m.rk, { m, row });
+            drawRepeat(head, m);
           } else {
             head.m._count = count;
             head.m._last = m.ts || Date.now();
@@ -1163,6 +1395,9 @@
     function clearAll() {
       waitGen++;
       store.length = 0;
+      early.clear();
+      pruneAt = STORE_MAX + 50;
+      skipped = false;
       fxCache.clear();
       comboHeads.clear();
       endCombos();
@@ -1255,7 +1490,7 @@
       let c = combos.get(m.rk);
       if (!c) {
         comboStarts.push(performance.now());
-        const card = render(m);
+        const card = render(m, false, true);
         for (const img of card.querySelectorAll('img[data-u]')) picRefresh(img);
         card.classList.add('combo-card', 'c-in');
         const stripe = card.querySelector('.bar'); // the combo card has a look of its own: no stripe
@@ -1295,6 +1530,18 @@
       card.classList.toggle('hit-b', a);
       clearTimeout(c.timer);
       c.timer = setTimeout(() => endCombo(m.rk), look.comboSec * 1000);
+      if (dock) comboSteps(c);
+    }
+    // The own chat is open for hours beside the game: there the bar runs out in a few steps. Gliding,
+    // it would have the whole page painted sixty times a second for as long as people repeat.
+    const COMBO_STEPS = 12;
+    function comboSteps(c) {
+      clearInterval(c.tick);
+      const bar = c.card.querySelector('.combo-bar');
+      let left = COMBO_STEPS;
+      const show = () => { bar.style.transform = 'scaleX(' + left / COMBO_STEPS + ')'; };
+      show();
+      c.tick = setInterval(() => { left--; if (left > 0) show(); else clearInterval(c.tick); }, look.comboSec * 1000 / COMBO_STEPS);
     }
     // now: without any motion (the chat is cleared). replaced: another combo takes its room.
     function endCombo(rk, now, replaced) {
@@ -1302,6 +1549,7 @@
       if (!c) return;
       combos.delete(rk);
       clearTimeout(c.timer);
+      clearInterval(c.tick);
       const slot = c.slot;
       if (now) { clearTimeout(slot._hold); slot.remove(); comboBoxGone(); return; }
       c.card.classList.add('c-out');
@@ -1344,7 +1592,7 @@
     // 'add' composition stacks the glides of messages that come quickly one after another.
     // When messages pour in (more than RUSH a second), animating each one is work nobody can
     // follow and a weak computer cannot keep up with: they are shown at once until the chat calms.
-    const RUSH = 6;
+    const RUSH = dock ? 2 : 6;
     const lately = [];
     function rushing() {
       const now = performance.now();
@@ -1417,6 +1665,7 @@
     }
 
     function markOnScreen() {
+      if (asleep) { stale = true; return; }
       const id = featured.current ? featured.current.id : '';
       for (const row of list.querySelectorAll('.msg.onscreen')) if (row.dataset.id !== id) row.classList.remove('onscreen');
       const row = id && rows.get(id);
@@ -1487,6 +1736,11 @@
     let pref = null;            // the row the page wants held (under the pointer, selected)
     let ownTop = -1;            // the scrollTop set here last: tells our scrolling from the person's
     let userAt = -1e9, pointerDown = false;
+    let personMoved = false;    // the person scrolled, the scroll event is still to come
+    let movedAt = -1e9;         // when all rows last moved on the screen
+    // While holding, a row that gets another height moves those around it, but never the held one. That one may have
+    // moved before it was held.
+    let othersMovedAt = -1e9, heldMovedAt = -1e9;
     let catching = null;
     const scroll = {
       get stuck() { return stuck; },
@@ -1498,24 +1752,45 @@
       },
       // The row to keep still (the dock passes the row under the pointer); null: the first visible.
       anchor(row) {
+        const was = pref;
         pref = row && row.parentNode === list ? row : null;
-        if (!hold || !pref || pref === hold.el || !inView(pref)) return;
-        keep();
-        hold.el = pref;
-        hold.top = pref.getBoundingClientRect().top;
+        if (!hold || !pref || (pref === hold.el && pref === was)) return;
+        if (pref !== hold.el && inView(pref)) {
+          keep();
+          holdRow(pref);
+        }
+        drawHeldRepeats();
       },
       get holding() { return !!hold; },
       // The last scrolling was the engine's own (holding still, following), not the person's.
       get ours() { return list.scrollTop === ownTop; },
+      // When this row last moved on the screen (performance.now()): a click right after that may have
+      // been meant for another one.
+      movedAt(row) { return Math.max(movedAt, hold && row === hold.el ? heldMovedAt : othersMovedAt); },
     };
     const nearBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 40;
     const snap = v => Math.round(v * 64) / 64;
-    const userScrolling = () => pointerDown || performance.now() - userAt < 600;
+    // For a moment after the wheel, a key or a finger, scrolling is the person's. On a computer with too
+    // much to do that moment has to be longer: until the page has drawn a few frames since.
+    const FRAMES = 12;
+    let framesLeft = 0;
+    const countFrames = () => { if (--framesLeft > 0) requestAnimationFrame(countFrames); };
+    const personActs = () => {
+      userAt = performance.now();
+      if (framesLeft <= 0) requestAnimationFrame(countFrames);
+      framesLeft = FRAMES;
+    };
+    const userScrolling = () => {
+      const since = performance.now() - userAt;
+      return pointerDown || since < 600 || (framesLeft > 0 && since < 5000);
+    };
     const rowRO = dock && window.ResizeObserver ? new ResizeObserver(() => keep()) : null;
 
     function setTop(v) {
+      const was = list.scrollTop;
       list.scrollTop = v;
       ownTop = list.scrollTop;
+      if (stuck && ownTop !== was) movedAt = performance.now();
     }
     function toBottom() {
       stopCatch();
@@ -1534,10 +1809,11 @@
     }
     // Follow again: one short glide (180 ms) to the newest; from far away only the last screen.
     function catchUp() {
-      scroll.stuck = true;
-      if (opts.onUnread) opts.onUnread(false);
       const end = () => list.scrollHeight - list.clientHeight;
-      const dist = end() - list.scrollTop;
+      const far = skipped ? Infinity : end() - list.scrollTop;
+      scroll.stuck = true; // may trim or redraw the rows
+      if (opts.onUnread) opts.onUnread(false);
+      const dist = Math.min(end(), Math.max(far, end() - list.scrollTop));
       const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (dist < 2 || still || document.hidden) { toBottom(); return; }
       stopCatch();
@@ -1586,10 +1862,13 @@
       const r = row.getBoundingClientRect(), box = list.getBoundingClientRect();
       return r.bottom > box.top && r.top < box.bottom;
     }
-    function reanchor() {
-      const el = inView(pref) ? pref : firstVisible();
+    function holdRow(el) {
+      if (el !== hold.el) heldMovedAt = othersMovedAt;
       hold.el = el;
       hold.top = el ? el.getBoundingClientRect().top : 0;
+    }
+    function reanchor() {
+      holdRow(inView(pref) ? pref : firstVisible());
       ownTop = list.scrollTop;
     }
     function startHold() {
@@ -1607,6 +1886,9 @@
     }
     function endHold() {
       if (!hold) return;
+      releasing = true;
+      drawHeldRepeats();
+      releasing = false;
       const el = hold.el && hold.el.isConnected ? hold.el : null;
       const top0 = el ? el.getBoundingClientRect().top : 0;
       hold = null;
@@ -1616,12 +1898,18 @@
       list.style.paddingBottom = '';
       // The view stays where it was; the catch-up (or the next message) starts from there.
       if (el) setTop(list.scrollTop + Math.round(el.getBoundingClientRect().top - top0));
+      // Back to the normal number of rows. Measured from the end, so the last rows do not move.
+      if (skipped) { rerender(); return; }
+      if (list.children.length - pastCount() <= maxRows()) return;
+      const fromEnd = list.scrollHeight - list.scrollTop;
+      trimRows();
+      setTop(list.scrollHeight - fromEnd);
     }
     // The anchor moved by d: move it back. Exact to the layout unit, in at most a few passes.
     function keep() {
       if (!hold) return;
       if (list.scrollTop !== ownTop) {
-        if (userScrolling()) { reanchor(); return; }
+        if (userScrolling()) { personMoved = true; reanchor(); return; }
         ownTop = list.scrollTop; // clamped by the browser: corrected below like any other move
       }
       let el = hold.el;
@@ -1670,17 +1958,24 @@
     }
     if (dock) {
       // Only the person's own scrolling decides "reading history"; ours (holding, following) does not.
-      const mark = () => { userAt = performance.now(); };
+      const mark = personActs;
       for (const t of ['wheel', 'touchmove']) list.addEventListener(t, mark, { passive: true });
       list.addEventListener('pointerdown', () => { mark(); pointerDown = true; }, { passive: true });
       for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => { if (pointerDown) mark(); pointerDown = false; }, { passive: true });
-      window.addEventListener('keydown', mark);
+      // (typing in a text field does not scroll the chat)
+      window.addEventListener('keydown', e => { if (!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target && e.target.tagName)) mark(); });
       list.addEventListener('scroll', () => {
-        if (list.scrollTop === ownTop || !userScrolling()) return;
+        const person = (list.scrollTop !== ownTop || personMoved) && userScrolling();
+        personMoved = false;
+        if (!person) return;
+        movedAt = performance.now();
         stopCatch();
         if (hold) reanchor();
-        scroll.stuck = nearBottom();
+        const near = nearBottom();
+        if (opts.onUserScroll) opts.onUserScroll(near); else scroll.stuck = near;
         if (stuck && opts.onUnread) opts.onUnread(false);
+        // Close to the end of the rows, and more messages wait in the store: draw them.
+        if (hold && skipped && list.scrollHeight - list.scrollTop - list.clientHeight < 2 * list.clientHeight) rerender();
       }, { passive: true });
       // A picture arrived: it takes its own shape now, and the held row is corrected in the same
       // task (no frame in between). Following: the newest stays in view.
@@ -1694,6 +1989,8 @@
       // The list changed size (the notice strip, "on screen now", the dock was resized): keep the
       // newest in view, or the held row where it is.
       if (window.ResizeObserver) new ResizeObserver(() => { if (stuck) scheduleScroll(); else keep(); }).observe(list);
+      // The font of a style arrived: every row has another height now.
+      if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (stuck) scheduleScroll(); });
     }
 
     // ------------------------------------------------ init (every (re)connect)
@@ -1704,17 +2001,29 @@
       setMe(data.me, true);
       setFilters(data.filters, true);
       const known = new Map(store.map(m => [m.id, m]));
+      pruneAt = Infinity; // what is too much can be told only once everything is there and in order
       for (const m of Array.isArray(data.history) ? data.history : []) {
         if (!m || !m.id) continue;
-        const old = known.get(m.id);
-        if (!old) { if (ingest(m) && opts.onAdd) opts.onAdd(m, false); continue; }
-        if (m.hidden) old.hidden = true; else delete old.hidden; // reconnected: refresh "hidden"
+        const mine = known.get(m.id);
+        if (!mine) { if (ingest(m) && opts.onAdd) opts.onAdd(m, false); continue; }
+        if (m.hidden) mine.hidden = true; else delete mine.hidden; // reconnected: refresh "hidden"
+      }
+      // Mentions, donations, subscriptions and raids from before that history. They are no news: the
+      // "all" view leaves them out, Mentions and Events show those that belong there now.
+      if (dock && Array.isArray(data.kept)) {
+        for (const m of data.kept) {
+          if (!m || !m.id || !ingest(m)) continue;
+          early.add(m.id);
+          if (opts.onAdd) opts.onAdd(m, false);
+        }
       }
       if (dock && Array.isArray(data.deleted)) {
         const gone = new Map(data.deleted.filter(x => x && x.id).map(x => [x.id, x.reason]));
         for (const m of store) if (gone.has(m.id)) m.deleted = cleanReason(gone.get(m.id));
       }
       store.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      pruneAt = STORE_MAX + 50;
+      if (dock && store.length >= pruneAt) prune();
       featured = cleanFeatured(data.featured);
       rerender();
       drawFeatured(true);
@@ -1732,7 +2041,9 @@
       setLook, setFilters, setMe, setHiddenUsers(s) { if (setHiddenUsers(s) && dock) refreshAll(); },
       init, add, del, clearChannel, clearAll, hide, setFeatured,
       rerender, refreshRows, refreshAll, replaceRows,
-      render(m) { const r = render(m); r.classList.add('instant'); return r; },
+      render(m) { const r = render(m, false, true); r.classList.add('instant'); return r; },
+      // For rows from now on; refreshAll() for those that are there.
+      setDress(fn) { dress = fn || null; applyClasses(); },
       row: id => rows.get(id) || null,
       message: byId,
       fx, isHl, isBot, cleanName, allowed,
@@ -1866,13 +2177,13 @@
     const t = (k, f) => T(k, null, f);
     return [
       { id: 'sample:1', sample: true, ts: now - 3000, platform: 'twitch', channel: 'sample',
-        user: { name: t('chat.sample.name1', 'Pixel_Pirate'), color: '#ff7a45', badges: [{ type: 'subscriber', title: '' }] },
+        user: { name: 'Jebochka', color: '#ff7a45', badges: [{ type: 'subscriber', title: '' }] },
         parts: [{ t: 'text', v: t('chat.sample.text1', 'Hi everyone, great stream today') }] },
       { id: 'sample:2', sample: true, ts: now - 2000, platform: 'youtube', channel: 'sample',
-        user: { name: '@' + t('chat.sample.name2', 'lena.plays'), color: '#5fb8ff', badges: [{ type: 'moderator', title: '' }] },
-        parts: [{ t: 'text', v: t('chat.sample.text2', 'What graphics settings are you using?') }] },
+        user: { name: 'Ярослав', color: '#5fb8ff', badges: [{ type: 'moderator', title: '' }] },
+        parts: [{ t: 'text', v: t('chat.sample.text2', 'What graphics settings are you on?') }] },
       { id: 'sample:3', sample: true, ts: now - 1000, platform: 'kick', channel: 'sample',
-        user: { name: t('chat.sample.name3', 'StarDust'), color: '#c792ea', badges: [] },
+        user: { name: 'Kaktoos_', color: '#c792ea', badges: [] },
         event: { type: 'superchat', label: t('chat.sample.event3', 'Super Chat · $5.00'), color: '#ffca28' },
         parts: [{ t: 'text', v: t('chat.sample.text3', 'Thanks for the stream, keep it up') }] },
     ];

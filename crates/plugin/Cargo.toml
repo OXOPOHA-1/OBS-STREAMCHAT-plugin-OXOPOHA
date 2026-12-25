@@ -13,9 +13,12 @@ crate-type = ["cdylib"]
 
 [dependencies]
 streamchat-core.workspace = true
+streamchat-draw.workspace = true
 streamchat-server.workspace = true
+streamchat-show.workspace = true
 log.workspace = true
 serde_json.workspace = true
 
 [build-dependencies]
 cc.workspace = true
+winresource = "0.1.34"

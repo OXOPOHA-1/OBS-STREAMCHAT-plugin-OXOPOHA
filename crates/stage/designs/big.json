@@ -1,0 +1,181 @@
+{
+ "id": "big",
+ "group": "first",
+ "order": 110,
+ "name": {
+  "en": "Large",
+  "ru": "Крупный",
+  "uk": "Великий"
+ },
+ "size": [
+  560,
+  640
+ ],
+ "design": {
+  "colors": {
+   "base": "#101218"
+  },
+  "flow": {
+   "gap": 10,
+   "max": 12,
+   "whole": false
+  },
+  "card": {
+   "nameWidth": 40,
+   "partGap": 5.5,
+   "bodyGap": 2.5,
+   "frame": {
+    "fit": "hug",
+    "alpha": 85,
+    "radius": 20,
+    "sharp": [
+     "bottomLeft"
+    ],
+    "sharpRadius": 6,
+    "padX": 14,
+    "padY": 9.5,
+    "borderPaint": "#ffffff"
+   },
+   "avatar": {
+    "size": 29
+   },
+   "name": {
+    "face": {
+     "size": 23,
+     "weight": 800
+    }
+   },
+   "text": {
+    "even": false,
+    "face": {
+     "size": 30,
+     "weight": 800
+    }
+   },
+   "title": {
+    "face": {
+     "size": 24,
+     "paint": "text"
+    }
+   },
+   "emote": {
+    "alone": 248
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "paid",
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "frame": {
+      "stripe": "left",
+      "stripePaint": "event",
+      "washAlpha": 32
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "stripe": "left",
+      "stripePaint": "event",
+      "wash": "event",
+      "washAlpha": 24
+     }
+    }
+   }
+  ],
+  "spot": {
+   "size": 125,
+   "card": {
+    "plan": "stack",
+    "bodyGap": 2.5,
+    "frame": {
+     "on": true,
+     "fit": "wide",
+     "alpha": 86,
+     "radius": 20,
+     "sharp": [],
+     "padX": 21,
+     "padY": 14,
+     "stripe": "left"
+    },
+    "name": {
+     "after": "",
+     "face": {
+      "size": 24
+     }
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 180,
+     "y": -12,
+     "scale": 98,
+     "ease": "soft"
+    },
+    "leave": {
+     "ms": 180,
+     "y": -9,
+     "scale": 100
+    }
+   }
+  },
+  "combo": {
+   "count": {
+    "size": 43.5,
+    "weight": 900,
+    "glow": {
+     "size": 10.5,
+     "paint": "event",
+     "power": 60
+    },
+    "shadow": {
+     "alpha": 70,
+     "y": 2.5,
+     "blur": 0
+    },
+    "spacing": -1
+   },
+   "card": {
+    "frame": {
+     "on": true,
+     "paint": "#14161b",
+     "fit": "wide",
+     "alpha": 86,
+     "radius": 20,
+     "sharp": [],
+     "border": 2,
+     "borderPaint": "event",
+     "borderAlpha": 60
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 420,
+    "y": "h*1.2",
+    "scale": 96,
+    "ease": "soft"
+   },
+   "leave": {
+    "ms": 180
+   },
+   "shift": 320,
+   "shiftEase": "soft"
+  }
+ }
+}

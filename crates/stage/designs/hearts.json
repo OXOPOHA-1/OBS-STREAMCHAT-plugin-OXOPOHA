@@ -1,0 +1,284 @@
+{
+ "id": "hearts",
+ "group": "season",
+ "order": 70,
+ "name": {
+  "en": "Hearts",
+  "ru": "Сердечки",
+  "uk": "Сердечка"
+ },
+ "about": {
+  "en": "Speech bubbles with hearts floating up",
+  "ru": "Облачка сообщений, и вверх летят сердечки",
+  "uk": "Хмаринки повідомлень, і вгору летять сердечка"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 9,
+   "pad": 16
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 100,
+    "radius": 22,
+    "sharp": [
+     "bottomLeft"
+    ],
+    "sharpRadius": 5,
+    "padX": 19,
+    "padY": 11
+   },
+   "badge": {
+    "size": 92
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "soft",
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 600,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 600,
+     "paint": "text",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 800,
+     "paint": "text",
+     "line": 130
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "washAlpha": 0,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    },
+    "burst": {
+     "kind": "hearts",
+     "count": 10,
+     "size": 15,
+     "power": 60,
+     "secs": 1.8,
+     "paint": "accent"
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 240,
+    "y": 0,
+    "scale": 94,
+    "alpha": 0,
+    "ease": "soft"
+   },
+   "leave": {
+    "ms": 160
+   },
+   "shift": 240
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  },
+  "scene": {
+   "air": {
+    "kind": "hearts",
+    "count": 26,
+    "size": 23,
+    "speed": 55,
+    "wind": 0,
+    "paint": {
+     "any": [
+      "accent",
+      "accent+25",
+      "second"
+     ],
+     "by": "message"
+    },
+    "alpha": 85
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "love",
+   "name": {
+    "en": "Love",
+    "ru": "Любовь",
+    "uk": "Любов"
+   },
+   "colors": {
+    "accent": "#fe3d5b",
+    "second": "#ffc2d1",
+    "base": "#ffffff",
+    "text": "#3b0f1f"
+   }
+  },
+  {
+   "id": "rose",
+   "name": {
+    "en": "Rose",
+    "ru": "Роза",
+    "uk": "Троянда"
+   },
+   "colors": {
+    "accent": "#ffe08a",
+    "second": "#ff8fab",
+    "base": "#c9184a",
+    "text": "#fff0f3"
+   }
+  },
+  {
+   "id": "dark",
+   "name": {
+    "en": "Dark",
+    "ru": "Тёмные",
+    "uk": "Темні"
+   },
+   "colors": {
+    "accent": "#ff4d6d",
+    "second": "#7a1233",
+    "base": "#17090e",
+    "text": "#ffe9ee"
+   }
+  },
+  {
+   "id": "lilac",
+   "name": {
+    "en": "Lilac",
+    "ru": "Сирень",
+    "uk": "Бузок"
+   },
+   "colors": {
+    "accent": "#ff6fae",
+    "second": "#cdb4ff",
+    "base": "#f6f0ff",
+    "text": "#2f1c4d"
+   },
+   "changes": {
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,282 @@
+{
+ "id": "serif",
+ "group": "cards",
+ "order": 130,
+ "name": {
+  "en": "Magazine",
+  "ru": "Журнал",
+  "uk": "Журнал"
+ },
+ "about": {
+  "en": "Names in a book typeface, messages in a plain one",
+  "ru": "Имена книжным шрифтом, текст обычным",
+  "uk": "Імена книжковим шрифтом, текст звичайним"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 9,
+   "pad": 14
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 11,
+   "bodyGap": 2,
+   "frame": {
+    "fit": "hug",
+    "alpha": 98,
+    "radius": 6,
+    "padX": 20,
+    "padY": 12,
+    "shadow": {
+     "y": 5,
+     "blur": 16,
+     "alpha": 20
+    }
+   },
+   "name": {
+    "face": {
+     "font": "Lora, Georgia",
+     "size": 24,
+     "weight": 700,
+     "paint": "text",
+     "line": 122
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 21,
+     "weight": 400,
+     "line": 140
+    }
+   },
+   "title": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 18,
+     "weight": 400,
+     "paint": "text",
+     "alpha": 68
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "font": "Lora, Georgia",
+     "size": 24,
+     "weight": 700,
+     "paint": "second",
+     "line": 122
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "second",
+      "borderAlpha": 100
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "wash": "second",
+      "washAlpha": 11
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 8,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 200
+   },
+   "shift": 220
+  },
+  "spot": {
+   "card": {
+    "frame": {
+     "padX": 19,
+     "padY": 13
+    }
+   }
+  },
+  "combo": {
+   "tiers": false,
+   "count": {
+    "font": "Lora, Georgia",
+    "italic": false,
+    "weight": 700,
+    "paint": "second"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "cream",
+   "name": {
+    "en": "Cream",
+    "ru": "Сливки",
+    "uk": "Вершки"
+   },
+   "colors": {
+    "accent": "#8c2036",
+    "second": "#8c2036",
+    "base": "#faf6ed",
+    "text": "#29241e"
+   }
+  },
+  {
+   "id": "ink",
+   "name": {
+    "en": "Ink",
+    "ru": "Чернила",
+    "uk": "Чорнило"
+   },
+   "colors": {
+    "accent": "#f3e6c6",
+    "second": "#e0c078",
+    "base": "#17161a",
+    "text": "#ece7db"
+   }
+  },
+  {
+   "id": "forest",
+   "name": {
+    "en": "Forest",
+    "ru": "Лес",
+    "uk": "Ліс"
+   },
+   "colors": {
+    "accent": "#f0dfae",
+    "second": "#e6cd8a",
+    "base": "#133429",
+    "text": "#f3eedd"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "powder",
+   "name": {
+    "en": "Powder",
+    "ru": "Пудра",
+    "uk": "Пудра"
+   },
+   "colors": {
+    "accent": "#7a1c38",
+    "second": "#8c2036",
+    "base": "#fee4df",
+    "text": "#3b1a1e"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "burgundy",
+   "name": {
+    "en": "Burgundy",
+    "ru": "Бордо",
+    "uk": "Бордо"
+   },
+   "colors": {
+    "accent": "#f6e3c4",
+    "second": "#f0cf9a",
+    "base": "#641528",
+    "text": "#fbeee6"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

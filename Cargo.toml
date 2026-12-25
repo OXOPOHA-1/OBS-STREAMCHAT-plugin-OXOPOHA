@@ -3,16 +3,17 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "2.0.0-beta.2"
+version = "2.0.0-beta.3"
 edition = "2024"
-rust-version = "1.89"
+rust-version = "1.96"
 license = "GPL-3.0-only"
 repository = "https://github.com/OXOPOHA-1/OBS-STREAMCHAT-plugin-OXOPOHA"
 publish = false
 
-# One version of everything, chosen and verified together (see the design notes ("decisions", kept outside this repository)).
+# One version of everything, chosen and verified together.
 [workspace.dependencies]
 streamchat-core = { path = "crates/core" }
+streamchat-draw = { path = "crates/draw" }
 streamchat-net = { path = "crates/net" }
 streamchat-rules = { path = "crates/rules" }
 streamchat-emotes = { path = "crates/emotes" }
@@ -22,6 +23,9 @@ streamchat-youtube = { path = "crates/youtube" }
 streamchat-kick = { path = "crates/kick" }
 streamchat-accounts = { path = "crates/accounts" }
 streamchat-server = { path = "crates/server" }
+streamchat-show = { path = "crates/show" }
+streamchat-stage = { path = "crates/stage" }
+streamchat-text = { path = "crates/text" }
 
 # runtime and network
 tokio = { version = "1.54.1", default-features = false }
@@ -33,6 +37,8 @@ futures-util = { version = "0.3.34", default-features = false, features = ["sink
 tokio-tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
 async-compression = { version = "0.4.54", default-features = false, features = ["tokio", "gzip", "brotli", "zlib"] }
 tokio-socks = "0.5.3"
+# TCP keep-alive times; tokio itself is built on it
+socket2 = "0.6"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "query", "json"] }
 tokio-stream = { version = "0.1", default-features = false, features = ["sync"] }
 rust-embed = { version = "8.14.0", default-features = false }
@@ -53,7 +59,16 @@ base64 = "0.23.1"
 url = "2.5.9"
 percent-encoding = "2.3.2"
 regex-lite = "0.1.9"
-imagesize = "0.15.0"
+imagesize = { version = "0.15.0", default-features = false, features = ["gif", "heif", "jpeg", "png", "webp"] }
+# pictures into pixels, one decoder per format, all in Rust
+png = "0.18.1"
+gif = { version = "0.14.2", default-features = false, features = ["std", "raii_no_panic"] }
+image-webp = "0.2.5"
+zune-jpeg = "0.5.17"
+# text: these three belong together, one goes nowhere without the others
+parley = { version = "0.14.0", default-features = false, features = ["std", "system", "complex-scripts"] }
+skrifa = { version = "0.50.0", default-features = false, features = ["std", "autohint_shaping"] }
+vello_cpu = { version = "0.5.0", default-features = false, features = ["std", "u8_pipeline", "text"] }
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 # zip and async-compression both inflate through flate2: one pure-Rust back end for everyone
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
@@ -77,3 +92,13 @@ panic = "unwind"
 
 [profile.dev]
 debug = "line-tables-only"
+
+# What draws is all arithmetic: unoptimised, its tests take minutes.
+[profile.dev.package]
+streamchat-draw = { opt-level = 2 }
+streamchat-stage = { opt-level = 1 }
+streamchat-text = { opt-level = 1 }
+parley = { opt-level = 2 }
+skrifa = { opt-level = 2 }
+vello_cpu = { opt-level = 2 }
+vello_common = { opt-level = 2 }

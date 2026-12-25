@@ -22,6 +22,9 @@ use crate::state::{Inner, Pending, State};
 
 /// How often learned YouTube emoji are written to disk (when there is something new).
 const YOUTUBE_SAVE: Duration = Duration::from_secs(30);
+/// Learned YouTube emoji kept at most. Past this the oldest go, a few hundred at a time.
+const YOUTUBE_MAX: usize = 5000;
+const YOUTUBE_DROP: usize = 250;
 
 /// Where the book keeps its files.
 #[derive(Clone, Debug, Default)]
@@ -75,7 +78,7 @@ impl Emotes {
         let disk = files.sets_dir.map(|dir| Arc::new(Disk::new(dir)));
         let mut state = State { youtube_on: true, ..State::default() };
         if let Some(map) = files.youtube_file.as_deref().and_then(read_youtube) {
-            state.youtube = map;
+            state.youtube = Arc::new(map);
         }
         if let Some(disk) = &disk {
             preload_global(disk, &mut state);
@@ -131,6 +134,20 @@ impl Emotes {
     /// emotes; the channel loaders call it themselves.
     pub fn ensure_global(&self) -> Pending {
         self.inner.ensure_global()
+    }
+
+    /// Tells whether any channel is watched. With none, nobody needs the emotes: nothing is
+    /// loaded, refreshed or followed, and all of it is made up for when the first channel appears.
+    pub fn set_in_use(&self, in_use: bool) {
+        let was_idle = std::mem::replace(&mut self.inner.state.lock().idle, !in_use);
+        if in_use {
+            self.inner.ensure_global();
+            if was_idle {
+                self.inner.load_linked();
+                self.inner.resolve_profile(false);
+            }
+        }
+        self.inner.wake_live();
     }
 
     /// Resolves when no background load or save is in flight. Timers keep running.
@@ -267,6 +284,9 @@ impl EmoteBook for Emotes {
     }
 
     fn apply_youtube_shortcodes(&self, parts: Vec<Part>) -> Vec<Part> {
+        if !parts.iter().any(|p| matches!(p, Part::Text { v } if v.contains(':'))) {
+            return parts;
+        }
         let known = self.inner.state.lock().youtube.clone();
         replace_shortcodes(parts, &known)
     }
@@ -279,7 +299,11 @@ impl EmoteBook for Emotes {
         if st.youtube.get(shortcode) == Some(url) {
             return;
         }
-        st.youtube.insert(shortcode.to_string(), url.to_string());
+        let known = Arc::make_mut(&mut st.youtube);
+        if known.len() >= YOUTUBE_MAX && !known.contains(shortcode) {
+            known.drop_oldest(known.len() - YOUTUBE_MAX + YOUTUBE_DROP);
+        }
+        known.insert(shortcode.to_string(), url.to_string());
         st.youtube_dirty = true;
     }
 
@@ -334,15 +358,18 @@ fn preload_global(disk: &Disk, state: &mut State) {
     }
 }
 
-/// Once a minute: global sets, retries after failures, ten-minute refreshes, profile re-check.
+/// Once a minute: global sets, retries after failures, ten-minute refreshes, profile re-check;
+/// none of it while no channel is watched.
 async fn minute_tick(inner: std::sync::Weak<Inner>) {
     loop {
         tokio::time::sleep(RETRY).await;
         let Some(inner) = inner.upgrade() else { return };
-        inner.ensure_global();
-        inner.retry_sets();
-        inner.refresh_sets();
-        inner.resolve_profile(false);
+        if !inner.state.lock().idle {
+            inner.ensure_global();
+            inner.retry_sets();
+            inner.refresh_sets();
+            inner.resolve_profile(false);
+        }
         // Sets unused for an hour stop being followed live.
         inner.wake_live();
     }

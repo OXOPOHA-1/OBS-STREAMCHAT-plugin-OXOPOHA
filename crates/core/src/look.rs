@@ -1,26 +1,24 @@
-//! How the chat looks on stream.
+//! What is the same for every chat on stream, and the looks from before there were designs.
 //!
-//! A *look* is a flat JSON object of settings (layout, colours, text, motion…). A *style* is a
-//! named look: a few are built in, and people save their own. Each chat source in OBS picks a
-//! style by id.
+//! A *look* is a flat JSON object of settings (layout, colours, text, motion…) for a chat drawn by
+//! a page in a browser. Styles are designs now, and the crate `streamchat-stage` makes one of
+//! every look that comes from an older version. A style with CSS of its own still lives on its
+//! look, because only a page understands CSS.
 //!
-//! [`FIELDS`] is the single source of truth for the keys of a look, their types, limits and
-//! defaults. Validation, the style editor in the settings page and the page that draws the chat
-//! are all driven by it.
+//! The settings of [`chat_keys`] never belonged to a style: which messages are shown, and how.
+//!
+//! [`FIELDS`] is the single source of truth for the keys, their types, limits and defaults.
 
-use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-/// How a field is edited and validated.
+/// What a field may hold.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
     Bool,
-    /// Whole number in `min..=max`; `suffix` is a unit for the UI (`px`, `%`, `s`).
+    /// A whole number from `min` to `max`.
     Int {
         min: i64,
         max: i64,
-        step: i64,
-        suffix: &'static str,
     },
     /// One of the listed values.
     Choice(&'static [&'static str]),
@@ -28,11 +26,8 @@ pub enum Kind {
     Color,
     /// A font family name.
     Font,
-    /// Free text up to `max` characters.
-    Text {
-        max: usize,
-        multiline: bool,
-    },
+    /// Any text of at most so many characters.
+    Text(usize),
     /// Comma-separated subset of `youtube,twitch,kick`.
     Platforms,
 }
@@ -41,8 +36,8 @@ pub enum Kind {
 pub struct Field {
     pub key: &'static str,
     pub kind: Kind,
-    /// Section of the style editor: `layout`, `background`, `text`, `names`, `messages`,
-    /// `details`, `motion`, `featured`, `advanced`.
+    /// What it is about: `layout`, `background`, `stripe`, `text`, `names`, `motion`, `combo`,
+    /// `featured`, `advanced`, or [`CHAT_GROUP`].
     pub group: &'static str,
     pub default: Default,
 }
@@ -65,8 +60,8 @@ impl Default {
     }
 }
 
-const fn int(min: i64, max: i64, step: i64, suffix: &'static str) -> Kind {
-    Kind::Int { min, max, step, suffix }
+const fn int(min: i64, max: i64) -> Kind {
+    Kind::Int { min, max }
 }
 
 const fn f(key: &'static str, kind: Kind, group: &'static str, default: Default) -> Field {
@@ -82,19 +77,19 @@ const EV: &[&str] = &["show", "plain", "hide"];
 /// uses (`reserve`, its height in percent of the source), over the chat, or pushing the chat aside.
 const PLACE: &[&str] = &["push", "reserve", "over"];
 
-/// Every look setting, in the order the style editor shows them.
+/// Every setting of a look.
 pub const FIELDS: &[Field] = &[
     // layout: nick column | text, everything in one line, cards, or chat bubbles
     f("theme", Kind::Choice(&["columns", "inline", "cards", "bubbles"]), "layout", Default::Str("columns")),
     f("align", Kind::Choice(&["bottom", "top"]), "layout", Default::Str("bottom")),
-    f("gap", int(0, 32, 1, "px"), "layout", Default::Int(4)),
-    f("pad", int(0, 32, 1, "px"), "layout", Default::Int(8)),
-    f("namew", int(10, 80, 1, "%"), "layout", Default::Int(40)),
+    f("gap", int(0, 32), "layout", Default::Int(4)),
+    f("pad", int(0, 32), "layout", Default::Int(8)),
+    f("namew", int(10, 80), "layout", Default::Int(40)),
     // background of a message
     f("bgColor", Kind::Color, "background", Default::Str("#000000")),
-    f("bg", int(0, 100, 1, "%"), "background", Default::Int(60)),
-    f("radius", int(0, 32, 1, "px"), "background", Default::Int(8)),
-    f("border", int(0, 6, 1, "px"), "background", Default::Int(0)),
+    f("bg", int(0, 100), "background", Default::Int(60)),
+    f("radius", int(0, 32), "background", Default::Int(8)),
+    f("border", int(0, 6), "background", Default::Int(0)),
     f("borderColor", Kind::Color, "background", Default::Str("#ffffff")),
     // a coloured stripe along the side of each message: its colour (the platform's, the name's,
     // one chosen) and its side
@@ -104,16 +99,16 @@ pub const FIELDS: &[Field] = &[
     // its shape: along the edge, following the message's rounded corners, or a bar of its own set
     // inside them; its thickness and how round its ends are
     f("accentShape", Kind::Choice(&["edge", "bar"]), "stripe", Default::Str("edge")),
-    f("accentWidth", int(1, 12, 1, "px"), "stripe", Default::Int(4)),
-    f("accentRound", int(0, 100, 5, "%"), "stripe", Default::Int(100)),
+    f("accentWidth", int(1, 12), "stripe", Default::Int(4)),
+    f("accentRound", int(0, 100), "stripe", Default::Int(100)),
     // text
     f("font", Kind::Font, "text", Default::Str("Segoe UI")),
-    f("size", int(8, 80, 1, "px"), "text", Default::Int(20)),
-    f("weight", int(100, 900, 100, ""), "text", Default::Int(700)),
+    f("size", int(8, 80), "text", Default::Int(20)),
+    f("weight", int(100, 900), "text", Default::Int(700)),
     f("color", Kind::Color, "text", Default::Str("#ffffff")),
-    f("shadow", int(0, 3, 1, ""), "text", Default::Int(2)),
+    f("shadow", int(0, 3), "text", Default::Int(2)),
     f("shadowColor", Kind::Color, "text", Default::Str("#000000")),
-    f("emote", int(100, 300, 10, "%"), "text", Default::Int(100)),
+    f("emote", int(100, 300), "text", Default::Int(100)),
     // names
     f("nameColor", Kind::Choice(&["user", "platform", "custom"]), "names", Default::Str("user")),
     f("nameCustom", Kind::Color, "names", Default::Str("#ffffff")),
@@ -124,8 +119,8 @@ pub const FIELDS: &[Field] = &[
     // the pictures of the people who write (Twitch and Kick ones are looked up on demand)
     f("avatars", Kind::Bool, "chat", Default::Bool(false)),
     // which messages and how many
-    f("max", int(1, 200, 1, ""), "chat", Default::Int(30)),
-    f("hide", int(0, 3600, 1, "s"), "chat", Default::Int(0)),
+    f("max", int(1, 200), "chat", Default::Int(30)),
+    f("hide", int(0, 3600), "chat", Default::Int(0)),
     f("p", Kind::Platforms, "chat", Default::Str(PLATFORMS_ALL)),
     f("nocmd", Kind::Bool, "chat", Default::Bool(true)),
     // messages from a partner's chat in a shared session: marked with that channel's picture,
@@ -149,39 +144,52 @@ pub const FIELDS: &[Field] = &[
     f("comboPos", Kind::Choice(&["bottom", "top"]), "combo", Default::Str("bottom")),
     // its place: kept free for it (the chat never goes there), over the chat, or pushing the chat
     f("comboLayout", Kind::Choice(PLACE), "combo", Default::Str("push")),
-    f("comboSpace", int(5, 50, 1, "%"), "combo", Default::Int(15)),
-    f("comboSec", int(2, 30, 1, "s"), "combo", Default::Int(6)),
-    f("comboSize", int(100, 250, 10, "%"), "combo", Default::Int(140)),
+    f("comboSpace", int(5, 50), "combo", Default::Int(15)),
+    f("comboSec", int(2, 30), "combo", Default::Int(6)),
+    f("comboSize", int(100, 250), "combo", Default::Int(140)),
     // how the combo card looks: its own background, the counter's colour (by the combo's strength
     // or one chosen), the glow
     f("comboBgColor", Kind::Color, "combo", Default::Str("#14161b")),
-    f("comboBg", int(0, 100, 1, "%"), "combo", Default::Int(86)),
+    f("comboBg", int(0, 100), "combo", Default::Int(86)),
     f("comboTint", Kind::Choice(&["tiers", "custom"]), "combo", Default::Str("tiers")),
     f("comboTintColor", Kind::Color, "combo", Default::Str("#ffd23f")),
     f("comboGlow", Kind::Bool, "combo", Default::Bool(true)),
     // the large "show on screen" card
     f("featured", Kind::Choice(&["top", "bottom", "off"]), "featured", Default::Str("top")),
     f("featLayout", Kind::Choice(PLACE), "featured", Default::Str("push")),
-    f("featSpace", int(10, 60, 1, "%"), "featured", Default::Int(25)),
+    f("featSpace", int(10, 60), "featured", Default::Int(25)),
     // custom CSS appended to the page
-    f("css", Kind::Text { max: 20_000, multiline: true }, "advanced", Default::Str("")),
+    f("css", Kind::Text(20_000), "advanced", Default::Str("")),
 ];
 
-/// The group of the settings that are not part of a style: they apply to every chat on stream
-/// and are set in "Chat on stream" (config `chat`). A style's own values for them are ignored.
+/// The group of the settings that no look had a say in: they were the same for every chat on
+/// stream (`chat` in the settings file), whatever a look held under these keys.
 pub const CHAT_GROUP: &str = "chat";
 
-/// The keys of [`CHAT_GROUP`].
+/// Those of [`CHAT_GROUP`] that every style has for itself since there are designs. Settings files
+/// of older versions still have them for all chats together.
+pub const MOVED: [&str; 5] = ["icons", "badges", "avatars", "max", "hide"];
+
+/// The settings that are the same for every chat on stream.
 pub fn chat_keys() -> impl Iterator<Item = &'static str> {
-    FIELDS.iter().filter(|f| f.group == CHAT_GROUP).map(|f| f.key)
+    FIELDS.iter().filter(|f| f.group == CHAT_GROUP && !MOVED.contains(&f.key)).map(|f| f.key)
 }
 
-/// The chat settings from untrusted input (only [`chat_keys`]), invalid values falling back to
-/// `base`, then to the defaults. Older versions kept them in each style: such a look works as
-/// input too.
+/// The settings of all chats from untrusted input (only [`chat_keys`]), invalid values falling
+/// back to `base`, then to the defaults. A look works as input too: the first version had these
+/// settings there.
 pub fn chat_settings(input: &Value, base: Option<&Value>) -> Map<String, Value> {
+    pick(chat_keys(), input, base)
+}
+
+/// The settings called [`MOVED`], read in the same way.
+pub fn moved_settings(input: &Value) -> Map<String, Value> {
+    pick(MOVED.into_iter(), input, None)
+}
+
+fn pick(keys: impl Iterator<Item = &'static str>, input: &Value, base: Option<&Value>) -> Map<String, Value> {
     let all = sanitize(input, base);
-    chat_keys().filter_map(|k| all.get(k).map(|v| (k.to_string(), v.clone()))).collect()
+    keys.filter_map(|k| all.get(k).map(|v| (k.to_string(), v.clone()))).collect()
 }
 
 pub fn field(key: &str) -> Option<&'static Field> {
@@ -191,39 +199,6 @@ pub fn field(key: &str) -> Option<&'static Field> {
 /// The default look.
 pub fn defaults() -> Value {
     Value::Object(FIELDS.iter().map(|f| (f.key.to_string(), f.default.to_json())).collect())
-}
-
-/// The schema as JSON, for the style editor.
-pub fn schema() -> Value {
-    FIELDS
-        .iter()
-        .map(|f| {
-            let mut o = json!({ "key": f.key, "group": f.group, "default": f.default.to_json() });
-            match f.kind {
-                Kind::Bool => o["kind"] = json!("bool"),
-                Kind::Int { min, max, step, suffix } => {
-                    o["kind"] = json!("int");
-                    o["min"] = json!(min);
-                    o["max"] = json!(max);
-                    o["step"] = json!(step);
-                    o["suffix"] = json!(suffix);
-                }
-                Kind::Choice(options) => {
-                    o["kind"] = json!("choice");
-                    o["options"] = json!(options);
-                }
-                Kind::Color => o["kind"] = json!("color"),
-                Kind::Font => o["kind"] = json!("font"),
-                Kind::Text { max, multiline } => {
-                    o["kind"] = json!("text");
-                    o["max"] = json!(max);
-                    o["multiline"] = json!(multiline);
-                }
-                Kind::Platforms => o["kind"] = json!("platforms"),
-            }
-            o
-        })
-        .collect()
 }
 
 fn truthy(v: &Value) -> bool {
@@ -274,7 +249,7 @@ pub fn clean_platforms(s: &str) -> String {
 fn clean(field: &Field, v: &Value) -> Option<Value> {
     match field.kind {
         Kind::Bool => Some(json!(truthy(v))),
-        Kind::Int { min, max, .. } => number(v).map(|n| json!((n.clamp(min as f64, max as f64)).round() as i64)),
+        Kind::Int { min, max } => number(v).map(|n| json!((n.clamp(min as f64, max as f64)).round() as i64)),
         Kind::Choice(options) => match v {
             Value::String(s) if options.contains(&s.as_str()) => Some(json!(s)),
             // Looks saved by version 1 stored "anim" as a boolean.
@@ -283,7 +258,7 @@ fn clean(field: &Field, v: &Value) -> Option<Value> {
         },
         Kind::Color => v.as_str().and_then(clean_color).map(|s| json!(s)),
         Kind::Font => v.as_str().and_then(clean_font).map(|s| json!(s)),
-        Kind::Text { max, .. } => v.as_str().map(|s| json!(s.chars().take(max).collect::<String>())),
+        Kind::Text(max) => v.as_str().map(|s| json!(s.chars().take(max).collect::<String>())),
         Kind::Platforms => v.as_str().map(|s| json!(clean_platforms(s))),
     }
 }
@@ -309,77 +284,75 @@ pub fn sanitize(input: &Value, base: Option<&Value>) -> Value {
     Value::Object(out)
 }
 
-/// A named look.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Style {
-    /// Stable id. Built-in ids are plain words; saved styles start with `u_`.
-    pub id: String,
-    /// Display name. For built-in styles this is a translation key (`Style.<id>`); the server
-    /// resolves it before sending.
-    pub name: String,
+/// A look that came with the first versions.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Builtin {
+    pub id: &'static str,
     pub look: Value,
-    #[serde(default)]
-    pub builtin: bool,
 }
 
 /// The id of the style used when nothing else is chosen.
 pub const DEFAULT_STYLE: &str = "classic";
 
-/// The built-in styles. Their ids never change: scenes refer to them.
-pub fn builtin_styles() -> Vec<Style> {
-    let style = |id: &str, look: Value| Style {
-        id: id.to_string(),
-        name: format!("Style.{id}"),
-        look: sanitize(&look, None),
-        builtin: true,
-    };
-    vec![
+/// The looks that came with the first versions. Their ids never change: scenes refer to them.
+pub fn builtin_styles() -> Vec<Builtin> {
+    builtins().into_iter().map(|(id, look)| Builtin { id, look: sanitize(&look, None) }).collect()
+}
+
+/// One of [`builtin_styles`].
+pub fn builtin_look(id: &str) -> Option<Value> {
+    builtins().into_iter().find(|b| b.0 == id).map(|(_, look)| sanitize(&look, None))
+}
+
+/// What is different from [`defaults`] in each of them.
+fn builtins() -> [(&'static str, Value); 11] {
+    [
         // The familiar look: a nick column on a translucent dark plate.
-        style("classic", json!({})),
+        ("classic", json!({})),
         // Text straight over the game, readable thanks to a strong outline.
-        style("inline", json!({ "theme": "inline", "bg": 0, "shadow": 3, "pad": 2, "gap": 2 })),
+        ("inline", json!({ "theme": "inline", "bg": 0, "shadow": 3, "pad": 2, "gap": 2 })),
         // Solid cards with a platform-coloured edge.
-        style(
+        (
             "cards",
             json!({ "theme": "cards", "bg": 78, "bgColor": "#14161b", "radius": 12, "pad": 10, "gap": 8, "accent": "platform", "shadow": 0, "weight": 600 }),
         ),
         // Rounded chat bubbles, like a messenger.
-        style(
+        (
             "bubbles",
             json!({ "theme": "bubbles", "bg": 88, "bgColor": "#1f2430", "radius": 18, "pad": 10, "gap": 8, "shadow": 0, "weight": 600, "anim": "pop" }),
         ),
         // Nothing but names and text.
-        style(
+        (
             "minimal",
             json!({ "theme": "inline", "bg": 0, "shadow": 1, "weight": 600, "size": 18, "icons": false, "badges": false, "pad": 2, "gap": 4, "anim": "fade" }),
         ),
         // Dark cards with a glowing outline.
-        style(
+        (
             "neon",
             json!({ "theme": "cards", "bg": 82, "bgColor": "#0b0b14", "border": 2, "borderColor": "#7c4dff", "radius": 10, "pad": 10, "gap": 8, "shadow": 0, "upper": true, "weight": 700,
             "css": ".msg { box-shadow: 0 0 12px rgba(124, 77, 255, .55); }\n.name { text-shadow: 0 0 8px currentColor; }" }),
         ),
         // Light cards for bright scenes.
-        style(
+        (
             "light",
             json!({ "theme": "cards", "bg": 94, "bgColor": "#ffffff", "color": "#15171c", "shadow": 0, "radius": 12, "pad": 10, "gap": 8, "weight": 600, "accent": "platform" }),
         ),
         // Monospace green on black.
-        style(
+        (
             "terminal",
             json!({ "theme": "inline", "font": "Consolas", "color": "#7dfc8a", "bg": 78, "bgColor": "#000000", "radius": 0, "pad": 6, "gap": 0, "shadow": 0, "weight": 400, "nameColor": "custom", "nameCustom": "#7dfc8a", "badges": false, "icons": false, "anim": "none" }),
         ),
         // More messages in less space.
-        style("compact", json!({ "size": 16, "gap": 0, "pad": 4, "radius": 0, "bg": 50, "namew": 34, "weight": 600 })),
+        ("compact", json!({ "size": 16, "gap": 0, "pad": 4, "radius": 0, "bg": 50, "namew": 34, "weight": 600 })),
         // Blocky pixel letters with a hard shadow, like the chat of a voxel game. Uses the bundled
         // Monocraft font (SIL Open Font License).
-        style(
+        (
             "pixel",
             json!({ "theme": "inline", "font": "Monocraft", "size": 20, "weight": 400, "bg": 45, "bgColor": "#000000", "radius": 0, "pad": 4, "gap": 0, "shadow": 0, "anim": "none",
                 "css": ".msg { text-shadow: 0.1em 0.1em 0 #3f3f3f; }" }),
         ),
         // Large and bold for small screens and far viewers.
-        style(
+        (
             "big",
             json!({ "theme": "bubbles", "size": 30, "weight": 800, "bg": 85, "bgColor": "#101218", "radius": 20, "pad": 14, "gap": 10, "shadow": 0, "max": 12 }),
         ),
@@ -397,7 +370,7 @@ mod tests {
         assert_eq!(d["theme"], "columns");
         assert_eq!(d["size"], 20);
         assert_eq!(d["p"], PLATFORMS_ALL);
-        assert_eq!(schema().as_array().unwrap().len(), FIELDS.len());
+        assert_eq!(d.as_object().unwrap().len(), FIELDS.len());
     }
 
     #[test]
@@ -423,14 +396,30 @@ mod tests {
         let styles = builtin_styles();
         assert_eq!(styles[0].id, DEFAULT_STYLE);
         assert_eq!(styles[0].look, defaults());
-        let mut ids: Vec<&str> = styles.iter().map(|s| s.id.as_str()).collect();
+        let mut ids: Vec<&str> = styles.iter().map(|s| s.id).collect();
         ids.sort_unstable();
         ids.dedup();
         assert_eq!(ids.len(), styles.len());
         for s in &styles {
-            assert!(s.builtin);
             assert_eq!(sanitize(&s.look, None), s.look, "{}", s.id);
         }
+    }
+
+    #[test]
+    fn what_all_chats_share_and_what_went_over_to_the_styles() {
+        let input = json!({ "p": "kick", "max": 9, "icons": false, "size": 40, "via": "nobody" });
+        let shared = chat_settings(&input, Some(&json!({ "via": "plain", "nocmd": false })));
+        assert_eq!(
+            Value::Object(shared),
+            json!({ "at": true, "p": "kick", "nocmd": false, "via": "plain",
+                "evPaid": "show", "evSubs": "show", "evRaids": "show", "evOther": "show" })
+        );
+        assert_eq!(
+            Value::Object(moved_settings(&input)),
+            json!({ "icons": false, "badges": true, "avatars": false, "max": 9, "hide": 0 })
+        );
+        let all = FIELDS.iter().filter(|f| f.group == CHAT_GROUP).count();
+        assert_eq!(chat_keys().count() + MOVED.len(), all);
     }
 
     #[test]

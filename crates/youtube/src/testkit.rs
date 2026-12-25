@@ -298,6 +298,7 @@ impl EmoteBook for FakeEmotes {
 /// Everything a test needs, wired into [`Services`]. Must be created inside a Tokio runtime.
 pub struct Kit {
     pub svc: Services,
+    pub clock: Arc<ManualClock>,
     pub http: Arc<FakeHttp>,
     pub emotes: Arc<FakeEmotes>,
     pub raw: Arc<CaptureRaw>,
@@ -328,7 +329,15 @@ impl Kit {
             rawlog: raw.clone(),
             rt,
         };
-        Kit { svc, http, emotes, raw, route }
+        Kit { svc, clock, http, emotes, raw, route }
+    }
+
+    /// Lets time pass on both clocks, second by second.
+    pub async fn pass(&self, seconds: u64) {
+        for _ in 0..seconds {
+            self.clock.advance(1000);
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
     }
 
     /// A dock-like page that receives every message and removal.
@@ -346,12 +355,7 @@ pub struct Listener {
 impl Listener {
     fn drain(&mut self) {
         while let Some(f) = self.sub.try_recv() {
-            for block in f.split("\n\n").filter(|b| b.starts_with("event: ")) {
-                if let Some((ev, data)) = block.split_once("\ndata: ") {
-                    let data = serde_json::from_str(data).unwrap_or(Value::Null);
-                    self.events.push((ev.trim_start_matches("event: ").to_string(), data));
-                }
-            }
+            self.events.push((f.event().to_string(), serde_json::from_str(f.json()).unwrap_or(Value::Null)));
         }
     }
 

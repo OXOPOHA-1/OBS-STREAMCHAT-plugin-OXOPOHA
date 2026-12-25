@@ -1,0 +1,310 @@
+{
+ "id": "name-tag",
+ "group": "show",
+ "order": 40,
+ "name": {
+  "en": "Tag",
+  "ru": "Бирка",
+  "uk": "Бирка"
+ },
+ "about": {
+  "en": "The name on a small tag at the corner of the box",
+  "ru": "Имя на цветной бирке, которая сидит на углу",
+  "uk": "Ім'я на кольоровій бирці, що сидить на куті"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 27,
+   "pad": 24
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "text",
+   "partGap": 6,
+   "bodyGap": -16,
+   "frame": {
+    "fit": "hug",
+    "alpha": 96,
+    "radius": 12,
+    "padX": 20,
+    "padY": 14,
+    "drop": 0,
+    "border": 1,
+    "borderPaint": "text",
+    "borderAlpha": 12
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": "base",
+     "line": 126
+    },
+    "x": -26,
+    "y": -26,
+    "tag": {
+     "on": true,
+     "paint": "soft",
+     "alpha": 100,
+     "radius": 7,
+     "padX": 10,
+     "padY": 3
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 24,
+     "weight": 600,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 24,
+     "weight": 700,
+     "paint": "second",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": "accent",
+     "line": 126
+    },
+    "x": -26,
+    "y": -26,
+    "tag": {
+     "on": true,
+     "paint": "onAccent",
+     "alpha": 100,
+     "radius": 7,
+     "padX": 10,
+     "padY": 3
+    }
+   },
+   "emote": {
+    "size": 140,
+    "alone": 230
+   }
+  },
+  "special": [
+   {
+    "id": "mention",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "titleAt": "none",
+     "parts": [
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "border": 0
+     },
+     "name": {
+      "face": {
+       "paint": "#101114"
+      },
+      "tag": {
+       "paint": "#ffffff"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 240,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 140
+   },
+   "shift": 200
+  },
+  "spot": {
+   "size": 135,
+   "card": {
+    "frame": {
+     "padY": 16
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 115,
+   "tiers": false,
+   "card": {
+    "frame": {
+     "fit": "hug"
+    }
+   },
+   "count": {
+    "size": 34,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "strict",
+   "name": {
+    "en": "Black and white",
+    "ru": "Чёрно-белая",
+    "uk": "Чорно-біла"
+   },
+   "colors": {
+    "accent": "#c8f31d",
+    "second": "#c8f31d",
+    "base": "#0c0d0f",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "tag": {
+       "paint": "text"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#b39cff",
+    "base": "#0f1013",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "milk",
+   "name": {
+    "en": "Milk",
+    "ru": "Молоко",
+    "uk": "Молоко"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#5b3df5",
+    "base": "#ffffff",
+    "text": "#15161a"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 100,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      },
+      "tag": {
+       "paint": "second"
+      }
+     }
+    },
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  },
+  {
+   "id": "sea",
+   "name": {
+    "en": "Blue",
+    "ru": "Синяя",
+    "uk": "Синя"
+   },
+   "colors": {
+    "accent": "#ffb545",
+    "second": "#7fd0ff",
+    "base": "#14234a",
+    "text": "#f4f7ff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "tag": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "sand",
+   "name": {
+    "en": "Sand",
+    "ru": "Песочная",
+    "uk": "Пісочна"
+   },
+   "colors": {
+    "accent": "#cf4413",
+    "second": "#8a4b12",
+    "base": "#f4ecdc",
+    "text": "#221a10"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 100,
+      "borderAlpha": 0
+     },
+     "name": {
+      "tag": {
+       "paint": "text"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

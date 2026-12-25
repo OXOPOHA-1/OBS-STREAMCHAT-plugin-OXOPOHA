@@ -7,6 +7,7 @@
   "common.reconnecting": "Reconnecting…",
   "common.connected": "Stream Chat is running",
   "common.error.generic": "That didn't work. Try again.",
+  "common.error.late": "No answer yet. Check whether it worked before you try again.",
   "common.error.save": "Couldn't save",
   "common.error.load": "Couldn't load the settings",
   "common.newVersion": "Stream Chat was updated. Reload the page to keep everything working.",
@@ -67,8 +68,9 @@
   "common.state.connecting": "Connecting…",
   "common.state.error": "Error",
 
-  "common.lang.auto": "System language",
+  "common.lang.auto": "Same as OBS",
   "common.lang.ru": "Русский",
+  "common.lang.uk": "Українська",
   "common.lang.en": "English",
 
   "common.theme.dark": "Dark",

@@ -1,0 +1,265 @@
+{
+ "id": "blocks",
+ "group": "show",
+ "order": 70,
+ "name": {
+  "en": "Blocks",
+  "ru": "Блоки",
+  "uk": "Блоки"
+ },
+ "about": {
+  "en": "Tall narrow capitals on solid blocks of equal width",
+  "ru": "Высокие узкие буквы на сплошных блоках одной ширины",
+  "uk": "Високі вузькі літери на суцільних блоках однієї ширини"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 4,
+   "pad": 14
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 10,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "wide",
+    "alpha": 100,
+    "radius": 0,
+    "padX": 16,
+    "padY": 9
+   },
+   "name": {
+    "face": {
+     "size": 18,
+     "weight": 700,
+     "width": 75,
+     "upper": true,
+     "spacing": 0.5,
+     "paint": "accent",
+     "line": 124
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Sofia Sans Extra Condensed, Bahnschrift",
+     "size": 32,
+     "weight": 700,
+     "width": 75,
+     "upper": true,
+     "line": 112
+    }
+   },
+   "title": {
+    "face": {
+     "size": 18,
+     "weight": 700,
+     "width": 75,
+     "upper": true,
+     "spacing": 0.5,
+     "paint": "onSecond",
+     "line": 124
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 32,
+     "weight": 700,
+     "width": 75,
+     "upper": true,
+     "paint": "onAccent",
+     "line": 100
+    }
+   },
+   "emote": {
+    "size": 128,
+    "alone": 220
+   }
+  },
+  "special": [
+   {
+    "id": "mention",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "accent"
+      }
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "title"
+     ],
+     "frame": {
+      "paint": "second"
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent"
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 0,
+    "y": 0,
+    "alpha": 100
+   },
+   "leave": {
+    "ms": 120
+   },
+   "shift": 180
+  },
+  "spot": {
+   "size": 140
+  },
+  "combo": {
+   "size": 120,
+   "tiers": false,
+   "count": {
+    "size": 38,
+    "weight": 700,
+    "width": 75,
+    "italic": false,
+    "paint": "accent"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "orange",
+   "name": {
+    "en": "Orange",
+    "ru": "Оранжевый",
+    "uk": "Помаранчевий"
+   },
+   "colors": {
+    "accent": "#ff5a1f",
+    "second": "#f2f2f0",
+    "base": "#0e0e10",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#1237ff",
+    "second": "#0e0e10",
+    "base": "#ffffff",
+    "text": "#0e0e10"
+   }
+  },
+  {
+   "id": "lime",
+   "name": {
+    "en": "Lime",
+    "ru": "Лайм",
+    "uk": "Лайм"
+   },
+   "colors": {
+    "accent": "#c8f31d",
+    "second": "#ffffff",
+    "base": "#0e0e10",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "red",
+   "name": {
+    "en": "Red",
+    "ru": "Красный",
+    "uk": "Червоний"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#0e0e10",
+    "base": "#dc0a2d",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "blue",
+   "name": {
+    "en": "Blue",
+    "ru": "Синий",
+    "uk": "Синій"
+   },
+   "colors": {
+    "accent": "#d7ff3e",
+    "second": "#ffffff",
+    "base": "#1432f0",
+    "text": "#ffffff"
+   }
+  }
+ ]
+}

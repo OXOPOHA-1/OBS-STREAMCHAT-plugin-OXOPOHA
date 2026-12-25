@@ -1,0 +1,610 @@
+{
+ "id": "popups",
+ "group": "fun",
+ "order": 10,
+ "name": {
+  "en": "Pop-up bubbles",
+  "ru": "Облачка",
+  "uk": "Хмаринки"
+ },
+ "about": {
+  "en": "Speech bubbles with faces pop up here and there: for a large source over the game",
+  "ru": "Облачка с лицами зрителей всплывают то тут, то там: для большого источника поверх игры",
+  "uk": "Хмаринки з обличчями глядачів спливають то тут, то там: для великого джерела поверх гри"
+ },
+ "size": [
+  900,
+  500
+ ],
+ "design": {
+  "flow": {
+   "kind": "free",
+   "gap": 18,
+   "pad": 18,
+   "width": 42,
+   "max": 5,
+   "life": 9,
+   "spread": 100
+  },
+  "card": {
+   "plan": "side",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "text",
+   "bodyGap": -1,
+   "reply": false,
+   "maxLines": 5,
+   "frame": {
+    "on": true,
+    "fit": "hug",
+    "paint": {
+     "any": [
+      "#0d8bff",
+      "#8f4bff",
+      "#0a9c50",
+      "#ee4420",
+      "#e2339b",
+      "#008f9c",
+      "#4f52f0",
+      "#dd6500"
+     ],
+     "by": "person"
+    },
+    "alpha": 100,
+    "radius": 24,
+    "sharp": [
+     "bottomLeft"
+    ],
+    "sharpRadius": 6,
+    "padX": 20,
+    "padY": 10,
+    "shadow": {
+     "y": 6,
+     "blur": 20,
+     "alpha": 26
+    }
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 600,
+     "paint": "#ffffff",
+     "alpha": 84
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 23,
+     "weight": 600,
+     "line": 128,
+     "paint": "#ffffff"
+    }
+   },
+   "title": {
+    "face": {
+     "size": 23,
+     "weight": 800,
+     "paint": "#ffffff"
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 17,
+     "weight": 800,
+     "paint": "onAccent"
+    }
+   },
+   "emote": {
+    "size": 150,
+    "alone": 230
+   },
+   "shrink": 15,
+   "avatar": {
+    "size": 76,
+    "gap": 0,
+    "x": 10,
+    "out": true,
+    "low": true,
+    "border": 4,
+    "borderPaint": {
+     "any": [
+      "#0d8bff",
+      "#8f4bff",
+      "#0a9c50",
+      "#ee4420",
+      "#e2339b",
+      "#008f9c",
+      "#4f52f0",
+      "#dd6500"
+     ],
+     "by": "person"
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 3,
+      "borderPaint": "#ffffff"
+     },
+     "avatar": {
+      "borderPaint": "#ffffff"
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "titleAt": "none",
+     "partGap": 8,
+     "frame": {
+      "paint": "accent"
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "size": 25,
+       "weight": 700,
+       "paint": "onAccent"
+      }
+     },
+     "maxLines": 6,
+     "avatar": {
+      "size": 92,
+      "borderPaint": "accent"
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 420,
+    "ease": "back",
+    "y": 26,
+    "scale": 30,
+    "alpha": 0
+   },
+   "leave": {
+    "ms": 200,
+    "scale": 60
+   },
+   "idle": [
+    {
+     "kind": "own",
+     "unit": "card",
+     "x": "sin(t*0.7+q*6.3)*4",
+     "y": "cos(t*0.9+r*6.3)*5"
+    }
+   ]
+  },
+  "spot": {
+   "room": "over",
+   "size": 120,
+   "card": {
+    "maxLines": 0,
+    "frame": {
+     "fit": "hug"
+    }
+   }
+  },
+  "combo": {
+   "room": "over",
+   "size": 125,
+   "tiers": false,
+   "count": {
+    "size": 30,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "paint": "#1b1b1f",
+     "radius": 200,
+     "sharp": [],
+     "padX": 26,
+     "padY": 8
+    },
+    "text": {
+     "face": {
+      "paint": "#ffffff"
+     }
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "team",
+   "name": {
+    "en": "Colours",
+    "ru": "Цветной",
+    "uk": "Кольоровий"
+   },
+   "colors": {
+    "accent": "#ffcd29",
+    "second": "#8f4bff",
+    "base": "#1b1b1f",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#ffcd29",
+    "second": "#8f4bff",
+    "base": "#ffffff",
+    "text": "#18181b"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": "base"
+     },
+     "name": {
+      "face": {
+       "paint": {
+        "any": [
+         "#0d8bff",
+         "#8f4bff",
+         "#0a9c50",
+         "#ee4420",
+         "#e2339b",
+         "#008f9c",
+         "#4f52f0",
+         "#dd6500"
+        ],
+        "by": "person"
+       },
+       "alpha": 100,
+       "weight": 700
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "avatar": {
+      "borderPaint": "base"
+     }
+    },
+    "special": [
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "border": 3,
+        "borderPaint": "second"
+       },
+       "avatar": {
+        "borderPaint": "second"
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "value"
+       ],
+       "titleAt": "none",
+       "partGap": 8,
+       "frame": {
+        "paint": "accent"
+       },
+       "name": {
+        "face": {
+         "paint": "onAccent"
+        }
+       },
+       "text": {
+        "face": {
+         "size": 25,
+         "weight": 700,
+         "paint": "onAccent"
+        }
+       },
+       "maxLines": 6,
+       "avatar": {
+        "size": 92,
+        "borderPaint": "accent"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "dark",
+   "name": {
+    "en": "Dark",
+    "ru": "Тёмный",
+    "uk": "Темний"
+   },
+   "colors": {
+    "accent": "#ffcd29",
+    "second": "#8f4bff",
+    "base": "#17171a",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": "base",
+      "border": 1,
+      "borderPaint": "#ffffff",
+      "borderAlpha": 14
+     },
+     "name": {
+      "face": {
+       "alpha": 66
+      }
+     },
+     "avatar": {
+      "borderPaint": "base"
+     }
+    }
+   }
+  },
+  {
+   "id": "blue",
+   "name": {
+    "en": "Blue",
+    "ru": "Синий",
+    "uk": "Синій"
+   },
+   "colors": {
+    "accent": "#ffcd29",
+    "second": "#0d7dff",
+    "base": "#0161cb",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": "base"
+     },
+     "avatar": {
+      "borderPaint": "base"
+     }
+    }
+   }
+  },
+  {
+   "id": "pastel",
+   "name": {
+    "en": "Pastel",
+    "ru": "Пастель",
+    "uk": "Пастель"
+   },
+   "colors": {
+    "accent": "#ffe066",
+    "second": "#c9b8ff",
+    "base": "#ffd1e3",
+    "text": "#241c33"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#bfe3ff",
+        "#d8c9ff",
+        "#c4f0cf",
+        "#ffd0c2",
+        "#ffcfe6",
+        "#b9efe9",
+        "#ffe3b0"
+       ],
+       "by": "person"
+      },
+      "sharp": [],
+      "tail": "bottomLeft",
+      "tailSize": 15
+     },
+     "name": {
+      "face": {
+       "paint": "text",
+       "alpha": 66
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "plan": "stack"
+    },
+    "special": [
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "border": 3,
+        "borderPaint": "text"
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "value"
+       ],
+       "titleAt": "none",
+       "partGap": 8,
+       "frame": {
+        "paint": "accent"
+       },
+       "name": {
+        "face": {
+         "paint": "onAccent"
+        }
+       },
+       "text": {
+        "face": {
+         "size": 25,
+         "weight": 700,
+         "paint": "onAccent"
+        }
+       },
+       "maxLines": 6
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "comic",
+   "name": {
+    "en": "Comic",
+    "ru": "Комикс",
+    "uk": "Комікс"
+   },
+   "colors": {
+    "accent": "#ffd21f",
+    "second": "#b81c31",
+    "base": "#ffffff",
+    "text": "#17171a"
+   },
+   "changes": {
+    "card": {
+     "plan": "stack",
+     "frame": {
+      "paint": "base",
+      "border": 3,
+      "borderPaint": "text",
+      "sharp": [],
+      "tail": "bottomLeft",
+      "tailSize": 17,
+      "radius": 28,
+      "shadow": {
+       "x": 4,
+       "y": 5,
+       "blur": 0,
+       "alpha": 40
+      }
+     },
+     "name": {
+      "face": {
+       "paint": "second",
+       "alpha": 100,
+       "weight": 800
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "text",
+       "weight": 700
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "text"
+      }
+     }
+    },
+    "special": [
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "paint": "#ffe3e6"
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "value"
+       ],
+       "titleAt": "none",
+       "partGap": 8,
+       "frame": {
+        "paint": "accent"
+       },
+       "name": {
+        "face": {
+         "paint": "onAccent"
+        }
+       },
+       "text": {
+        "face": {
+         "size": 25,
+         "weight": 700,
+         "paint": "onAccent"
+        }
+       },
+       "maxLines": 6
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

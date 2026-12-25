@@ -5,7 +5,7 @@
 use std::ffi::{CStr, c_void};
 
 /// A library that is already loaded into the OBS process.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Library {
     /// libobs.
     Obs,
@@ -15,6 +15,8 @@ pub enum Library {
     QtWidgets,
     /// Qt's core library.
     QtCore,
+    /// The C runtime OBS and Qt use. (On Windows this plugin has one of its own.)
+    Runtime,
 }
 
 #[cfg(windows)]
@@ -22,7 +24,7 @@ mod imp {
     use std::ffi::{CStr, c_char, c_int, c_void};
     use std::ptr;
 
-    use super::Library;
+    use super::{Embedded, Library};
 
     type Hmodule = *mut c_void;
 
@@ -35,7 +37,6 @@ mod imp {
         fn GetModuleHandleW(name: *const u16) -> Hmodule;
         fn GetModuleHandleExW(flags: u32, name: *const u16, module: *mut Hmodule) -> c_int;
         fn GetProcAddress(module: Hmodule, name: *const c_char) -> *mut c_void;
-        fn GetModuleFileNameW(module: Hmodule, name: *mut u16, size: u32) -> u32;
     }
 
     #[link(name = "user32", kind = "raw-dylib")]
@@ -44,6 +45,7 @@ mod imp {
         fn IsWindow(hwnd: *mut c_void) -> c_int;
         fn IsWindowVisible(hwnd: *mut c_void) -> c_int;
         fn IsIconic(hwnd: *mut c_void) -> c_int;
+        fn IsHungAppWindow(hwnd: *mut c_void) -> c_int;
         fn GetAncestor(hwnd: *mut c_void, flags: u32) -> *mut c_void;
         fn GetParent(hwnd: *mut c_void) -> *mut c_void;
         fn GetClientRect(hwnd: *mut c_void, rect: *mut [i32; 4]) -> c_int;
@@ -53,7 +55,15 @@ mod imp {
             callback: unsafe extern "system" fn(*mut c_void, isize) -> c_int,
             param: isize,
         ) -> c_int;
-        fn SetWindowPos(hwnd: *mut c_void, after: *mut c_void, x: c_int, y: c_int, cx: c_int, cy: c_int, flags: u32) -> c_int;
+        fn SetWindowPos(
+            hwnd: *mut c_void,
+            after: *mut c_void,
+            x: c_int,
+            y: c_int,
+            cx: c_int,
+            cy: c_int,
+            flags: u32,
+        ) -> c_int;
     }
 
     #[link(name = "shell32", kind = "raw-dylib")]
@@ -78,6 +88,7 @@ mod imp {
             Library::Frontend => "obs-frontend-api.dll",
             Library::QtWidgets => "Qt6Widgets.dll",
             Library::QtCore => "Qt6Core.dll",
+            Library::Runtime => "ucrtbase.dll",
         };
         let file = wide(file);
         // SAFETY: both strings are NUL-terminated; GetModuleHandleW does not change ref counts.
@@ -99,27 +110,6 @@ mod imp {
                 &mut module,
             ) != 0
         }
-    }
-
-    /// The folder this plugin's own file is in (`…\obs-plugins4bit`).
-    pub fn module_dir() -> Option<std::path::PathBuf> {
-        use std::os::windows::ffi::OsStringExt;
-        let mut module: Hmodule = ptr::null_mut();
-        let address = module_dir as *const () as *const u16;
-        let mut name = [0u16; 1024];
-        // SAFETY: with FROM_ADDRESS, the "name" is an address inside this DLL; the buffer and its
-        // length are passed together and the returned length is checked against it.
-        let len = unsafe {
-            if GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, address, &mut module) == 0 {
-                return None;
-            }
-            GetModuleFileNameW(module, name.as_mut_ptr(), name.len() as u32) as usize
-        };
-        if len == 0 || len >= name.len() {
-            return None;
-        }
-        let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&name[..len]));
-        path.parent().map(std::path::Path::to_path_buf)
     }
 
     pub fn open_external(target: &str) -> bool {
@@ -152,13 +142,8 @@ mod imp {
         }
     }
 
-    /// Makes the embedded browser inside the widget with this handle draw again: its window is
-    /// set one pixel shorter and back to the size of its parent, which is what a resize of the
-    /// dock does. Returns whether a browser window was found.
-    pub fn refit_browser(widget: usize) -> bool {
-        const SWP_NOZORDER: u32 = 0x0004;
-        const SWP_NOACTIVATE: u32 = 0x0010;
-        const SWP_ASYNCWINDOWPOS: u32 = 0x4000;
+    /// The embedded browser's window inside the widget with this handle, or null.
+    fn browser_window(widget: usize) -> *mut c_void {
         unsafe extern "system" fn find(hwnd: *mut c_void, out: isize) -> c_int {
             let mut name = [0u16; 32];
             // SAFETY: the buffer and its length go together; `out` is the address of a `usize`
@@ -173,19 +158,48 @@ mod imp {
             1
         }
         let mut browser = 0usize;
+        // SAFETY: the handle is checked by the system; `browser` outlives the enumeration.
+        unsafe {
+            let widget = widget as *mut c_void;
+            if !widget.is_null() && IsWindow(widget) != 0 {
+                EnumChildWindows(widget, find, &mut browser as *mut usize as isize);
+            }
+        }
+        browser as *mut c_void
+    }
+
+    pub fn embedded_browser(widget: usize) -> Embedded {
+        // SAFETY: plain questions about window handles, which the system checks.
+        unsafe {
+            if IsWindow(widget as *mut c_void) == 0 {
+                return Embedded::Unknown;
+            }
+            let browser = browser_window(widget);
+            if browser.is_null() {
+                Embedded::Missing
+            } else if IsHungAppWindow(browser) != 0 {
+                Embedded::Busy
+            } else {
+                Embedded::There
+            }
+        }
+    }
+
+    /// Makes the embedded browser inside the widget with this handle draw again: its window is
+    /// set one pixel shorter and back to the size of its parent, which is what a resize of the
+    /// dock does. Returns whether a browser window was found.
+    pub fn refit_browser(widget: usize) -> bool {
+        const SWP_NOZORDER: u32 = 0x0004;
+        const SWP_NOACTIVATE: u32 = 0x0010;
+        const SWP_ASYNCWINDOWPOS: u32 = 0x4000;
+        let browser = browser_window(widget);
+        if browser.is_null() {
+            return false;
+        }
         let mut rect = [0i32; 4];
         // SAFETY: handles are checked by the system; a window that went away makes the calls fail
         // and nothing happens. ASYNC: the windows belong to other threads, which must not be waited for.
         unsafe {
-            let widget = widget as *mut c_void;
-            if widget.is_null() || IsWindow(widget) == 0 {
-                return false;
-            }
-            EnumChildWindows(widget, find, &mut browser as *mut usize as isize);
-            let browser = browser as *mut c_void;
-            if browser.is_null() {
-                return false;
-            }
             let parent = GetParent(browser);
             if parent.is_null() || GetClientRect(parent, &mut rect) == 0 || rect[2] < 2 || rect[3] < 2 {
                 return false;
@@ -210,7 +224,7 @@ mod imp {
 mod imp {
     use std::ffi::{CStr, c_char, c_void};
 
-    use super::Library;
+    use super::{Embedded, Library};
 
     #[cfg_attr(target_os = "linux", link(name = "dl"))]
     unsafe extern "C" {
@@ -231,10 +245,6 @@ mod imp {
     /// Shared objects are not unloaded by OBS (it never calls `dlclose` on modules).
     pub fn pin_module() -> bool {
         true
-    }
-
-    pub fn module_dir() -> Option<std::path::PathBuf> {
-        None
     }
 
     pub fn open_external(target: &str) -> bool {
@@ -261,6 +271,10 @@ mod imp {
         None
     }
 
+    pub fn embedded_browser(_widget: usize) -> Embedded {
+        Embedded::Unknown
+    }
+
     pub fn refit_browser(_widget: usize) -> bool {
         false
     }
@@ -278,19 +292,36 @@ pub fn pin_module() -> bool {
     imp::pin_module()
 }
 
-/// Whether the window with this native handle is on screen now; `None` if it is not a window.
+/// The embedded browser of a widget.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Embedded {
+    /// The widget has no window (any more), or this system cannot be asked.
+    Unknown,
+    /// There is no browser in the widget.
+    Missing,
+    /// There is one, but its thread does not answer now.
+    Busy,
+    There,
+}
+
+/// Whether [`window_shown`] and [`embedded_browser`] can tell anything on this system. Elsewhere it
+/// takes a windowing library to look at windows.
+pub const SEES_WINDOWS: bool = cfg!(windows);
+
+/// Whether the window with this native handle is on screen now; `None` if it is not a window, or
+/// not known here.
 pub fn window_shown(hwnd: usize) -> Option<bool> {
     imp::window_shown(hwnd)
+}
+
+/// What there is of the embedded browser inside the widget with this native handle.
+pub fn embedded_browser(widget: usize) -> Embedded {
+    imp::embedded_browser(widget)
 }
 
 /// Makes the embedded browser inside the widget with this native handle draw again.
 pub fn refit_browser(widget: usize) -> bool {
     imp::refit_browser(widget)
-}
-
-/// The folder this plugin's own file is in, where its helper programs are installed too.
-pub fn module_dir() -> Option<std::path::PathBuf> {
-    imp::module_dir()
 }
 
 /// Opens a web address in the default browser or a folder in the file manager. The caller

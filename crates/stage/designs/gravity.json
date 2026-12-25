@@ -1,0 +1,349 @@
+{
+ "id": "gravity",
+ "group": "fun",
+ "order": 40,
+ "name": {
+  "en": "Gravity",
+  "ru": "Гравитация",
+  "uk": "Гравітація"
+ },
+ "about": {
+  "en": "Messages fall down, tip over and pile up: a tall source holds more of them",
+  "ru": "Сообщения падают и складываются в кучу: в высоком источнике её больше",
+  "uk": "Повідомлення падають і складаються в купу: у високому джерелі вона більша"
+ },
+ "size": [
+  840,
+  520
+ ],
+ "design": {
+  "flow": {
+   "kind": "fall",
+   "gap": 2,
+   "pad": 0,
+   "width": 66,
+   "max": 30,
+   "bounce": 26,
+   "spread": 90
+  },
+  "card": {
+   "plan": "side",
+   "parts": [],
+   "titleAt": "none",
+   "partGap": 9,
+   "bodyGap": 0,
+   "reply": false,
+   "maxLines": 2,
+   "frame": {
+    "on": true,
+    "fit": "hug",
+    "paint": {
+     "any": [
+      "base",
+      "second",
+      "text"
+     ],
+     "by": "message"
+    },
+    "alpha": 100,
+    "radius": 32,
+    "padX": 22,
+    "padY": 9
+   },
+   "avatar": {
+    "size": 40,
+    "gap": 1,
+    "x": -11
+   },
+   "name": {
+    "face": {
+     "size": 23,
+     "weight": 500,
+     "paint": {
+      "any": [
+       "text",
+       "onSecond",
+       "base"
+      ],
+      "by": "message"
+     }
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 24,
+     "weight": 650,
+     "line": 126,
+     "paint": {
+      "any": [
+       "text",
+       "onSecond",
+       "base"
+      ],
+      "by": "message"
+     }
+    }
+   },
+   "title": {
+    "face": {
+     "size": 23,
+     "weight": 700,
+     "paint": {
+      "any": [
+       "text",
+       "onSecond",
+       "base"
+      ],
+      "by": "message"
+     }
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 23,
+     "weight": 800,
+     "paint": {
+      "any": [
+       "text",
+       "onSecond",
+       "base"
+      ],
+      "by": "message"
+     }
+    }
+   },
+   "emote": {
+    "size": 150,
+    "alone": 220
+   }
+  },
+  "special": [
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 4,
+      "borderPaint": "accent"
+     }
+    }
+   },
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title",
+      "value"
+     ]
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "padX": 28,
+      "padY": 14,
+      "radius": 40
+     },
+     "avatar": {
+      "size": 60,
+      "gap": 3,
+      "x": -13
+     },
+     "name": {
+      "face": {
+       "size": 22,
+       "weight": 600,
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "size": 22,
+       "weight": 800,
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "size": 26,
+       "paint": "onAccent"
+      }
+     },
+     "maxLines": 5
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 0,
+    "y": 0
+   },
+   "leave": {
+    "ms": 260,
+    "scale": 60
+   }
+  },
+  "spot": {
+   "room": "over",
+   "size": 115,
+   "card": {
+    "plan": "stack",
+    "parts": [
+     "name"
+    ],
+    "maxLines": 0,
+    "frame": {
+     "fit": "hug",
+     "paint": "accent",
+     "radius": 34,
+     "padX": 28,
+     "padY": 16,
+     "shadow": {
+      "y": 6,
+      "blur": 28,
+      "alpha": 30
+     }
+    },
+    "name": {
+     "face": {
+      "size": 20,
+      "weight": 600,
+      "paint": "onAccent"
+     }
+    },
+    "text": {
+     "face": {
+      "paint": "onAccent"
+     }
+    }
+   }
+  },
+  "combo": {
+   "at": "bottom",
+   "room": "over",
+   "size": 130,
+   "tiers": false,
+   "count": {
+    "size": 32,
+    "italic": false,
+    "paint": "onAccent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "paint": "accent",
+     "radius": 200,
+     "padX": 28,
+     "padY": 10,
+     "shadow": {
+      "y": 6,
+      "blur": 28,
+      "alpha": 30
+     }
+    },
+    "text": {
+     "face": {
+      "paint": "onAccent"
+     }
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "studio",
+   "name": {
+    "en": "Studio",
+    "ru": "Студия",
+    "uk": "Студія"
+   },
+   "colors": {
+    "accent": "#d3f840",
+    "second": "#6a4dff",
+    "base": "#f5f2ea",
+    "text": "#141416"
+   }
+  },
+  {
+   "id": "coral",
+   "name": {
+    "en": "Coral",
+    "ru": "Коралл",
+    "uk": "Корал"
+   },
+   "colors": {
+    "accent": "#ffd84a",
+    "second": "#ff5a4a",
+    "base": "#ffffff",
+    "text": "#1c1b2e"
+   }
+  },
+  {
+   "id": "forest",
+   "name": {
+    "en": "Forest",
+    "ru": "Лес",
+    "uk": "Ліс"
+   },
+   "colors": {
+    "accent": "#ffb03a",
+    "second": "#1f7a55",
+    "base": "#e6f2df",
+    "text": "#12291f"
+   }
+  },
+  {
+   "id": "sorbet",
+   "name": {
+    "en": "Pastel",
+    "ru": "Пастель",
+    "uk": "Пастель"
+   },
+   "colors": {
+    "accent": "#ffe574",
+    "second": "#c6b6ff",
+    "base": "#ffd3e4",
+    "text": "#2b2140"
+   }
+  },
+  {
+   "id": "blue",
+   "name": {
+    "en": "Blue",
+    "ru": "Синий",
+    "uk": "Синій"
+   },
+   "colors": {
+    "accent": "#ff7a2f",
+    "second": "#1f5bff",
+    "base": "#e8f0ff",
+    "text": "#0b1433"
+   }
+  }
+ ]
+}

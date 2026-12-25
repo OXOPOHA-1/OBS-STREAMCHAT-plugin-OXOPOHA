@@ -1,6 +1,6 @@
 //! The normalized chat message every platform connector produces and every page consumes.
 //!
-//! The JSON shape is a wire contract with the pages in `web/` (see the design notes ("events-and-messages", kept outside this repository)):
+//! The JSON shape is a wire contract with the pages in `web/`:
 //! optional fields are omitted rather than sent as `null`, exactly like the pages expect.
 
 use serde::{Deserialize, Serialize};
@@ -80,6 +80,11 @@ pub struct Message {
     /// Demo message from the "Test" button: never deduped, never kept in history.
     #[serde(default, skip_serializing_if = "is_false")]
     pub test: bool,
+    /// Which watched channel it was read in: `twitch:<login>`, `kick:<slug>`,
+    /// `youtube:<channel id>`. `channel` cannot tell, on YouTube it is a title that others may
+    /// carry too. Pages do not get it.
+    #[serde(skip)]
+    pub source: String,
 }
 
 impl Message {
@@ -107,6 +112,7 @@ impl Message {
             rk: None,
             cmd: false,
             test: false,
+            source: String::new(),
         }
     }
 
@@ -237,15 +243,19 @@ impl Badge {
 }
 
 /// Marks a message as a special event. `label` is ready to show.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct EventInfo {
-    /// `superchat`, `member`, `bits`, `sub`, `raid`, `announce`, `reward`, `follow`.
+    /// `superchat`, `member`, `bits`, `sub`, `raid`, `announce`, `reward`, `follow`, `notice`
+    /// (anything else the platform announces).
     #[serde(rename = "type")]
     pub kind: String,
     pub label: String,
     /// `#rrggbb` accent, when the platform provides one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    /// Somebody gives this to others: subscriptions and memberships.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub gift: bool,
 }
 
 /// Why a message disappeared (shown in docks next to the struck-through text).

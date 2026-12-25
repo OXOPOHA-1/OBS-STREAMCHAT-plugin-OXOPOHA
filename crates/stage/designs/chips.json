@@ -1,0 +1,355 @@
+{
+ "id": "chips",
+ "group": "cards",
+ "order": 20,
+ "name": {
+  "en": "Bricks",
+  "ru": "Кирпичики",
+  "uk": "Цеглинки"
+ },
+ "about": {
+  "en": "Small boxes close together, each with the badge of its platform",
+  "ru": "Небольшие блоки вплотную, у каждого значок платформы",
+  "uk": "Невеликі блоки впритул, у кожного значок платформи"
+ },
+ "size": [
+  520,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 4,
+   "pad": 14
+  },
+  "card": {
+   "plan": "line",
+   "parts": [
+    "icon",
+    "badges",
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 7,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 91,
+    "radius": 9,
+    "padX": 12,
+    "padY": 6
+   },
+   "icon": {
+    "size": 66,
+    "ink": "paint",
+    "paint": "#0c0d10",
+    "tag": {
+     "on": true,
+     "paint": "platform",
+     "alpha": 100,
+     "radius": 5,
+     "padX": 4,
+     "padY": 4
+    }
+   },
+   "badge": {
+    "size": 104
+   },
+   "sign": {
+    "size": 72,
+    "paint": "second",
+    "tag": {
+     "on": true,
+     "paint": "onSecond",
+     "alpha": 100,
+     "radius": 5,
+     "padX": 3,
+     "padY": 3
+    }
+   },
+   "name": {
+    "face": {
+     "size": 21,
+     "weight": 700,
+     "paint": "soft",
+     "line": 136
+    }
+   },
+   "text": {
+    "face": {
+     "font": "TikTok Sans, Segoe UI Variable Text",
+     "size": 21,
+     "weight": 500,
+     "line": 136
+    }
+   },
+   "value": {
+    "face": {
+     "size": 21,
+     "weight": 700,
+     "paint": "text"
+    }
+   },
+   "title": {
+    "face": {
+     "size": 21,
+     "weight": 500,
+     "paint": "text"
+    },
+    "before": ""
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "sign",
+      "name",
+      "title"
+     ],
+     "frame": {
+      "paint": "second",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "events-with-text",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "title": {
+      "face": {
+       "weight": 700
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "icon",
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100
+     },
+     "icon": {
+      "paint": "accent",
+      "tag": {
+       "paint": "onAccent"
+      }
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent"
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 140,
+    "y": 8,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 120
+   },
+   "shift": 160
+  },
+  "combo": {
+   "tiers": false,
+   "count": {
+    "size": 24,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#ff6b3d",
+    "second": "#5a35d6",
+    "base": "#0c0d10",
+    "text": "#f3f3f5"
+   }
+  },
+  {
+   "id": "milk",
+   "name": {
+    "en": "Milk",
+    "ru": "Молоко",
+    "uk": "Молоко"
+   },
+   "colors": {
+    "accent": "#ff6b3d",
+    "second": "#5a35d6",
+    "base": "#ffffff",
+    "text": "#1a1b1f"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 97
+     }
+    },
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  },
+  {
+   "id": "slate",
+   "name": {
+    "en": "Slate",
+    "ru": "Сланец",
+    "uk": "Сланець"
+   },
+   "colors": {
+    "accent": "#6ff0c8",
+    "second": "#3b66e0",
+    "base": "#202b3f",
+    "text": "#eaf0fa"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 94
+     }
+    }
+   }
+  },
+  {
+   "id": "plum",
+   "name": {
+    "en": "Plum",
+    "ru": "Слива",
+    "uk": "Слива"
+   },
+   "colors": {
+    "accent": "#ffc14d",
+    "second": "#b8398f",
+    "base": "#2b1233",
+    "text": "#f5eaf7"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 94
+     }
+    }
+   }
+  },
+  {
+   "id": "electric",
+   "name": {
+    "en": "Electric",
+    "ru": "Электрик",
+    "uk": "Електрик"
+   },
+   "colors": {
+    "accent": "#ffe14a",
+    "second": "#0a1140",
+    "base": "#2340f5",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 96
+     },
+     "icon": {
+      "paint": "#0a1140",
+      "tag": {
+       "paint": "#ffffff"
+      }
+     },
+     "name": {
+      "face": {
+       "paint": "#ffffff"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "#dfe5ff"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

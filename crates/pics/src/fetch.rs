@@ -48,7 +48,7 @@ const PIECE_TRIES: u32 = 6;
 const MAX_REDIRECTS: usize = 5;
 /// A download slower than this counts as slow in the statistics.
 const SLOW: Duration = Duration::from_secs(5);
-const ACCEPT: &str = "image/avif,image/webp,image/apng,image/*,*/*;q=0.8";
+const ACCEPT: &str = "image/webp,image/apng,image/*,*/*;q=0.8";
 
 /// Why an image did not download.
 #[derive(Clone, Debug, PartialEq, Eq)]

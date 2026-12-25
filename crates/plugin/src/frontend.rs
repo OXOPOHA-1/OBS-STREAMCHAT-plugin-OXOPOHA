@@ -24,6 +24,8 @@ fn hotkey_ids() -> std::sync::MutexGuard<'static, Vec<(usize, &'static HotkeySpe
     HOTKEY_IDS.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+/// Tells the engine. While it is starting nothing is told: it begins by reading the state of
+/// things itself.
 fn send(event: HostEvent) {
     if let Some(backend) = state::backend() {
         backend.event(event);
@@ -92,13 +94,21 @@ unsafe extern "C" fn on_event(event: c_int, _private: *mut c_void) {
             sys::OBS_FRONTEND_EVENT_STREAMING_STARTED => send(HostEvent::StreamingStarted),
             sys::OBS_FRONTEND_EVENT_STREAMING_STOPPED => send(HostEvent::StreamingStopped),
             sys::OBS_FRONTEND_EVENT_FINISHED_LOADING => {
-                host::refresh_theme();
+                // Also tells the engine what else OBS has by now: the dock.
+                let dark = host::refresh_theme();
+                send(HostEvent::Theme { dark });
+                dock::theme_changed();
                 resize::connect_existing_scenes();
+                resize::set_loading(false);
                 dock::show_first_time();
                 sources::changed();
             }
+            sys::OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGING | sys::OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP => {
+                resize::set_loading(true);
+            }
             sys::OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGED => {
                 resize::connect_existing_scenes();
+                resize::set_loading(false);
                 sources::changed();
             }
             // Which scene is being edited decides which chat counts as selected.
@@ -109,6 +119,7 @@ unsafe extern "C" fn on_event(event: c_int, _private: *mut c_void) {
             sys::OBS_FRONTEND_EVENT_THEME_CHANGED => {
                 let dark = host::refresh_theme();
                 send(HostEvent::Theme { dark });
+                dock::theme_changed();
             }
             sys::OBS_FRONTEND_EVENT_EXIT => on_exit(),
             // Other events, including ones newer OBS versions add, are of no interest.
@@ -119,6 +130,7 @@ unsafe extern "C" fn on_event(event: c_int, _private: *mut c_void) {
 
 /// The last moment the frontend and the browser engine are usable.
 fn on_exit() {
+    state::startup().close();
     send(HostEvent::Exit);
     resize::stop();
     sources::stop();

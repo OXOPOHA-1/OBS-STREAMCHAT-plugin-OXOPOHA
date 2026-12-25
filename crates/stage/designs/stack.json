@@ -1,0 +1,424 @@
+{
+ "id": "stack",
+ "group": "bubbles",
+ "order": 30,
+ "name": {
+  "en": "Shades",
+  "ru": "Перелив",
+  "uk": "Перелив"
+ },
+ "about": {
+  "en": "The colour flows from bubble to bubble, one shade further each time",
+  "ru": "Цвет перетекает из пузыря в пузырь, каждый на тон дальше",
+  "uk": "Колір перетікає з бульбашки в бульбашку, кожна на тон далі"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 5,
+   "pad": 14
+  },
+  "scene": {
+   "fadeTop": 7
+  },
+  "card": {
+   "plan": "stack",
+   "join": true,
+   "parts": [
+    "name",
+    "title",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 100,
+    "radius": 6,
+    "sharp": [
+     "topLeft",
+     "topRight",
+     "bottomLeft",
+     "bottomRight"
+    ],
+    "sharpRadius": 22,
+    "padX": 19,
+    "padY": 10,
+    "paint": {
+     "any": [
+      "#cd4c13",
+      "#c63f3a",
+      "#bb3552",
+      "#ad2f65",
+      "#9c2c74",
+      "#892b81",
+      "#752b8a",
+      "#892b81",
+      "#9c2c74",
+      "#ad2f65",
+      "#bb3552",
+      "#c63f3a"
+     ],
+     "by": "message"
+    }
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 600,
+     "paint": "text",
+     "alpha": 84,
+     "line": 122
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 23,
+     "weight": 500,
+     "line": 128
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 17,
+     "weight": 500,
+     "paint": "text",
+     "line": 122
+    }
+   },
+   "value": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": "text",
+     "line": 122
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "second",
+      "borderAlpha": 100
+     },
+     "name": {
+      "face": {
+       "size": 21,
+       "weight": 700,
+       "alpha": 100
+      }
+     },
+     "title": {
+      "face": {
+       "size": 21
+      }
+     },
+     "value": {
+      "face": {
+       "size": 21
+      }
+     }
+    }
+   },
+   {
+    "id": "subs with a message",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "name": {
+      "face": {
+       "size": 17
+      }
+     },
+     "title": {
+      "face": {
+       "size": 17
+      }
+     },
+     "value": {
+      "face": {
+       "size": 17
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent"
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent",
+       "alpha": 100
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "second",
+      "borderAlpha": 100
+     },
+     "name": {
+      "face": {
+       "alpha": 100
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 200,
+    "y": 12,
+    "scale": 97,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 150
+   },
+   "shift": 200
+  },
+  "spot": {
+   "card": {
+    "frame": {
+     "fit": "hug"
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 25,
+    "weight": 800,
+    "italic": false,
+    "paint": "text"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "padX": 24
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "sunset",
+   "name": {
+    "en": "Sunset",
+    "ru": "Закат",
+    "uk": "Захід сонця"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#bb3552",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "ocean",
+   "name": {
+    "en": "Ocean",
+    "ru": "Океан",
+    "uk": "Океан"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#5958da",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#006fde",
+        "#3e64de",
+        "#5958da",
+        "#6d4dd2",
+        "#7c41c6",
+        "#8936b7",
+        "#9429a5",
+        "#8936b7",
+        "#7c41c6",
+        "#6d4dd2",
+        "#5958da",
+        "#3e64de"
+       ],
+       "by": "message"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "lagoon",
+   "name": {
+    "en": "Lagoon",
+    "ru": "Лагуна",
+    "uk": "Лагуна"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#05718c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#037a69",
+        "#067775",
+        "#0b7480",
+        "#05718c",
+        "#036d9b",
+        "#0265b4",
+        "#3056cd",
+        "#0265b4",
+        "#036d9b",
+        "#05718c",
+        "#0b7480",
+        "#067775"
+       ],
+       "by": "message"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "graphite",
+   "name": {
+    "en": "Graphite",
+    "ru": "Графит",
+    "uk": "Графіт"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#ffd23f",
+    "base": "#33343b",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#1b1c20",
+        "#222428",
+        "#2b2c31",
+        "#33343b",
+        "#3c3d44",
+        "#44464e",
+        "#4d4f58",
+        "#44464e",
+        "#3c3d44",
+        "#33343b",
+        "#2b2c31",
+        "#222428"
+       ],
+       "by": "message"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "peach",
+   "name": {
+    "en": "Peach",
+    "ru": "Персик",
+    "uk": "Персик"
+   },
+   "colors": {
+    "accent": "#3a1720",
+    "second": "#c2334f",
+    "base": "#fbe0d1",
+    "text": "#3a1720"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#fdf8f0",
+        "#fbf0e4",
+        "#fbe8da",
+        "#fbe0d1",
+        "#fbd7cb",
+        "#fbcec6",
+        "#fac5c4",
+        "#fbcec6",
+        "#fbd7cb",
+        "#fbe0d1",
+        "#fbe8da",
+        "#fbf0e4"
+       ],
+       "by": "message"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

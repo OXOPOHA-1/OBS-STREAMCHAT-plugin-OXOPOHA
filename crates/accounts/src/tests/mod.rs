@@ -201,7 +201,7 @@ async fn device_flow_pending_slow_down_success() {
     let device = http.requests(Method::Post, DEVICE);
     assert_eq!(
         device[0].body,
-        "client_id=cid&scopes=user%3Awrite%3Achat%20user%3Aread%3Achat%20moderator%3Amanage%3Achat_messages%20moderator%3Amanage%3Abanned_users%20user%3Aread%3Amoderated_channels"
+        "client_id=cid&scopes=user%3Awrite%3Achat%20moderator%3Amanage%3Achat_messages%20moderator%3Amanage%3Abanned_users%20user%3Aread%3Amoderated_channels"
     );
 
     rig.until("signed in", |r| r.state() == "in").await;
@@ -403,6 +403,316 @@ async fn rejected_refresh_token_means_expired() {
     assert_eq!(again.twitch()["login"], "streamer");
     let err = again.accounts.moderate(moderation(ModAction::Ban, "streamer")).await.unwrap_err();
     assert_eq!(err, t!("Accounts.Error.Expired"));
+}
+
+/// Twitch's single-use refresh tokens: `r1` buys `a2`/`r2`, `r2` buys `a3`/`r3`, and so on; a
+/// spent token is refused. The new token counts from the moment the request arrives.
+fn single_use_tokens(delay: Duration) -> impl FnMut(&fake::Logged) -> Reply + Send {
+    let mut current = 1;
+    move |req: &fake::Logged| {
+        if !req.body.ends_with(&format!("refresh_token=r{current}")) {
+            return oauth_error("Invalid refresh token").delay(delay / 2);
+        }
+        current += 1;
+        tokens(&format!("a{current}"), &format!("r{current}")).delay(delay)
+    }
+}
+
+/// A rig whose access token ran out while the program was closed.
+fn stale_rig(http: &Arc<FakeHttp>) -> Rig {
+    let dir = test_dir();
+    saved_session(&dir, "a1", "r1", 0);
+    base_routes(http);
+    Rig::in_dir(http.clone(), Some("cid"), dir)
+}
+
+#[tokio::test(start_paused = true)]
+async fn failing_refreshes_are_spaced_out() {
+    for failure in [Reply::json(503, json!({})), Reply::error(NetError::Connect("refused".into()))] {
+        let http = FakeHttp::new();
+        http.on(Method::Post, TOKEN, seq(vec![failure]));
+        let rig = stale_rig(&http);
+        rig.accounts.set_channels(vec!["friend".into()]);
+        tokio::time::sleep(Duration::from_secs(600)).await;
+        let tries = http.requests(Method::Post, TOKEN).len();
+        assert!((3..=7).contains(&tries), "{tries} refreshes in 10 minutes");
+        // Never further apart than ten minutes, however long it lasts.
+        tokio::time::sleep(Duration::from_secs(6 * 3600)).await;
+        let times: Vec<Instant> = http.requests(Method::Post, TOKEN).iter().map(|r| r.at).collect();
+        let gaps: Vec<u64> = times.windows(2).map(|w| (w[1] - w[0]).as_secs()).collect();
+        assert_eq!(gaps.iter().max(), Some(&600));
+        assert!(times.len() < 50, "{} refreshes in 6 hours", times.len());
+        assert_eq!(rig.state(), "in", "an outage is no reason to sign out");
+
+        // Once Twitch answers again, the rights that could not be read appear too.
+        http.on(Method::Post, TOKEN, single_use_tokens(Duration::ZERO));
+        let friend = json!({ "data": [{ "broadcaster_id": "200", "broadcaster_login": "friend" }] });
+        http.on(Method::Get, MODERATED, seq(vec![Reply::json(200, friend)]));
+        tokio::time::sleep(Duration::from_secs(601)).await;
+        assert_eq!(rig.saved().unwrap().refresh, "r2");
+        assert_eq!(rig.twitch()["channels"]["friend"]["moderate"], true);
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn failing_validation_is_spaced_out() {
+    let http = FakeHttp::new();
+    http.on(Method::Get, VALIDATE, seq(vec![Reply::error(NetError::Connect("refused".into()))]));
+    let _rig = signed_in_rig(http.clone()).await;
+    tokio::time::sleep(Duration::from_secs(600)).await;
+    // At 0, 1, 3 and 7 minutes.
+    assert_eq!(http.requests(Method::Get, VALIDATE).len(), 4);
+}
+
+#[tokio::test(start_paused = true)]
+async fn waiting_callers_share_a_failed_refresh() {
+    let http = FakeHttp::new();
+    let slow = Reply::error(NetError::Timeout { received: false }).delay(Duration::from_secs(10));
+    http.on(Method::Post, TOKEN, seq(vec![slow]));
+    let rig = stale_rig(&http);
+    for n in 0..5 {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        rig.accounts.set_channels(vec![format!("friend{n}")]);
+    }
+    // The keeper and all five reloads were waiting. The last reload then goes on to its second
+    // question, which is a new caller and may try once more.
+    tokio::time::sleep(Duration::from_secs(30)).await;
+    assert_eq!(http.requests(Method::Post, TOKEN).len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_cancelled_caller_does_not_lose_the_new_token() {
+    let http = FakeHttp::new();
+    http.on(Method::Post, TOKEN, single_use_tokens(Duration::from_secs(3)));
+    http.on(Method::Post, CHAT, |req: &fake::Logged| match req.header("authorization") {
+        Some("Bearer a1") => helix_error(401, "Invalid OAuth token"),
+        _ => Reply::json(200, json!({ "data": [{ "message_id": "m", "is_sent": true }] })),
+    });
+    let rig = signed_in_rig(http.clone()).await;
+    // Warm up, so that only the send below needs the refresh.
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let send = rig.accounts.send(Platform::Twitch, "friend", "hello", None);
+    assert!(tokio::time::timeout(Duration::from_secs(1), send).await.is_err(), "the page went away");
+    assert_eq!(rig.saved().unwrap().refresh, "r1");
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    assert_eq!(rig.saved().unwrap().refresh, "r2");
+    assert_eq!(rig.accounts.send(Platform::Twitch, "friend", "hello", None).await, Ok(()));
+    assert_eq!(http.requests(Method::Post, TOKEN).len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_new_channel_list_does_not_cancel_a_refresh() {
+    let http = FakeHttp::new();
+    http.on(Method::Post, TOKEN, single_use_tokens(Duration::from_secs(3)));
+    let rig = stale_rig(&http);
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(http.requests(Method::Post, TOKEN).len(), 1);
+    rig.accounts.set_channels(vec!["friend".into()]);
+    tokio::time::sleep(Duration::from_secs(10)).await;
+    assert_eq!(http.requests(Method::Post, TOKEN).len(), 1);
+    assert_eq!((rig.state().as_str(), rig.saved().unwrap().refresh.as_str()), ("in", "r2"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn signing_out_during_a_refresh_leaves_nothing_behind() {
+    let http = FakeHttp::new();
+    http.on(Method::Post, TOKEN, single_use_tokens(Duration::from_secs(3)));
+    http.on(Method::Post, REVOKE, seq(vec![Reply::json(200, json!({}))]));
+    let rig = stale_rig(&http);
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    rig.accounts.twitch_logout().await.unwrap();
+    tokio::time::sleep(Duration::from_secs(10)).await;
+    assert_eq!(rig.state(), "out");
+    assert!(rig.saved().is_none());
+    let revoked: Vec<String> = http.requests(Method::Post, REVOKE).into_iter().map(|r| r.body).collect();
+    assert_eq!(revoked, ["client_id=cid&token=a1", "client_id=cid&token=a2"]);
+}
+
+/// Not paused: the wait at exit blocks a real thread.
+#[test]
+fn stopping_waits_a_moment_for_a_refresh_on_its_way() {
+    for (delay, saved) in [(300, "r2"), (600_000, "r1")] {
+        let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_time().build().unwrap();
+        let http = FakeHttp::new();
+        http.on(Method::Post, TOKEN, single_use_tokens(Duration::from_millis(delay)));
+        let rig = rt.block_on(async { stale_rig(&http) });
+        while http.requests(Method::Post, TOKEN).is_empty() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let started = std::time::Instant::now();
+        rig.accounts.stop();
+        assert!(started.elapsed() < Duration::from_secs(60), "a stalled refresh does not hold up the exit");
+        // Drops what still waits for an answer, but lets a file being written be finished.
+        rt.shutdown_timeout(Duration::from_secs(60));
+        assert_eq!(rig.saved().unwrap().refresh, saved);
+    }
+}
+
+/// Makes saving fail until undone: a folder in the place of the file.
+fn block_file(dir: &Path) {
+    std::fs::remove_file(dir.join("accounts.dat")).unwrap();
+    std::fs::create_dir_all(dir.join("accounts.dat/held")).unwrap();
+}
+
+fn unblock_file(dir: &Path) {
+    std::fs::remove_dir_all(dir.join("accounts.dat")).unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_token_that_could_not_be_saved_is_saved_later() {
+    let http = FakeHttp::new();
+    http.on(Method::Post, TOKEN, single_use_tokens(Duration::from_secs(1)));
+    let rig = stale_rig(&http);
+    block_file(&rig.dir);
+    tokio::time::sleep(Duration::from_secs(300)).await;
+    assert_eq!((http.requests(Method::Post, TOKEN).len(), rig.state().as_str()), (1, "in"));
+    // What the file held when it could be read again: the spent token.
+    unblock_file(&rig.dir);
+    saved_session(&rig.dir, "a1", "r1", 0);
+    tokio::time::sleep(Duration::from_secs(61)).await;
+    assert_eq!(rig.saved().unwrap().refresh, "r2");
+    assert_eq!(http.requests(Method::Post, TOKEN).len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn saving_later_respects_what_happened_meanwhile() {
+    // Signed out here, or refreshed by another running copy.
+    for sign_out in [true, false] {
+        let http = FakeHttp::new();
+        http.on(Method::Post, TOKEN, single_use_tokens(Duration::from_secs(1)));
+        http.on(Method::Post, REVOKE, seq(vec![Reply::json(200, json!({}))]));
+        let rig = stale_rig(&http);
+        block_file(&rig.dir);
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        if sign_out {
+            rig.accounts.twitch_logout().await.unwrap();
+        }
+        unblock_file(&rig.dir);
+        if !sign_out {
+            saved_session(&rig.dir, "a3", "r3", 2 * HOURS_4);
+        }
+        tokio::time::sleep(Duration::from_secs(120)).await;
+        rig.accounts.stop();
+        assert_eq!(rig.saved().map(|s| s.refresh), (!sign_out).then(|| "r3".to_string()));
+    }
+}
+
+/// The file can be read but not replaced, as while an antivirus looks at it.
+#[cfg(windows)]
+#[tokio::test(start_paused = true)]
+async fn a_file_that_changed_after_a_failed_save_belongs_to_another_copy() {
+    use std::os::windows::fs::OpenOptionsExt;
+    const SHARE_READ: u32 = 1;
+    for (change, left) in [(None, Some("r2")), (Some("other"), Some("other")), (Some(""), None)] {
+        let http = FakeHttp::new();
+        http.on(Method::Post, TOKEN, single_use_tokens(Duration::from_secs(1)));
+        let rig = stale_rig(&http);
+        let file = rig.dir.join("accounts.dat");
+        let held = std::fs::File::options().read(true).share_mode(SHARE_READ).open(&file).unwrap();
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        assert_eq!(rig.saved().unwrap().refresh, "r1");
+        drop(held);
+        match change {
+            None => {}
+            Some("") => TokenFile::new(&rig.dir).remove(),
+            Some(refresh) => saved_session(&rig.dir, "a", refresh, 1000),
+        }
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        assert_eq!(rig.saved().map(|s| s.refresh).as_deref(), left);
+    }
+}
+
+/// Not paused: the attempts at exit block a real thread.
+#[test]
+fn a_token_that_could_not_be_saved_is_saved_at_exit() {
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_time().build().unwrap();
+    let http = FakeHttp::new();
+    http.on(Method::Post, TOKEN, single_use_tokens(Duration::from_millis(500)));
+    let rig = rt.block_on(async {
+        let rig = stale_rig(&http);
+        block_file(&rig.dir);
+        rig
+    });
+    while http.requests(Method::Post, TOKEN).is_empty() {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let dir = rig.dir.clone();
+    let freed = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(650));
+        unblock_file(&dir);
+    });
+    rig.accounts.stop();
+    freed.join().unwrap();
+    rt.shutdown_timeout(Duration::from_secs(60));
+    assert_eq!(rig.saved().unwrap().refresh, "r2");
+}
+
+// ---- two running copies, one token file ----
+
+#[tokio::test(start_paused = true)]
+async fn two_copies_refreshing_at_once_both_stay_signed_in() {
+    let http = FakeHttp::new();
+    http.on(Method::Post, TOKEN, single_use_tokens(Duration::from_secs(2)));
+    let one = signed_in_rig(http.clone()).await;
+    let two = Rig::in_dir(http.clone(), Some("cid"), one.dir.clone());
+    tokio::time::sleep(Duration::from_secs(14_000 - 300 + 30)).await;
+    // Both sent r1; the refused one found r2 in the file.
+    assert_eq!(http.requests(Method::Post, TOKEN).len(), 2);
+    assert_eq!((one.state().as_str(), two.state().as_str()), ("in", "in"));
+    let saved = one.saved().unwrap();
+    assert_eq!((saved.refresh.as_str(), saved.expired), ("r2", false));
+    http.on(Method::Post, CHAT, seq(vec![Reply::json(200, json!({ "data": [{ "is_sent": true }] }))]));
+    for rig in [&one, &two] {
+        assert_eq!(rig.accounts.send(Platform::Twitch, "friend", "hello", None).await, Ok(()));
+    }
+    assert!(http.requests(Method::Post, CHAT).iter().all(|r| r.header("authorization") == Some("Bearer a2")));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_token_refreshed_by_another_copy_is_taken_from_the_file() {
+    let http = FakeHttp::new();
+    http.on(Method::Post, TOKEN, single_use_tokens(Duration::ZERO));
+    let rig = stale_rig(&http);
+    saved_session(&rig.dir, "a2", "r2", HOURS_4);
+    tokio::time::sleep(Duration::from_secs(10)).await;
+    assert!(http.requests(Method::Post, TOKEN).is_empty());
+    let moderated = http.requests(Method::Get, MODERATED).pop().unwrap();
+    assert_eq!(moderated.header("authorization"), Some("Bearer a2"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_older_token_in_the_file_is_not_taken() {
+    let http = FakeHttp::new();
+    http.on(Method::Post, TOKEN, single_use_tokens(Duration::ZERO));
+    let rig = stale_rig(&http);
+    tokio::time::sleep(Duration::from_secs(10)).await;
+    assert_eq!(rig.saved().unwrap().refresh, "r2");
+    // As if saving r2 had failed.
+    saved_session(&rig.dir, "a1", "r1", 0);
+    tokio::time::sleep(Duration::from_secs(4 * 3600)).await;
+    assert_eq!((rig.state().as_str(), rig.saved().unwrap().refresh.as_str()), ("in", "r3"));
+    assert_eq!(http.requests(Method::Post, TOKEN).len(), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn expiring_leaves_what_another_copy_wrote() {
+    let other_account = |dir: &Path| {
+        let mut saved = TokenFile::new(dir).load();
+        let twitch = saved.twitch.as_mut().unwrap();
+        (twitch.user_id, twitch.refresh) = ("200".into(), "other".into());
+        TokenFile::new(dir).save(&saved).unwrap();
+    };
+    let signed_out = |dir: &Path| TokenFile::new(dir).remove();
+    for (change, left) in [(other_account as fn(&Path), Some("other")), (signed_out, None)] {
+        let http = FakeHttp::new();
+        http.on(Method::Post, TOKEN, seq(vec![oauth_error("Invalid refresh token")]));
+        let rig = stale_rig(&http);
+        change(&rig.dir);
+        rig.until("expired", |r| r.state() == "expired").await;
+        let saved = rig.saved();
+        assert_eq!(saved.as_ref().map(|s| s.refresh.as_str()), left);
+        assert!(saved.is_none_or(|s| !s.expired));
+    }
 }
 
 // ---- capabilities ----
@@ -694,6 +1004,29 @@ async fn errors_are_translated() {
         assert_eq!(ek, rk);
         assert_eq!(placeholders(ev), placeholders(rv), "{ek}");
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_slow_twitch_is_reported_before_the_page_gives_up() {
+    let _lang = LANG.lock().await;
+    i18n::set_lang(Lang::En);
+    let http = FakeHttp::new();
+    let rig = signed_in_rig(http.clone()).await;
+    let ok = Reply::json(200, json!({ "data": [{ "is_sent": true }] }));
+    http.on(Method::Post, CHAT, seq(vec![ok.clone().delay(Duration::from_secs(14))]));
+    let started = Instant::now();
+    let late = Err(t!("Accounts.Error.NoAnswer"));
+    assert_eq!(rig.accounts.send(Platform::Twitch, "friend", "hi", None).await, late);
+    assert_eq!(started.elapsed().as_secs(), 12);
+
+    // Several calls, each quick enough by itself, share one deadline.
+    http.on(Method::Get, USERS, |req: &fake::Logged| users_answer(&req.url).delay(Duration::from_secs(7)));
+    http.on(Method::Post, BANS, seq(vec![ok.delay(Duration::from_secs(7))]));
+    let mut ban = moderation(ModAction::Ban, "streamer");
+    ban.user_name = Some("Stranger".into());
+    let started = Instant::now();
+    assert_eq!(rig.accounts.moderate(ban).await, late);
+    assert_eq!(started.elapsed().as_secs(), 12);
 }
 
 // ---- no application id ----

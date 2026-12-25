@@ -1,0 +1,174 @@
+{
+ "id": "bubbles",
+ "group": "first",
+ "order": 40,
+ "name": {
+  "en": "Bubbles",
+  "ru": "Пузыри",
+  "uk": "Бульбашки"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "colors": {
+   "base": "#1f2430"
+  },
+  "flow": {
+   "gap": 8,
+   "whole": false
+  },
+  "card": {
+   "nameWidth": 40,
+   "partGap": 4,
+   "bodyGap": 1.5,
+   "frame": {
+    "fit": "hug",
+    "alpha": 88,
+    "radius": 18,
+    "sharp": [
+     "bottomLeft"
+    ],
+    "sharpRadius": 5.5,
+    "padY": 7,
+    "borderPaint": "#ffffff"
+   },
+   "avatar": {
+    "size": 19
+   },
+   "name": {
+    "face": {
+     "size": 15,
+     "weight": 600
+    }
+   },
+   "text": {
+    "even": false
+   },
+   "title": {
+    "face": {
+     "size": 16,
+     "paint": "text"
+    }
+   },
+   "emote": {
+    "alone": 248
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "paid",
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "frame": {
+      "stripe": "left",
+      "stripePaint": "event",
+      "washAlpha": 32
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "stripe": "left",
+      "stripePaint": "event",
+      "wash": "event",
+      "washAlpha": 24
+     }
+    }
+   }
+  ],
+  "spot": {
+   "size": 125,
+   "card": {
+    "plan": "stack",
+    "bodyGap": 1.5,
+    "frame": {
+     "on": true,
+     "fit": "wide",
+     "alpha": 88,
+     "radius": 18,
+     "sharp": [],
+     "padX": 14,
+     "padY": 9.5,
+     "stripe": "left"
+    },
+    "name": {
+     "after": "",
+     "face": {
+      "size": 16
+     }
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 180,
+     "y": -8,
+     "scale": 98,
+     "ease": "soft"
+    },
+    "leave": {
+     "ms": 180,
+     "y": -6,
+     "scale": 100
+    }
+   }
+  },
+  "combo": {
+   "count": {
+    "size": 29,
+    "weight": 900,
+    "glow": {
+     "size": 7,
+     "paint": "event",
+     "power": 60
+    },
+    "shadow": {
+     "alpha": 70,
+     "blur": 0
+    },
+    "spacing": -0.5
+   },
+   "card": {
+    "frame": {
+     "on": true,
+     "paint": "#14161b",
+     "fit": "wide",
+     "alpha": 86,
+     "radius": 18,
+     "sharp": [],
+     "border": 1.5,
+     "borderPaint": "event",
+     "borderAlpha": 60
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 480,
+    "y": 0,
+    "scale": 20,
+    "ease": "back"
+   },
+   "leave": {
+    "ms": 180
+   },
+   "shift": 320,
+   "shiftEase": "soft"
+  }
+ }
+}

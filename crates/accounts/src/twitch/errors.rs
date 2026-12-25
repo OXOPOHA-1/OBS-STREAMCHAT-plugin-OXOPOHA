@@ -12,7 +12,7 @@ use streamchat_core::t;
 use super::oauth::error_message;
 
 /// Why a call to Twitch did not succeed.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) enum CallError {
     Net(NetError),
     /// Nobody is signed in.

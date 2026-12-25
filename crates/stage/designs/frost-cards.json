@@ -1,0 +1,350 @@
+{
+ "id": "frost-cards",
+ "group": "glass",
+ "order": 30,
+ "name": {
+  "en": "Glass with pictures",
+  "ru": "Стекло с аватарками",
+  "uk": "Скло з аватарками"
+ },
+ "about": {
+  "en": "Frosted cards with the picture sitting on their edge",
+  "ru": "Матовые карточки, аватарка сидит прямо на краю",
+  "uk": "Матові картки, аватарка сидить просто на краю"
+ },
+ "size": [
+  490,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 13,
+   "pad": 20,
+   "width": 96
+  },
+  "card": {
+   "plan": "side",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "text",
+   "partGap": 9,
+   "bodyGap": 1,
+   "frame": {
+    "fit": "hug",
+    "alpha": 60,
+    "frost": 20,
+    "radius": 22,
+    "padX": 19,
+    "out": 19,
+    "padY": 12,
+    "stripe": "left",
+    "stripeWidth": 16,
+    "stripePaint": "#00000000",
+    "wash": {
+     "fade": [
+      "#ffffff",
+      "#ffffff2e",
+      "#ffffff14"
+     ],
+     "angle": 60
+    },
+    "washAlpha": 14,
+    "border": 1,
+    "borderPaint": {
+     "fade": [
+      "#ffffff99",
+      "#ffffff26",
+      "#ffffff40"
+     ],
+     "angle": 60
+    },
+    "shadow": {
+     "y": 6,
+     "blur": 22,
+     "alpha": 24
+    }
+   },
+   "avatar": {
+    "size": 56,
+    "out": true,
+    "gap": 0,
+    "y": 14,
+    "border": 3,
+    "borderPaint": "#ffffff"
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 600,
+     "paint": "text",
+     "alpha": 82,
+     "line": 126
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 23,
+     "weight": 500,
+     "line": 133
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 23,
+     "weight": 700,
+     "paint": "text"
+    }
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "text"
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "frame": {
+      "wash": "second",
+      "washAlpha": 62
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "titleAt": "none",
+     "frame": {
+      "paint": "accent",
+      "alpha": 92,
+      "washAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 88
+     }
+    }
+   }
+  ],
+  "spot": {
+   "at": "topLeft",
+   "size": 125,
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "alpha": 66,
+     "padX": 15.2,
+     "out": 15.2
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 300,
+     "scale": 94,
+     "ease": "soft"
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 120,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 24,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "stripe": "none",
+     "padX": 20,
+     "out": 0,
+     "padY": 9
+    },
+    "text": {
+     "face": {
+      "weight": 700
+     }
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 260,
+     "scale": 92,
+     "ease": "soft"
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 14,
+    "scale": 97,
+    "ease": "soft"
+   },
+   "leave": {
+    "ms": 180
+   },
+   "shift": 220
+  }
+ },
+ "themes": [
+  {
+   "id": "graphite",
+   "name": {
+    "en": "Graphite",
+    "ru": "Графит",
+    "uk": "Графіт"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#5b2fe0",
+    "base": "#10121a",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белые",
+    "uk": "Білі"
+   },
+   "colors": {
+    "accent": "#14161c",
+    "second": "#b9a4ff",
+    "base": "#ffffff",
+    "text": "#14161c"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 74,
+      "washAlpha": 30,
+      "borderPaint": {
+       "fade": [
+        "#ffffff",
+        "#ffffff99"
+       ],
+       "angle": 60
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "ocean",
+   "name": {
+    "en": "Ocean",
+    "ru": "Океан",
+    "uk": "Океан"
+   },
+   "colors": {
+    "accent": "#ffd166",
+    "second": "#0056c1",
+    "base": "#04357f",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 66
+     }
+    }
+   }
+  },
+  {
+   "id": "moss",
+   "name": {
+    "en": "Moss",
+    "ru": "Мох",
+    "uk": "Мох"
+   },
+   "colors": {
+    "accent": "#dcf07a",
+    "second": "#006a3d",
+    "base": "#0a4327",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 70
+     }
+    }
+   }
+  },
+  {
+   "id": "wine",
+   "name": {
+    "en": "Wine",
+    "ru": "Вино",
+    "uk": "Вино"
+   },
+   "colors": {
+    "accent": "#ffd9b8",
+    "second": "#bb2c54",
+    "base": "#5c0826",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 68
+     }
+    }
+   }
+  }
+ ]
+}

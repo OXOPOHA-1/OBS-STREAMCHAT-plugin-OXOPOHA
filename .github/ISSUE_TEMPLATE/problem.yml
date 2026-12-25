@@ -1,0 +1,33 @@
+name: Something does not work / Что-то не работает
+description: Write in English, Russian or Ukrainian / Пишите по-русски, по-украински или по-английски
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what should happen? / Что происходит и как должно быть?
+      description: A screenshot or a short video says a lot. / Скриншот или короткое видео очень помогают.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How to get there / Как это повторить
+      placeholder: |
+        1. …
+        2. …
+  - type: input
+    id: versions
+    attributes:
+      label: Versions / Версии
+      description: Stream Chat, OBS Studio, Windows
+      placeholder: Stream Chat 2.0.0, OBS 33.0.3, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report / Отчёт
+      description: >-
+        Settings → App → Make a report. It contains no passwords or keys; drop the file here.
+        / Настройки → Программа → Сделать отчёт. Паролей и ключей в нём нет; перетащите файл сюда.

@@ -1,0 +1,310 @@
+{
+ "id": "hairline",
+ "group": "cards",
+ "order": 50,
+ "name": {
+  "en": "Lines",
+  "ru": "Строки",
+  "uk": "Рядки"
+ },
+ "about": {
+  "en": "Name and message in one line, a translucent rim around the box",
+  "ru": "Ник и сообщение в одну строку, вокруг полупрозрачная кромка",
+  "uk": "Нік і повідомлення в один рядок, навколо напівпрозора облямівка"
+ },
+ "size": [
+  540,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 13,
+   "pad": 17
+  },
+  "card": {
+   "plan": "line",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 9,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 94,
+    "radius": 12,
+    "padX": 15,
+    "padY": 9,
+    "shadow": {
+     "y": 0,
+     "blur": 0,
+     "spread": 4,
+     "paint": "text",
+     "alpha": 24
+    },
+    "border": 0
+   },
+   "name": {
+    "face": {
+     "size": 22,
+     "weight": 600,
+     "paint": "text",
+     "alpha": 66,
+     "line": 140
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 450,
+     "line": 140,
+     "spacing": -0.1
+    }
+   },
+   "value": {
+    "face": {
+     "size": 22,
+     "weight": 700,
+     "paint": "text"
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 500,
+     "paint": "text"
+    },
+    "before": ""
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text",
+     "frame": {
+      "wash": "second",
+      "washAlpha": 24,
+      "shadow": {
+       "paint": "second",
+       "alpha": 45
+      }
+     },
+     "name": {
+      "face": {
+       "alpha": 86
+      }
+     }
+    }
+   },
+   {
+    "id": "events-with-text",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "plan": "stack",
+     "parts": [
+      "name",
+      "space",
+      "title"
+     ],
+     "title": {
+      "face": {
+       "weight": 600
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "plan": "stack",
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "shadow": {
+       "paint": "accent",
+       "alpha": 42
+      }
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent",
+       "alpha": 100
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 200,
+    "y": 8,
+    "scale": 96,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 150
+   },
+   "shift": 180
+  },
+  "combo": {
+   "tiers": false,
+   "count": {
+    "size": 26,
+    "weight": 700,
+    "italic": false,
+    "paint": "accent"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#1f6bff",
+    "second": "#1f6bff",
+    "base": "#0a0a0b",
+    "text": "#f1f1f2"
+   }
+  },
+  {
+   "id": "milk",
+   "name": {
+    "en": "Milk",
+    "ru": "Молоко",
+    "uk": "Молоко"
+   },
+   "colors": {
+    "accent": "#1f6bff",
+    "second": "#1f6bff",
+    "base": "#ffffff",
+    "text": "#141417"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 97,
+      "shadow": {
+       "paint": "base",
+       "alpha": 40
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "graphite",
+   "name": {
+    "en": "Graphite",
+    "ru": "Графит",
+    "uk": "Графіт"
+   },
+   "colors": {
+    "accent": "#ff7a45",
+    "second": "#c9ccd6",
+    "base": "#2a2a2f",
+    "text": "#f4f4f5"
+   }
+  },
+  {
+   "id": "pine",
+   "name": {
+    "en": "Pine",
+    "ru": "Хвоя",
+    "uk": "Хвоя"
+   },
+   "colors": {
+    "accent": "#2fd48a",
+    "second": "#2fd48a",
+    "base": "#0b2119",
+    "text": "#e9f3ee"
+   }
+  },
+  {
+   "id": "cobalt",
+   "name": {
+    "en": "Cobalt",
+    "ru": "Кобальт",
+    "uk": "Кобальт"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#0d1dc4",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 96,
+      "shadow": {
+       "alpha": 30
+      }
+     },
+     "name": {
+      "face": {
+       "alpha": 78
+      }
+     }
+    }
+   }
+  }
+ ]
+}

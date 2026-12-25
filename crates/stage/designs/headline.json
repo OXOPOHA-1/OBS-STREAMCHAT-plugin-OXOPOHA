@@ -1,0 +1,291 @@
+{
+ "id": "headline",
+ "group": "cards",
+ "order": 30,
+ "name": {
+  "en": "Headlines",
+  "ru": "Заголовки",
+  "uk": "Заголовки"
+ },
+ "about": {
+  "en": "Small name, large heavy message",
+  "ru": "Маленький ник и крупное жирное сообщение",
+  "uk": "Маленький нік і велике жирне повідомлення"
+ },
+ "size": [
+  500,
+  600
+ ],
+ "design": {
+  "flow": {
+   "gap": 7,
+   "pad": 14
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 1,
+   "reply": false,
+   "frame": {
+    "fit": "hug",
+    "alpha": 96,
+    "radius": 10,
+    "padX": 17,
+    "padY": 11
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 500,
+     "paint": "text",
+     "alpha": 64,
+     "line": 124
+    }
+   },
+   "text": {
+    "face": {
+     "font": "TikTok Sans, Bahnschrift",
+     "size": 32,
+     "weight": 800,
+     "width": 90,
+     "line": 110,
+     "spacing": -0.4
+    }
+   },
+   "value": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": "text",
+     "line": 124
+    }
+   },
+   "title": {
+    "face": {
+     "size": 32,
+     "weight": 800,
+     "width": 90,
+     "paint": "onSecond",
+     "line": 110,
+     "spacing": -0.4
+    },
+    "before": ""
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond",
+       "alpha": 82
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "events-with-text",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title"
+     ],
+     "title": {
+      "face": {
+       "size": 17,
+       "weight": 700,
+       "width": 100,
+       "line": 124,
+       "spacing": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "frame": {
+      "paint": "accent",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent",
+       "alpha": 100
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 3,
+      "borderPaint": "text",
+      "shadow": {
+       "y": 0,
+       "blur": 0,
+       "spread": 3,
+       "paint": "base",
+       "alpha": 100
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "unit": "word",
+    "what": "text",
+    "ms": 170,
+    "each": 38,
+    "y": 16,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 140
+   },
+   "shift": 200
+  },
+  "spot": {
+   "size": 130
+  },
+  "combo": {
+   "tiers": false,
+   "count": {
+    "size": 34,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#e8201c",
+    "second": "#36363f",
+    "base": "#060607",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#e8201c",
+    "second": "#d9dae0",
+    "base": "#ffffff",
+    "text": "#08080a"
+   }
+  },
+  {
+   "id": "navy",
+   "name": {
+    "en": "Navy",
+    "ru": "Тёмно-синий",
+    "uk": "Темно-синій"
+   },
+   "colors": {
+    "accent": "#ffd21f",
+    "second": "#1d56e8",
+    "base": "#0a1a36",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "lilac",
+   "name": {
+    "en": "Lilac",
+    "ru": "Сирень",
+    "uk": "Бузок"
+   },
+   "colors": {
+    "accent": "#5b21e6",
+    "second": "#ffffff",
+    "base": "#dcd0ff",
+    "text": "#1b0f3a"
+   }
+  },
+  {
+   "id": "yellow",
+   "name": {
+    "en": "Yellow",
+    "ru": "Жёлтый",
+    "uk": "Жовтий"
+   },
+   "colors": {
+    "accent": "#0b0b0c",
+    "second": "#ffffff",
+    "base": "#ffdd1f",
+    "text": "#0b0b0c"
+   }
+  }
+ ]
+}

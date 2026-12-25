@@ -2,19 +2,23 @@
   "dock.toolbar": "Действия",
   "dock.chat.aria": "Сообщения чата. Стрелки выбирают сообщение, Shift+F10 открывает его меню",
   "dock.jump": "Новые сообщения",
-  "dock.jumpN": { "one": "{n} новое сообщение", "few": "{n} новых сообщения", "many": "{n} новых сообщений", "other": "{n} новых сообщения" },
+  "dock.jumpN": {
+    "one": "{n} новое сообщение",
+    "few": "{n} новых сообщения",
+    "many": "{n} новых сообщений",
+    "other": "{n} новых сообщения"
+  },
   "dock.raw": "Без фильтров",
   "dock.rawHint": "Сообщения как есть: без цензуры и замен",
-
   "dock.status.aria": "Каналы",
   "dock.status.pfLabel": "{platform}: {state}. Подробности",
   "dock.status.refresh": "Найти эфир сейчас",
   "dock.status.edit": "Каналы",
-
   "dock.btn.test": "Тест",
   "dock.btn.testHint": "Пробные сообщения — посмотреть, как выглядит чат. Их увидят и в OBS",
   "dock.btn.more": "Ещё",
   "dock.btn.settings": "Настройки",
+  "dock.btn.settings.news": "Настройки. Вышла версия {version}",
   "dock.more.clear": "Очистить чат",
   "dock.more.clearHint": "Убирает все сообщения — и в OBS тоже",
   "dock.more.deskShow": "Чат поверх экрана",
@@ -26,12 +30,10 @@
   "dock.more.rawHint": "Сообщения как есть: без цензуры и замен",
   "dock.more.report": "Отправить отчёт",
   "dock.more.reportHint": "Файл для разработчика, если что-то работает не так",
-
   "dock.confirm.test": "Пробные сообщения увидят и зрители в OBS",
   "dock.confirm.testGo": "Показать",
   "dock.confirm.clear": "Очистить чат везде — и в OBS?",
   "dock.confirm.clearGo": "Очистить",
-
   "dock.view.aria": "Показывать",
   "dock.view.all": "Все",
   "dock.view.mentions": "Обращения",
@@ -42,8 +44,12 @@
   "dock.combo.off": "Собирать повторы в комбо ×N и скрывать спам, как на стриме",
   "dock.feat.on": "Выделенное сообщение показано над чатом. Нажмите, чтобы не показывать его здесь.",
   "dock.feat.off": "Показывать выделенное сообщение над чатом",
-  "dock.view.unread": { "one": "{n} новое", "few": "{n} новых", "many": "{n} новых", "other": "{n} новых" },
-
+  "dock.view.unread": {
+    "one": "{n} новое",
+    "few": "{n} новых",
+    "many": "{n} новых",
+    "other": "{n} новых"
+  },
   "dock.notice.noChannels": "Каналы ещё не подключены",
   "dock.notice.setup": "Настроить",
   "dock.notice.problem": "{who}: {text}",
@@ -53,7 +59,6 @@
   "dock.notice.noSource": "Чата ещё нет в вашей сцене",
   "dock.notice.addSource": "Добавить в сцену",
   "dock.notice.noSourceManual": "Чтобы чат был на стриме, добавьте в сцену OBS источник Stream Chat",
-
   "dock.empty.noChannels.title": "Подключите каналы",
   "dock.empty.noChannels.text": "Впишите свой канал на YouTube, Twitch или Kick — и его чат появится здесь.",
   "dock.empty.noChannels.btn": "Настроить каналы",
@@ -65,7 +70,6 @@
   "dock.empty.mentionsOff": "Подсветка обращений выключена.",
   "dock.empty.mentionsSettings": "Настроить обращения",
   "dock.empty.events": "Донатов, подписок и рейдов пока не было.",
-
   "dock.tools.aria": "Действия с сообщением от {name}",
   "dock.tools.unfeature": "Снять выделение",
   "dock.tools.reply": "Ответить",
@@ -76,7 +80,6 @@
   "dock.tools.ban": "Забанить {name}",
   "dock.tools.banAsk": "Бан?",
   "dock.tools.banConfirm": "Нажмите ещё раз, чтобы забанить {name}",
-
   "dock.menu.feature": "Выделить",
   "dock.menu.featureHint": "Показать на стриме отдельно и крупнее",
   "dock.menu.featureStars": "Показать на стриме отдельно — мат будет звёздочками",
@@ -86,7 +89,12 @@
   "dock.menu.featureUntil": "Пока не снимете",
   "dock.menu.featureFor": "На {n} с",
   "dock.menu.queue": "В очередь на выделение",
-  "dock.menu.queueN": {"one": "В очередь (уже {n})", "few": "В очередь (уже {n})", "many": "В очередь (уже {n})", "other": "В очередь (уже {n})"},
+  "dock.menu.queueN": {
+    "one": "В очередь (уже {n})",
+    "few": "В очередь (уже {n})",
+    "many": "В очередь (уже {n})",
+    "other": "В очередь (уже {n})"
+  },
   "dock.menu.reply": "Ответить",
   "dock.menu.hide": "Это сообщение",
   "dock.menu.unhide": "Снова показывать это сообщение",
@@ -101,7 +109,6 @@
   "dock.menu.history": "История сообщений",
   "dock.menu.signIn": "Войдите, чтобы модерировать",
   "dock.menu.notMod": "Ваш аккаунт здесь не модератор",
-
   "dock.mod.delete": "Удалить сообщение",
   "dock.mod.timeout": "Таймаут",
   "dock.mod.timeoutFor": "Таймаут для {name}",
@@ -123,15 +130,30 @@
   "dock.mod.timedOut": "{name} не сможет писать {time}",
   "dock.mod.banned": "{name} забанен",
   "dock.mod.unbanned": "{name} снова может писать",
-  "dock.n.hours": { "one": "{n} час", "few": "{n} часа", "many": "{n} часов", "other": "{n} часа" },
-  "dock.n.days": { "one": "{n} день", "few": "{n} дня", "many": "{n} дней", "other": "{n} дня" },
-
+  "dock.mod.late": "Ответа пока нет. Посмотрите в чат: возможно, уже сработало.",
+  "dock.n.hours": {
+    "one": "{n} час",
+    "few": "{n} часа",
+    "many": "{n} часов",
+    "other": "{n} часа"
+  },
+  "dock.n.days": {
+    "one": "{n} день",
+    "few": "{n} дня",
+    "many": "{n} дней",
+    "other": "{n} дня"
+  },
   "dock.flag.deleted": "удалено",
   "dock.flag.deletedHint": "Модератор удалил это сообщение — в OBS его уже нет",
   "dock.flag.ban": "бан",
   "dock.flag.banHint": "Автора забанили — его сообщения убраны из OBS",
   "dock.flag.timeout": "таймаут",
-  "dock.flag.timeoutN": { "one": "таймаут {n} мин", "few": "таймаут {n} мин", "many": "таймаут {n} мин", "other": "таймаут {n} мин" },
+  "dock.flag.timeoutN": {
+    "one": "таймаут {n} мин",
+    "few": "таймаут {n} мин",
+    "many": "таймаут {n} мин",
+    "other": "таймаут {n} мин"
+  },
   "dock.flag.timeoutHint": "Автору дали таймаут — его сообщения убраны из OBS",
   "dock.flag.ai": "удалено ИИ Kick",
   "dock.flag.aiHint": "Сообщение удалила автомодерация Kick (ИИ) — в OBS его уже нет",
@@ -149,35 +171,53 @@
   "dock.flag.repeatHint": "Одинаковое сообщение — в OBS скрыто",
   "dock.flag.censor": "мат",
   "dock.flag.censorHint": "Мат — в OBS сообщение скрыто",
-
   "dock.onscreen.aria": "Выделенное сейчас",
   "dock.onscreen.label": "Выделено",
   "dock.onscreen.sec": "ещё {n} с",
   "dock.onscreen.untilRemoved": "пока не снимете",
-  "dock.onscreen.queue": { "one": "в очереди {n}", "few": "в очереди {n}", "many": "в очереди {n}", "other": "в очереди {n}" },
+  "dock.onscreen.queue": {
+    "one": "в очереди {n}",
+    "few": "в очереди {n}",
+    "many": "в очереди {n}",
+    "other": "в очереди {n}"
+  },
   "dock.onscreen.next": "Выделить следующее",
   "dock.onscreen.remove": "Снять выделение",
-
   "dock.history.back": "Назад к чату",
   "dock.history.aria": "Сообщения от {name}",
-  "dock.history.count": { "one": "{n} сообщение в этой панели", "few": "{n} сообщения в этой панели", "many": "{n} сообщений в этой панели", "other": "{n} сообщения в этой панели" },
+  "dock.history.count": {
+    "one": "{n} сообщение в этой панели",
+    "few": "{n} сообщения в этой панели",
+    "many": "{n} сообщений в этой панели",
+    "other": "{n} сообщения в этой панели"
+  },
   "dock.history.empty": "В панели больше нет его сообщений.",
-
   "dock.composer.placeholder": "Сообщение в {channel}",
   "dock.composer.offline": "Нет связи со Stream Chat",
   "dock.composer.send": "Отправить",
   "dock.composer.keys": "Enter — отправить, Shift+Enter — новая строка",
   "dock.composer.channel": "Пишете в {channel}. Сменить",
   "dock.composer.channelMenu": "Писать в",
-  "dock.composer.left": { "one": "остался {n} символ", "few": "осталось {n} символа", "many": "осталось {n} символов", "other": "осталось {n} символа" },
-  "dock.composer.over": { "one": "лишний {n} символ", "few": "лишних {n} символа", "many": "лишних {n} символов", "other": "лишних {n} символа" },
+  "dock.composer.left": {
+    "one": "остался {n} символ",
+    "few": "осталось {n} символа",
+    "many": "осталось {n} символов",
+    "other": "осталось {n} символа"
+  },
+  "dock.composer.over": {
+    "one": "лишний {n} символ",
+    "few": "лишних {n} символа",
+    "many": "лишних {n} символов",
+    "other": "лишних {n} символа"
+  },
   "dock.composer.replyTo": "↳ Ответ {name}",
   "dock.composer.cancelReply": "Не отвечать",
-
+  "dock.composer.late": "Ответа пока нет. Посмотрите в чат: сообщение могло дойти.",
+  "dock.composer.putBack": "Вернуть «{text}»",
+  "dock.composer.putBackHint": "Вернуть текст в поле. Он был для {channel}",
   "dock.signin.out": "Войдите, чтобы писать и модерировать",
   "dock.signin.expired": "Войдите заново, чтобы писать и модерировать",
   "dock.signin.pending": "Завершите вход, чтобы писать и модерировать",
-
   "dock.toast.refresh": "Ищу эфиры…",
   "dock.toast.testSent": "Пробные сообщения отправлены",
   "dock.toast.cleared": "Чат очищен",
@@ -188,8 +228,23 @@
   "dock.toast.hiddenMsg": "Сообщение убрано из OBS",
   "dock.toast.hiddenForever": "{name} — скрыт в OBS всегда",
   "dock.toast.hiddenSession": "{name} — скрыт в OBS до конца стрима",
-  "dock.toast.queued": {"one": "В очереди на выделение: {n}", "few": "В очереди на выделение: {n}", "many": "В очереди на выделение: {n}", "other": "В очереди на выделение: {n}"},
+  "dock.toast.queued": {
+    "one": "В очереди на выделение: {n}",
+    "few": "В очереди на выделение: {n}",
+    "many": "В очереди на выделение: {n}",
+    "other": "В очереди на выделение: {n}"
+  },
   "dock.toast.featured": "Сообщение выделено",
   "dock.toast.offscreen": "Выделение снято",
-  "dock.toast.sourceAdded": "Чат добавлен в текущую сцену"
+  "dock.toast.sourceAdded": "Чат добавлен в текущую сцену",
+  "dock.sample.hello": "всем привет, наконец-то успел к началу",
+  "dock.sample.game": "а во что сегодня играем?",
+  "dock.sample.answer": "Добиваем сюжет, потом пара каток с вами",
+  "dock.sample.months": "пять месяцев тут, время летит",
+  "dock.sample.mention": "@{name} сделай игру потише, тебя плохо слышно",
+  "dock.sample.rules": "ссылка на сервер в закрепе, заходите",
+  "dock.sample.gift": "на новый микрофон",
+  "dock.sample.joy": "вот это поворот, не ожидал",
+  "dock.sample.sub": "Подписка · 5 месяцев",
+  "dock.sample.superchat": "Суперчат · 500 ₽"
 }

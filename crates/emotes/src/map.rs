@@ -65,6 +65,12 @@ impl EmoteMap {
         Some(url)
     }
 
+    /// Forgets the `n` codes that were added first.
+    pub(crate) fn drop_oldest(&mut self, n: usize) {
+        self.entries.drain(..n.min(self.entries.len()));
+        self.index = self.entries.iter().enumerate().map(|(i, (name, _))| (name.clone(), i)).collect();
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = (&str, &str)> {
         self.entries.iter().map(|(k, v)| (k.as_str(), v.as_str()))
     }

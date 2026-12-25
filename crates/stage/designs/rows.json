@@ -1,0 +1,307 @@
+{
+ "id": "rows",
+ "group": "cards",
+ "order": 80,
+ "name": {
+  "en": "Table",
+  "ru": "Таблица",
+  "uk": "Таблиця"
+ },
+ "about": {
+  "en": "Names in one column, messages in another",
+  "ru": "Имена в одной колонке, сообщения в другой",
+  "uk": "Імена в одній колонці, повідомлення в іншій"
+ },
+ "size": [
+  580,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 0,
+   "pad": 14
+  },
+  "card": {
+   "plan": "columns",
+   "nameWidth": 33,
+   "parts": [
+    "name"
+   ],
+   "titleAt": "text",
+   "partGap": 23,
+   "bodyGap": 0,
+   "frame": {
+    "alpha": 0,
+    "radius": 0,
+    "padX": 12,
+    "out": 12,
+    "padY": 0,
+    "shadow": {
+     "x": 0,
+     "y": -1,
+     "blur": 0,
+     "paint": "text",
+     "alpha": 12
+    }
+   },
+   "bubble": {
+    "on": true,
+    "fit": "wide",
+    "paint": "text",
+    "alpha": 7,
+    "radius": 0,
+    "padX": 13,
+    "out": 12,
+    "padY": 8
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 600,
+     "paint": "soft",
+     "line": 140
+    },
+    "tag": {
+     "on": true,
+     "paint": "base",
+     "alpha": 50,
+     "radius": 0,
+     "padX": 0,
+     "padY": 0
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 21,
+     "weight": 400,
+     "line": 134
+    }
+   },
+   "title": {
+    "face": {
+     "size": 21,
+     "weight": 700,
+     "paint": "second",
+     "line": 134
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 20,
+     "weight": 800,
+     "paint": "accent",
+     "line": 134
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "bubble": {
+      "paint": "second",
+      "alpha": 24
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "titleAt": "amount",
+     "parts": [
+      "name"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "radius": 0,
+      "padY": 0,
+      "shadow": {
+       "paint": "onAccent",
+       "alpha": 16
+      }
+     },
+     "bubble": {
+      "alpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      },
+      "tag": {
+       "on": false
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "y": 0,
+      "face": {
+       "size": 21,
+       "weight": 800,
+       "paint": "onAccent"
+      },
+      "tag": {
+       "on": false
+      }
+     }
+    }
+   }
+  ],
+  "scene": {
+   "panel": {
+    "on": true,
+    "alpha": 100,
+    "radius": 12,
+    "padX": 12,
+    "padY": 0,
+    "border": 1,
+    "borderAlpha": 11
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 180,
+    "y": 6,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 140
+   },
+   "shift": 180
+  },
+  "spot": {
+   "card": {
+    "titleAt": "none",
+    "frame": {
+     "alpha": 100,
+     "radius": 9,
+     "padX": 9,
+     "padY": 10,
+     "shadow": {
+      "alpha": 0
+     },
+     "border": 1,
+     "borderAlpha": 11
+    }
+   }
+  },
+  "combo": {
+   "tiers": false,
+   "count": {
+    "italic": false,
+    "paint": "second"
+   },
+   "card": {
+    "frame": {
+     "alpha": 100,
+     "radius": 9,
+     "padX": 9,
+     "padY": 10,
+     "shadow": {
+      "alpha": 0
+     },
+     "border": 1,
+     "borderAlpha": 11
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "graphite",
+   "name": {
+    "en": "Graphite",
+    "ru": "Графит",
+    "uk": "Графіт"
+   },
+   "colors": {
+    "accent": "#86efc2",
+    "second": "#86efc2",
+    "base": "#17181c",
+    "text": "#ececef"
+   }
+  },
+  {
+   "id": "milk",
+   "name": {
+    "en": "Milk",
+    "ru": "Молоко",
+    "uk": "Молоко"
+   },
+   "colors": {
+    "accent": "#ffc83d",
+    "second": "#3457e6",
+    "base": "#ffffff",
+    "text": "#17181c"
+   }
+  },
+  {
+   "id": "sea",
+   "name": {
+    "en": "Sea",
+    "ru": "Море",
+    "uk": "Море"
+   },
+   "colors": {
+    "accent": "#ffd37a",
+    "second": "#ffd37a",
+    "base": "#0b2a33",
+    "text": "#ecf6f6"
+   }
+  },
+  {
+   "id": "wine",
+   "name": {
+    "en": "Wine",
+    "ru": "Вино",
+    "uk": "Вино"
+   },
+   "colors": {
+    "accent": "#ff9fb8",
+    "second": "#ff9fb8",
+    "base": "#35101f",
+    "text": "#fbeef2"
+   }
+  },
+  {
+   "id": "cobalt",
+   "name": {
+    "en": "Cobalt",
+    "ru": "Кобальт",
+    "uk": "Кобальт"
+   },
+   "colors": {
+    "accent": "#ffe14a",
+    "second": "#ffe14a",
+    "base": "#1a36c9",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "bubble": {
+      "alpha": 11
+     }
+    }
+   }
+  }
+ ]
+}

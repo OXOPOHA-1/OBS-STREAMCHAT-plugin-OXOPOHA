@@ -9,7 +9,7 @@
   const t = (k, p) => I18n.t(k, p);
   const K = () => window.FilterKit;
   const LIST_MAX = 100;
-  const SWATCHES = ['#FFB020', '#FF6B6B', '#4ADB8B', '#5B8CFF', '#C084FC', '#F472B6'];
+  const SWATCHES = [['#FFB020', 'orange'], ['#FF6B6B', 'red'], ['#4ADB8B', 'green'], ['#5B8CFF', 'blue'], ['#C084FC', 'purple'], ['#F472B6', 'pink']];
   let v = null;
 
   const hex = c => (/^#[0-9a-f]{6}$/i.test(c) ? c : /^#[0-9a-f]{3}$/i.test(c) ? '#' + Array.from(c.slice(1)).map(x => x + x).join('') : '#FFB020');
@@ -62,7 +62,7 @@
     if (!v) return;
     const hl = v.st.get();
     v.on.input.checked = hl.enabled !== false;
-    v.rest.classList.toggle('fx-dim', hl.enabled === false);
+    v.rest.hidden = hl.enabled === false;
     v.words.render(hl.words || []);
     v.users.render(hl.users || []);
     v.overlay.input.checked = !!hl.overlay;
@@ -89,9 +89,13 @@
       v.on = K().switchRow({ id: 'fxHlOn', title: t('filters.hl.on'), hint: t('filters.hl.onHint'), onChange: on => v.st.set('enabled', on) });
 
       // A sample row as the dock draws a mention.
+      const who = h('b', { text: 'night_owl' });
+      const paintWho = () => { who.style.color = Theme.name('#4adb8b'); };
+      paintWho();
+      v.dropTheme = Theme.onchange(paintWho);
       v.sample = h('div.fx-hl-sample', { 'aria-hidden': 'true' }, [
         h('span.fx-hl-time', { text: I18n.time(Date.now()) }),
-        h('b', { text: 'night_owl', style: 'color:#4adb8b' }),
+        who,
         h('span', { text: ' ' + t('filters.hl.sampleText', { name: (K().meNames(ctx)[0] || 'Streamer') }) })]);
 
       v.me = h('ul.fx-chips', { 'aria-labelledby': 'fxMeT' });
@@ -112,8 +116,9 @@
       v.color = h('input.color', { type: 'color', id: 'fxHlColor' });
       v.color.addEventListener('input', () => v.st.set('color', v.color.value.toUpperCase(), 250));
       v.swatches = h('div.fx-swatches', { role: 'group', 'aria-label': t('filters.hl.swatches') });
-      for (const c of SWATCHES) {
-        const b = h('button.fx-swatch', { type: 'button', style: 'background:' + c, dataset: { c }, 'aria-label': c, title: c });
+      for (const [c, name] of SWATCHES) {
+        const label = t('filters.hl.color.' + name);
+        const b = h('button.fx-swatch', { type: 'button', style: 'background:' + c, dataset: { c }, 'aria-label': label, title: label });
         b.addEventListener('click', () => v.st.set('color', c));
         v.swatches.appendChild(b);
       }
@@ -128,7 +133,7 @@
       sync();
     },
     unmount() {
-      if (v) v.st.flush();
+      if (v) { v.st.flush(); v.dropTheme(); }
       v = null;
     },
   });

@@ -11,7 +11,11 @@
 //!
 //! `POST /api/chat-sources` changes one source (`{id, style?, width?, height?}`) or puts every
 //! source on one style (`{all: true, style}`: that style becomes the plugin's style and every
-//! source follows it).
+//! source follows it; empty: they follow the one it has). `{id, fit: [width, height]}` gives a source
+//! that size as far as the canvas allows and keeps it on the canvas; `{id, fit: null}` takes it back.
+//!
+//! Scenes write some styles in another way than pages do (see `styles`). Here they are as pages
+//! write them, and a style that is gone is an empty one: such a source follows the plugin's style.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -22,12 +26,12 @@ use axum::extract::State;
 use axum::response::Response;
 use axum::routing::get;
 use serde_json::{Map, Value, json};
-use streamchat_core::host::{ChatSourceInfo, ChatSourceUpdate};
+use streamchat_core::host::{ChatSize, ChatSourceInfo, ChatSourceUpdate};
 use streamchat_core::t;
 
 use crate::app::Shared;
 use crate::http::{body_object, fail, ok};
-use crate::styles::Styles;
+use crate::styles::{self, Styles};
 
 /// How often the list is re-read while a settings page is open.
 const POLL: Duration = Duration::from_secs(3);
@@ -60,7 +64,16 @@ pub async fn watch(shared: Arc<Shared>) {
 /// explanation; the published list is then left as it was (a busy host is not "no sources").
 pub async fn refresh(shared: &Arc<Shared>) -> Result<Vec<ChatSourceInfo>, String> {
     let host = shared.host.clone();
-    let list = tokio::task::spawn_blocking(move || host.chat_sources()).await.map_err(|_| t!("Api.Err.NoHost"))??;
+    let mut list =
+        tokio::task::spawn_blocking(move || host.chat_sources()).await.map_err(|_| t!("Api.Err.NoHost"))??;
+    shared.config.read(|config| {
+        for source in &mut list {
+            source.style = styles::from_scene(config, &source.style);
+            if !Styles::exists(config, &source.style) {
+                source.style.clear();
+            }
+        }
+    });
     publish(shared, &list);
     Ok(list)
 }
@@ -77,8 +90,7 @@ fn publish(shared: &Shared, list: &[ChatSourceInfo]) {
 }
 
 fn reply(shared: &Shared, list: &[ChatSourceInfo]) -> Response {
-    let default_style = shared.config.read(|c| c.default_style.clone());
-    ok(json!({ "sources": list, "defaultStyle": default_style }))
+    ok(json!({ "sources": list, "defaultStyle": shared.config.read(Styles::in_use) }))
 }
 
 async fn list_get(State(shared): State<Arc<Shared>>) -> Response {
@@ -91,13 +103,18 @@ async fn list_get(State(shared): State<Arc<Shared>>) -> Response {
 /// What a `POST /api/chat-sources` asks for.
 #[derive(Debug, PartialEq)]
 enum Request {
-    /// Every source follows `style`, which becomes the plugin's style.
+    /// Every source follows `style`, which becomes the plugin's style. Empty: the one it has.
     All {
         style: String,
     },
     One {
         id: String,
         update: ChatSourceUpdate,
+    },
+    /// A size that is kept on the canvas; `None`: as it was before.
+    Fit {
+        id: String,
+        size: Option<ChatSize>,
     },
 }
 
@@ -109,19 +126,28 @@ fn parse(body: &Map<String, Value>) -> Option<Request> {
         Some(v) => Some(v.as_str()?.trim().chars().take(MAX_ID).collect::<String>()),
     };
     if body.get("all") == Some(&Value::Bool(true)) {
-        return style.filter(|s| !s.is_empty()).map(|style| Request::All { style });
+        return style.map(|style| Request::All { style });
     }
     let id = body.get("id")?.as_str()?.trim();
     if id.is_empty() || id.len() > MAX_ID {
         return None;
     }
+    let px = |v: &Value| -> Option<u32> {
+        let n = v.as_f64().filter(|n| n.is_finite() && *n >= 1.0)?;
+        Some(n.round().clamp(100.0, 8192.0) as u32)
+    };
+    if let Some(fit) = body.get("fit") {
+        let size = match fit.as_array().map(Vec::as_slice) {
+            Some([width, height]) => Some(ChatSize::new(px(width)?, px(height)?)),
+            None if fit.is_null() => None,
+            _ => return None,
+        };
+        return Some(Request::Fit { id: id.to_string(), size });
+    }
     let side = |key: &str| -> Option<Option<u32>> {
         match body.get(key) {
             None => Some(None),
-            Some(v) => {
-                let n = v.as_f64().filter(|n| n.is_finite() && *n >= 1.0)?;
-                Some(Some(n.round().clamp(100.0, 8192.0) as u32))
-            }
+            Some(v) => px(v).map(Some),
         }
     };
     let zoom = match body.get("zoom") {
@@ -142,26 +168,28 @@ fn parse(body: &Map<String, Value>) -> Option<Request> {
     Some(Request::One { id: id.to_string(), update })
 }
 
-fn style_exists(shared: &Shared, id: &str) -> bool {
-    shared.config.read(|c| Styles::all(c).iter().any(|s| s.id == id))
-}
-
 async fn list_post(State(shared): State<Arc<Shared>>, bytes: Bytes) -> Response {
     let Some(request) = parse(&body_object(&bytes)) else { return fail(t!("Api.Err.BadRequest")) };
     let wanted_style = match &request {
-        Request::All { style } => Some(style.as_str()),
-        Request::One { update, .. } => update.style.as_deref().filter(|s| !s.is_empty()),
+        Request::All { style } => style.as_str(),
+        Request::One { update, .. } => update.style.as_deref().unwrap_or_default(),
+        Request::Fit { .. } => "",
     };
-    if let Some(style) = wanted_style
-        && !style_exists(&shared, style)
-    {
+    if !wanted_style.is_empty() && !shared.config.read(|c| Styles::exists(c, wanted_style)) {
         return fail(t!("Style.Err.Unknown"));
     }
     let result = match request {
         Request::All { style } => all_follow(&shared, &style).await,
-        Request::One { id, update } => {
+        Request::One { id, mut update } => {
+            update.style = update.style.map(|style| shared.config.read(|c| styles::for_scene(c, &style)));
             let host = shared.host.clone();
             tokio::task::spawn_blocking(move || host.update_chat_source(&id, update))
+                .await
+                .unwrap_or_else(|_| Err(String::new()))
+        }
+        Request::Fit { id, size } => {
+            let host = shared.host.clone();
+            tokio::task::spawn_blocking(move || host.fit_chat_source(&id, size))
                 .await
                 .unwrap_or_else(|_| Err(String::new()))
         }
@@ -177,10 +205,12 @@ async fn list_post(State(shared): State<Arc<Shared>>, bytes: Bytes) -> Response 
     }
 }
 
-/// Makes `style` the plugin's style and lets every source follow it.
+/// Makes `style` the plugin's style, unless it is empty, and lets every source follow it.
 async fn all_follow(shared: &Arc<Shared>, style: &str) -> Result<(), String> {
-    Styles::set_default(&shared.config, style).map_err(|e| e.0)?;
-    shared.publish_styles(None);
+    if !style.is_empty() {
+        Styles::set_in_use(&shared.config, style).map_err(|e| e.0)?;
+        shared.publish_styles(None);
+    }
     let list = refresh(shared).await?;
     let host = shared.host.clone();
     tokio::task::spawn_blocking(move || {
@@ -207,7 +237,7 @@ mod tests {
     #[test]
     fn requests_are_read_strictly() {
         assert_eq!(parsed(json!({ "all": true, "style": "neon" })), Some(Request::All { style: "neon".into() }));
-        assert_eq!(parsed(json!({ "all": true, "style": "" })), None);
+        assert_eq!(parsed(json!({ "all": true, "style": "" })), Some(Request::All { style: String::new() }));
         assert_eq!(parsed(json!({ "all": true })), None);
         assert_eq!(
             parsed(json!({ "id": "abc", "style": "" })),
@@ -236,6 +266,11 @@ mod tests {
             })
         );
         assert_eq!(parsed(json!({ "id": "abc", "parts": "everything" })), None);
+        let fit = |size| Some(Request::Fit { id: "abc".into(), size });
+        assert_eq!(parsed(json!({ "id": "abc", "fit": [1280, 460.4] })), fit(Some(ChatSize::new(1280, 460))));
+        assert_eq!(parsed(json!({ "id": "abc", "fit": null })), fit(None));
+        assert_eq!(parsed(json!({ "id": "abc", "fit": [1280] })), None);
+        assert_eq!(parsed(json!({ "id": "abc", "fit": true })), None);
         assert_eq!(parsed(json!({ "id": "abc" })), None, "nothing to change");
         assert_eq!(parsed(json!({ "id": "", "style": "x" })), None);
         assert_eq!(parsed(json!({ "id": "abc", "width": "wide" })), None);

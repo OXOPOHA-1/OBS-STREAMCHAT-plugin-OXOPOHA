@@ -5,7 +5,7 @@
 //! language; a key missing everywhere is shown as is, which makes a forgotten string obvious.
 //!
 //! Placeholders are written `{name}`. Counted strings use the suffixes `.one`, `.few`, `.many`
-//! and `.other` (Russian needs three forms, English two).
+//! and `.other` (Russian and Ukrainian need three forms, English two).
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -17,15 +17,17 @@ use parking_lot::RwLock;
 pub enum Lang {
     En,
     Ru,
+    Uk,
 }
 
 impl Lang {
-    pub const ALL: [Lang; 2] = [Lang::En, Lang::Ru];
+    pub const ALL: [Lang; 3] = [Lang::En, Lang::Ru, Lang::Uk];
 
     pub fn code(self) -> &'static str {
         match self {
             Lang::En => "en",
             Lang::Ru => "ru",
+            Lang::Uk => "uk",
         }
     }
 
@@ -34,6 +36,7 @@ impl Lang {
         match self {
             Lang::En => "en-US",
             Lang::Ru => "ru-RU",
+            Lang::Uk => "uk-UA",
         }
     }
 
@@ -45,7 +48,7 @@ impl Lang {
         Lang::parse(primary).unwrap_or(Lang::En)
     }
 
-    /// Reads a setting value: `ru`, `en`; anything else (including `auto`) is `None`.
+    /// Reads a setting value: `en`, `ru`, `uk`; anything else (including `auto`) is `None`.
     pub fn parse(code: &str) -> Option<Lang> {
         Lang::ALL.into_iter().find(|l| l.code() == code)
     }
@@ -59,7 +62,7 @@ impl Lang {
                     "other"
                 }
             }
-            Lang::Ru => {
+            Lang::Ru | Lang::Uk => {
                 let (d, dd) = (n % 10, n % 100);
                 if d == 1 && dd != 11 {
                     "one"
@@ -225,6 +228,8 @@ mod tests {
         assert_eq!(tn!("T.Bits", 5), "5 bits");
         assert_eq!(t("T.Quote"), "say \"hi\"\nbye");
         assert_eq!(Lang::from_locale("ru-RU"), Lang::Ru);
+        assert_eq!(Lang::from_locale("uk-UA"), Lang::Uk);
         assert_eq!(Lang::from_locale("pt_BR"), Lang::En);
+        assert_eq!(Lang::Uk.plural(22), "few");
     }
 }

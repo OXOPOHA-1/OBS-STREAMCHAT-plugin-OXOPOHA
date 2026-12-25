@@ -1,9 +1,9 @@
 //! Lighter stand-ins for a 7TV emote that will not download.
 //!
 //! 7TV cannot serve files in pieces, and throttled networks cut long downloads. The same emote
-//! exists as AVIF (about half the size, same animation), at 1x scale and as a still frame (a few
-//! kilobytes). A still or smaller emote is better than its name as text; such "degraded" stand-ins
-//! are replaced by the real file in the background.
+//! exists at 1x scale and as a still frame (a few kilobytes). A still or smaller emote is better
+//! than its name as text; such "degraded" stand-ins are replaced by the real file in the
+//! background. 7TV has everything as AVIF too, but that can only be shown by a browser.
 
 /// One URL to try for an image.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -26,15 +26,15 @@ pub(crate) fn variants(url: &str) -> Vec<Variant> {
     let original = Variant::new(url.to_string(), false, false);
     let Some((base, scale, ext)) = parse_7tv(url) else { return vec![original] };
     let mut list = vec![original];
-    if ext != "avif" {
-        list.push(Variant::new(format!("{base}{scale}x.avif"), false, false));
+    if ext != "webp" {
+        list.push(Variant::new(format!("{base}{scale}x.webp"), false, false));
     }
     if scale != '1' {
-        list.push(Variant::new(format!("{base}1x.avif"), true, false));
+        list.push(Variant::new(format!("{base}1x.webp"), true, false));
     }
-    list.push(Variant::new(format!("{base}{scale}x_static.avif"), true, true));
+    list.push(Variant::new(format!("{base}{scale}x_static.webp"), true, true));
     if scale != '1' {
-        list.push(Variant::new(format!("{base}1x_static.avif"), true, true));
+        list.push(Variant::new(format!("{base}1x_static.webp"), true, true));
     }
     list
 }
@@ -74,10 +74,9 @@ mod tests {
             urls(&list),
             vec![
                 ("https://cdn.7tv.app/emote/01ABC/4x.webp", false, false),
-                ("https://cdn.7tv.app/emote/01ABC/4x.avif", false, false),
-                ("https://cdn.7tv.app/emote/01ABC/1x.avif", true, false),
-                ("https://cdn.7tv.app/emote/01ABC/4x_static.avif", true, true),
-                ("https://cdn.7tv.app/emote/01ABC/1x_static.avif", true, true),
+                ("https://cdn.7tv.app/emote/01ABC/1x.webp", true, false),
+                ("https://cdn.7tv.app/emote/01ABC/4x_static.webp", true, true),
+                ("https://cdn.7tv.app/emote/01ABC/1x_static.webp", true, true),
             ]
         );
         let list = variants(&format!("{b}1x.avif"));
@@ -85,7 +84,8 @@ mod tests {
             urls(&list),
             vec![
                 ("https://cdn.7tv.app/emote/01ABC/1x.avif", false, false),
-                ("https://cdn.7tv.app/emote/01ABC/1x_static.avif", true, true),
+                ("https://cdn.7tv.app/emote/01ABC/1x.webp", false, false),
+                ("https://cdn.7tv.app/emote/01ABC/1x_static.webp", true, true),
             ]
         );
     }

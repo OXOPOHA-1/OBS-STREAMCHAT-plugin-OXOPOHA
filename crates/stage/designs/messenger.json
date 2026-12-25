@@ -1,0 +1,403 @@
+{
+ "id": "messenger",
+ "group": "bubbles",
+ "order": 20,
+ "name": {
+  "en": "Messenger",
+  "ru": "Мессенджер",
+  "uk": "Месенджер"
+ },
+ "about": {
+  "en": "Viewers on the left, donations and subscriptions on the right in colour",
+  "ru": "Зрители слева, донаты и подписки справа цветом",
+  "uk": "Глядачі ліворуч, донати й підписки праворуч кольором"
+ },
+ "size": [
+  500,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 9,
+   "pad": 14,
+   "width": 90
+  },
+  "card": {
+   "plan": "stack",
+   "join": true,
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 7,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 98,
+    "radius": 21,
+    "padX": 17,
+    "padY": 9,
+    "sharp": [
+     "bottomLeft"
+    ],
+    "sharpRadius": 5
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 600,
+     "paint": "text",
+     "alpha": 66,
+     "line": 126
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 23,
+     "weight": 450,
+     "line": 128
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 17,
+     "weight": 500,
+     "paint": "text",
+     "line": 126
+    }
+   },
+   "value": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": "text",
+     "line": 126
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "streamer",
+    "when": {
+     "roles": [
+      "streamer"
+     ]
+    },
+    "card": {
+     "stand": "end",
+     "parts": [],
+     "frame": {
+      "paint": "text",
+      "alpha": 100
+     },
+     "text": {
+      "face": {
+       "paint": "base"
+      }
+     }
+    },
+    "motion": {
+     "arrive": {
+      "x": "w*.03"
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   },
+   {
+    "id": "stickers",
+    "when": {
+     "emotes": true
+    },
+    "card": {
+     "frame": {
+      "alpha": 0,
+      "borderAlpha": 0,
+      "padX": 6,
+      "padY": 2
+     },
+     "emote": {
+      "alone": 330
+     },
+     "name": {
+      "face": {
+       "paint": "#ffffff",
+       "alpha": 100,
+       "outline": 1.5,
+       "outlinePaint": "#101014",
+       "shadow": {
+        "y": 1,
+        "blur": 4,
+        "alpha": 60
+       }
+      }
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "stand": "end",
+     "parts": [
+      "name",
+      "title",
+      "value"
+     ],
+     "frame": {
+      "paint": "second",
+      "alpha": 100,
+      "padX": 17,
+      "padY": 9
+     },
+     "name": {
+      "face": {
+       "size": 21,
+       "paint": "onSecond",
+       "alpha": 100,
+       "outline": 0,
+       "shadow": {
+        "alpha": 0
+       }
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "size": 21,
+       "paint": "onSecond"
+      }
+     },
+     "value": {
+      "face": {
+       "size": 21,
+       "paint": "onSecond"
+      }
+     }
+    },
+    "motion": {
+     "arrive": {
+      "x": "w*.03"
+     }
+    }
+   },
+   {
+    "id": "subs with a message",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "name": {
+      "face": {
+       "size": 17
+      }
+     },
+     "title": {
+      "face": {
+       "size": 17
+      }
+     },
+     "value": {
+      "face": {
+       "size": 17
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "stand": "end",
+     "parts": [
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "padX": 17,
+      "padY": 9
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent",
+       "alpha": 100,
+       "outline": 0,
+       "shadow": {
+        "alpha": 0
+       }
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    },
+    "motion": {
+     "arrive": {
+      "x": "w*.03"
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 200,
+    "x": "-w*.03",
+    "y": "h*.05",
+    "scale": 94,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 150
+   },
+   "shift": 200
+  },
+  "spot": {
+   "card": {
+    "frame": {
+     "fit": "hug"
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 25,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "padX": 22
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "day",
+   "name": {
+    "en": "Day",
+    "ru": "День",
+    "uk": "День"
+   },
+   "colors": {
+    "accent": "#0a6cff",
+    "second": "#cfe2ff",
+    "base": "#ececf0",
+    "text": "#1c1c1e"
+   }
+  },
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#0a6cff",
+    "second": "#143a78",
+    "base": "#2a2a2f",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  },
+  {
+   "id": "green",
+   "name": {
+    "en": "Green",
+    "ru": "Зелёный",
+    "uk": "Зелений"
+   },
+   "colors": {
+    "accent": "#0b7a4b",
+    "second": "#d3f5cf",
+    "base": "#ffffff",
+    "text": "#14201a"
+   }
+  },
+  {
+   "id": "violet",
+   "name": {
+    "en": "Violet",
+    "ru": "Фиолетовый",
+    "uk": "Фіолетовий"
+   },
+   "colors": {
+    "accent": "#6a43f0",
+    "second": "#e2d9ff",
+    "base": "#f3f0ff",
+    "text": "#1d1638"
+   }
+  },
+  {
+   "id": "rose",
+   "name": {
+    "en": "Rose",
+    "ru": "Розовый",
+    "uk": "Рожевий"
+   },
+   "colors": {
+    "accent": "#d3246a",
+    "second": "#ffd6e5",
+    "base": "#fff4f8",
+    "text": "#33121f"
+   }
+  }
+ ]
+}

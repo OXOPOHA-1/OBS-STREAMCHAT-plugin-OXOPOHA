@@ -1,11 +1,16 @@
 //! Opening connections: TCP, proxy tunnels, the hello splitter and TLS, in that order.
 
+use std::future::Future;
+use std::io;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 use std::time::Duration;
 
 use base64::Engine;
+use futures_util::StreamExt;
+use futures_util::stream::FuturesUnordered;
+use socket2::{SockRef, TcpKeepalive};
 use streamchat_core::net::NetError;
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -18,6 +23,13 @@ use crate::tls::TlsConnect;
 
 /// The longest proxy answer header accepted.
 const MAX_PROXY_HEADER: usize = 16 * 1024;
+/// How long one address of a host is tried alone before the next one joins in (RFC 8305).
+const NEXT_ADDRESS_AFTER: Duration = Duration::from_millis(250);
+/// An idle connection is probed after this long, then this often until the probes are given up.
+/// Without it a connection that died silently (sleep, a router restart) looks open forever to a
+/// socket that only listens.
+const KEEPALIVE_AFTER: Duration = Duration::from_secs(45);
+const KEEPALIVE_EVERY: Duration = Duration::from_secs(10);
 
 pub(crate) struct Dialer {
     /// Fixed addresses for host names, checked before DNS.
@@ -34,14 +46,19 @@ pub(crate) struct Opened {
 }
 
 impl Dialer {
-    /// TCP to `host:port`, `TCP_NODELAY` on (the hello splitter depends on it).
+    /// TCP to `host:port`, `TCP_NODELAY` on (the hello splitter depends on it). The addresses of
+    /// the host race each other, so one that never answers (a broken IPv6 route, say) costs a
+    /// quarter of a second and not the whole time allowed.
     async fn tcp(&self, host: &str, port: u16) -> Result<TcpStream, NetError> {
-        let fixed = self.resolve.iter().find(|(name, _)| name.eq_ignore_ascii_case(host)).map(|(_, addr)| *addr);
+        let fixed: Vec<SocketAddr> =
+            self.resolve.iter().filter(|(name, _)| name.eq_ignore_ascii_case(host)).map(|(_, addr)| *addr).collect();
         let connecting = async {
-            match fixed {
-                Some(addr) => TcpStream::connect(addr).await,
-                None => TcpStream::connect((host, port)).await,
-            }
+            let addrs = if fixed.is_empty() {
+                alternate_families(tokio::net::lookup_host((host, port)).await?)
+            } else {
+                alternate_families(fixed.into_iter())
+            };
+            first_to_connect(addrs, TcpStream::connect).await
         };
         let tcp = match timeout(self.connect_timeout, connecting).await {
             Ok(Ok(tcp)) => tcp,
@@ -52,6 +69,10 @@ impl Dialer {
             }
         };
         tcp.set_nodelay(true).map_err(|e| NetError::Connect(e.to_string()))?;
+        let keepalive = TcpKeepalive::new().with_time(KEEPALIVE_AFTER).with_interval(KEEPALIVE_EVERY);
+        if let Err(e) = SockRef::from(&tcp).set_tcp_keepalive(&keepalive) {
+            log::debug!(target: "net", "{host}: keep-alive not set: {e}");
+        }
         Ok(tcp)
     }
 
@@ -88,6 +109,47 @@ impl Dialer {
         }
         let (io, read) = Counted::new(io);
         Ok(Opened { io: Box::new(io), read })
+    }
+}
+
+/// The addresses in the order they are tried: the system's first choice, then the other family,
+/// and so on in turns. The order within a family stays.
+fn alternate_families(found: impl Iterator<Item = SocketAddr>) -> Vec<SocketAddr> {
+    let found: Vec<SocketAddr> = found.collect();
+    let Some(v6_first) = found.first().map(SocketAddr::is_ipv6) else { return found };
+    let (first, second): (Vec<_>, Vec<_>) = found.iter().partition(|a| a.is_ipv6() == v6_first);
+    let mut out = Vec::with_capacity(found.len());
+    for i in 0..first.len().max(second.len()) {
+        out.extend(first.get(i));
+        out.extend(second.get(i));
+    }
+    out
+}
+
+/// Tries the addresses with a head start for the earlier ones: the next joins in when nothing has
+/// connected for [`NEXT_ADDRESS_AFTER`], or at once when an attempt fails. The first connection
+/// wins and the other attempts are dropped; with none, the last error is returned.
+async fn first_to_connect<T, F>(addrs: Vec<SocketAddr>, connect: impl Fn(SocketAddr) -> F) -> io::Result<T>
+where
+    F: Future<Output = io::Result<T>>,
+{
+    let mut waiting = addrs.into_iter();
+    let mut trying = FuturesUnordered::new();
+    let mut error = None;
+    loop {
+        if let Some(addr) = waiting.next() {
+            trying.push(connect(addr));
+        } else if trying.is_empty() {
+            return Err(error.unwrap_or_else(|| io::Error::other("no addresses found")));
+        }
+        let more = waiting.len() > 0;
+        tokio::select! {
+            Some(result) = trying.next() => match result {
+                Ok(connected) => return Ok(connected),
+                Err(e) => error = Some(e),
+            },
+            () = tokio::time::sleep(NEXT_ADDRESS_AFTER), if more => {}
+        }
     }
 }
 
@@ -191,6 +253,103 @@ pub(crate) async fn socks5<S: AsyncRead + AsyncWrite + Unpin>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn addrs(list: &[&str]) -> Vec<SocketAddr> {
+        list.iter().map(|a| a.parse().unwrap()).collect()
+    }
+
+    #[test]
+    fn address_families_take_turns() {
+        let order = |list: &[&str]| alternate_families(addrs(list).into_iter());
+        assert_eq!(
+            order(&["[2001:db8::1]:1", "[2001:db8::2]:1", "[2001:db8::3]:1", "192.0.2.1:1", "192.0.2.2:1"]),
+            addrs(&["[2001:db8::1]:1", "192.0.2.1:1", "[2001:db8::2]:1", "192.0.2.2:1", "[2001:db8::3]:1"])
+        );
+        assert_eq!(order(&["192.0.2.1:1", "192.0.2.2:1"]), addrs(&["192.0.2.1:1", "192.0.2.2:1"]));
+        assert!(order(&[]).is_empty());
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_address_that_never_answers_does_not_hold_up_the_next() {
+        let list = addrs(&["[2001:db8::1]:1", "192.0.2.1:1", "192.0.2.2:1"]);
+        let started = tokio::time::Instant::now();
+        // The first drops packets, the second needs 100 ms: the third is never asked.
+        let asked = std::cell::RefCell::new(Vec::new());
+        let won = first_to_connect(list.clone(), |addr| {
+            asked.borrow_mut().push(addr);
+            async move {
+                if addr.is_ipv6() {
+                    std::future::pending::<()>().await;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                Ok(addr)
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(won, list[1]);
+        assert_eq!(started.elapsed(), Duration::from_millis(350));
+        assert_eq!(*asked.borrow(), list[..2]);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_failed_address_is_followed_by_the_next_at_once() {
+        let list = addrs(&["192.0.2.1:1", "192.0.2.2:1", "192.0.2.3:1"]);
+        let started = tokio::time::Instant::now();
+        let won = first_to_connect(list.clone(), |addr| async move {
+            if addr == "192.0.2.3:1".parse().unwrap() { Ok(addr) } else { Err(io::Error::other("refused")) }
+        });
+        assert_eq!(won.await.unwrap(), list[2]);
+        assert_eq!(started.elapsed(), Duration::ZERO);
+
+        let none = first_to_connect(list, |addr| async move { Err::<(), _>(io::Error::other(addr.to_string())) });
+        assert_eq!(none.await.unwrap_err().to_string(), "192.0.2.3:1", "the last error is the one reported");
+        assert!(first_to_connect(Vec::new(), |_| async { Ok(()) }).await.is_err());
+    }
+
+    #[tokio::test]
+    async fn a_real_connection_wins_over_an_address_that_does_not_answer() {
+        // A closed local port takes Windows two seconds to refuse; the listener must not wait for it.
+        let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let open = listener.local_addr().unwrap();
+        let started = std::time::Instant::now();
+        let tcp = first_to_connect(vec![closed, open], TcpStream::connect).await.unwrap();
+        assert_eq!(tcp.peer_addr().unwrap(), open);
+        assert!(started.elapsed() < Duration::from_millis(1500), "{:?}", started.elapsed());
+    }
+
+    #[tokio::test]
+    async fn connections_are_probed_while_idle() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let dialer = Dialer {
+            resolve: Vec::new(),
+            connect_timeout: Duration::from_secs(10),
+            proxy_timeout: Duration::from_secs(15),
+            tls: crate::tls::system(),
+        };
+        let tcp = dialer.tcp("127.0.0.1", listener.local_addr().unwrap().port()).await.unwrap();
+        assert!(tcp.nodelay().unwrap());
+        assert!(SockRef::from(&tcp).keepalive().unwrap());
+    }
+
+    #[tokio::test]
+    async fn all_fixed_addresses_of_a_host_are_tried() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let open = listener.local_addr().unwrap();
+        let closed = {
+            let gone = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            gone.local_addr().unwrap()
+        };
+        let dialer = Dialer {
+            resolve: vec![("other.test".into(), closed), ("a.test".into(), closed), ("A.test".into(), open)],
+            connect_timeout: Duration::from_secs(10),
+            proxy_timeout: Duration::from_secs(15),
+            tls: crate::tls::system(),
+        };
+        assert_eq!(dialer.tcp("a.test", 443).await.unwrap().peer_addr().unwrap(), open);
+        assert!(dialer.tcp("other.test", 443).await.is_err());
+    }
 
     #[tokio::test]
     async fn http_connect_keeps_bytes_after_the_answer() {

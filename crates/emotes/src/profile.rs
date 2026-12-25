@@ -105,12 +105,23 @@ impl Inner {
             }
             st.link_id = id.clone();
         }
-        if !id.is_empty() {
-            let now = self.now();
-            self.state.lock().touch(&linked_key(&id), now);
-            self.load_set(Arc::new(SetSpec::linked(&id)));
-        }
+        self.load_linked();
         self.wake_live();
+    }
+
+    /// Loads the linked set, if there is one and any channel to use it in.
+    pub(crate) fn load_linked(self: &Arc<Self>) {
+        let now = self.now();
+        let id = {
+            let mut st = self.state.lock();
+            if st.idle || st.link_id.is_empty() {
+                return;
+            }
+            let id = st.link_id.clone();
+            st.touch(&linked_key(&id), now);
+            id
+        };
+        self.load_set(Arc::new(SetSpec::linked(&id)));
     }
 
     /// Asks 7TV which set the profile has active, unless that was done recently enough.
@@ -119,6 +130,9 @@ impl Inner {
         let now = self.now();
         let (user, serial) = {
             let mut st = self.state.lock();
+            if st.idle {
+                return;
+            }
             let Some(user) = st.profile.clone() else { return };
             if st.profile_job.as_ref().is_some_and(|(_, u)| *u == user) {
                 return;

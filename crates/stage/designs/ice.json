@@ -1,0 +1,492 @@
+{
+ "id": "ice",
+ "group": "glass",
+ "order": 50,
+ "name": {
+  "en": "Ice",
+  "ru": "Лёд",
+  "uk": "Лід"
+ },
+ "about": {
+  "en": "Light capsules with the name on a coloured pill",
+  "ru": "Светлые капсулы, ник на цветной плашке",
+  "uk": "Світлі капсули, нік на кольоровій плашці"
+ },
+ "size": [
+  560,
+  560
+ ],
+ "design": {
+  "flow": {
+   "gap": 10,
+   "pad": 18
+  },
+  "card": {
+   "plan": "line",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 10,
+   "maxLines": 4,
+   "frame": {
+    "fit": "hug",
+    "alpha": 76,
+    "frost": 24,
+    "radius": 26,
+    "padX": 20,
+    "padY": 10,
+    "wash": {
+     "fade": [
+      "#ffffff",
+      "#ffffff00"
+     ],
+     "angle": 90
+    },
+    "washAlpha": 40,
+    "border": 1,
+    "borderPaint": {
+     "fade": [
+      "#ffffff",
+      "#ffffff99"
+     ],
+     "angle": 90
+    },
+    "shadow": {
+     "y": 6,
+     "blur": 22,
+     "alpha": 18
+    }
+   },
+   "name": {
+    "x": -6,
+    "face": {
+     "size": 20,
+     "weight": 700,
+     "paint": "onSecond",
+     "line": 130
+    },
+    "tag": {
+     "on": true,
+     "paint": "second",
+     "alpha": 100,
+     "radius": 17,
+     "padX": 12,
+     "out": 6,
+     "padY": 3
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 23,
+     "weight": 500,
+     "line": 134
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 21,
+     "weight": 500,
+     "paint": "text",
+     "alpha": 78
+    }
+   },
+   "value": {
+    "face": {
+     "size": 21,
+     "weight": 700,
+     "paint": "text"
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title",
+      "value"
+     ],
+     "frame": {
+      "wash": "second",
+      "washAlpha": 34
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "maxLines": 0,
+     "parts": [
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 90,
+      "washAlpha": 18
+     },
+     "name": {
+      "tag": {
+       "paint": "onAccent"
+      },
+      "face": {
+       "paint": "accent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent"
+     }
+    }
+   }
+  ],
+  "spot": {
+   "size": 130,
+   "card": {
+    "frame": {
+     "alpha": 82
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 300,
+     "scale": 94,
+     "ease": "soft"
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 120,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 24,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug"
+    },
+    "text": {
+     "face": {
+      "weight": 700
+     }
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 260,
+     "scale": 92,
+     "ease": "soft"
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 240,
+    "y": 12,
+    "ease": "soft"
+   },
+   "leave": {
+    "ms": 180
+   },
+   "shift": 220
+  }
+ },
+ "themes": [
+  {
+   "id": "milk",
+   "name": {
+    "en": "Milk",
+    "ru": "Молоко",
+    "uk": "Молоко"
+   },
+   "colors": {
+    "accent": "#1f6bff",
+    "second": "#9d7bff",
+    "base": "#ffffff",
+    "text": "#14161b"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "#ffffff"
+      },
+      "tag": {
+       "paint": "#14161b"
+      }
+     }
+    },
+    "special": [
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "title",
+        "value"
+       ],
+       "frame": {
+        "wash": "second",
+        "washAlpha": 34
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "maxLines": 0,
+       "parts": [
+        "name",
+        "value"
+       ],
+       "frame": {
+        "paint": "accent",
+        "alpha": 90,
+        "washAlpha": 18
+       },
+       "name": {
+        "tag": {
+         "paint": "onAccent"
+        },
+        "face": {
+         "paint": "accent"
+        }
+       },
+       "text": {
+        "face": {
+         "paint": "onAccent"
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "onAccent"
+        }
+       }
+      }
+     },
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "border": 2,
+        "borderPaint": "accent"
+       }
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "en": "Sky",
+    "ru": "Небо",
+    "uk": "Небо"
+   },
+   "colors": {
+    "accent": "#0b1f3f",
+    "second": "#1466e0",
+    "base": "#dcecff",
+    "text": "#05132b"
+   }
+  },
+  {
+   "id": "peach",
+   "name": {
+    "en": "Peach",
+    "ru": "Персик",
+    "uk": "Персик"
+   },
+   "colors": {
+    "accent": "#3a120a",
+    "second": "#d6451b",
+    "base": "#ffe9dc",
+    "text": "#281009"
+   }
+  },
+  {
+   "id": "mint",
+   "name": {
+    "en": "Mint",
+    "ru": "Мята",
+    "uk": "М'ята"
+   },
+   "colors": {
+    "accent": "#05382a",
+    "second": "#0b7f5d",
+    "base": "#dcf7ec",
+    "text": "#001c12"
+   }
+  },
+  {
+   "id": "dark",
+   "name": {
+    "en": "Dark",
+    "ru": "Тёмное",
+    "uk": "Темне"
+   },
+   "colors": {
+    "accent": "#ffc53d",
+    "second": "#7a4dff",
+    "base": "#15171d",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 72,
+      "washAlpha": 12,
+      "borderPaint": {
+       "fade": [
+        "#ffffff99",
+        "#ffffff26"
+       ],
+       "angle": 90
+      }
+     },
+     "name": {
+      "face": {
+       "paint": "#15171d"
+      },
+      "tag": {
+       "paint": "#ffffff"
+      }
+     }
+    },
+    "special": [
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "parts": [
+        "name",
+        "title",
+        "value"
+       ],
+       "frame": {
+        "wash": "second",
+        "washAlpha": 48
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "maxLines": 0,
+       "parts": [
+        "name",
+        "value"
+       ],
+       "frame": {
+        "paint": "accent",
+        "alpha": 92,
+        "washAlpha": 18
+       },
+       "name": {
+        "tag": {
+         "paint": "onAccent"
+        },
+        "face": {
+         "paint": "accent"
+        }
+       },
+       "text": {
+        "face": {
+         "paint": "onAccent"
+        }
+       },
+       "value": {
+        "face": {
+         "paint": "onAccent"
+        }
+       }
+      }
+     },
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "border": 2,
+        "borderPaint": "accent"
+       }
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

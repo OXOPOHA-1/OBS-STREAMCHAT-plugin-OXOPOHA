@@ -1,0 +1,369 @@
+{
+ "id": "sides",
+ "group": "bubbles",
+ "order": 50,
+ "name": {
+  "en": "Dialogue",
+  "ru": "Диалог",
+  "uk": "Діалог"
+ },
+ "about": {
+  "en": "Dark on the left, light on the right, by turns",
+  "ru": "Тёмные слева, светлые справа, по очереди",
+  "uk": "Темні ліворуч, світлі праворуч, по черзі"
+ },
+ "size": [
+  500,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 6,
+   "pad": 14,
+   "align": "sides",
+   "width": 90
+  },
+  "scene": {
+   "fadeTop": 7
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "title",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "paint": {
+     "any": [
+      "base",
+      "text"
+     ],
+     "by": "person"
+    },
+    "alpha": 98,
+    "radius": 22,
+    "padX": 18,
+    "padY": 10,
+    "sharp": [
+     "bottomLeft"
+    ],
+    "sharpRadius": 5,
+    "border": 1,
+    "borderPaint": {
+     "any": [
+      "text",
+      "base"
+     ],
+     "by": "person"
+    },
+    "borderAlpha": 14
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 600,
+     "paint": {
+      "any": [
+       "text",
+       "base"
+      ],
+      "by": "person"
+     },
+     "alpha": 72,
+     "line": 120
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 23,
+     "weight": 500,
+     "line": 126,
+     "paint": {
+      "any": [
+       "text",
+       "base"
+      ],
+      "by": "person"
+     }
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 17,
+     "weight": 500,
+     "paint": {
+      "any": [
+       "text",
+       "base"
+      ],
+      "by": "person"
+     },
+     "line": 120
+    }
+   },
+   "value": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": {
+      "any": [
+       "text",
+       "base"
+      ],
+      "by": "person"
+     },
+     "line": 120
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "second",
+      "borderAlpha": 100
+     },
+     "name": {
+      "face": {
+       "size": 21,
+       "weight": 700,
+       "alpha": 100
+      }
+     },
+     "title": {
+      "face": {
+       "size": 21
+      }
+     },
+     "value": {
+      "face": {
+       "size": 21
+      }
+     }
+    }
+   },
+   {
+    "id": "subs with a message",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "name": {
+      "face": {
+       "size": 17
+      }
+     },
+     "title": {
+      "face": {
+       "size": 17
+      }
+     },
+     "value": {
+      "face": {
+       "size": 17
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent",
+       "alpha": 100
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     },
+     "name": {
+      "face": {
+       "alpha": 100
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 200,
+    "y": 12,
+    "scale": 97,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 150
+   },
+   "shift": 200
+  },
+  "spot": {
+   "card": {
+    "frame": {
+     "fit": "hug"
+    }
+   }
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 25,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "padX": 24
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "ink",
+   "name": {
+    "en": "Black and white",
+    "ru": "Чёрно-белый",
+    "uk": "Чорно-білий"
+   },
+   "colors": {
+    "accent": "#ff5a1f",
+    "second": "#ff5a1f",
+    "base": "#0d0d10",
+    "text": "#f6f6f7"
+   }
+  },
+  {
+   "id": "lime",
+   "name": {
+    "en": "Lime",
+    "ru": "Лайм",
+    "uk": "Лайм"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#101210",
+    "text": "#d3f53d"
+   }
+  },
+  {
+   "id": "violet",
+   "name": {
+    "en": "Violet",
+    "ru": "Фиолетовый",
+    "uk": "Фіолетовий"
+   },
+   "colors": {
+    "accent": "#ffd84a",
+    "second": "#ffd84a",
+    "base": "#3d1fa8",
+    "text": "#ebe5ff"
+   }
+  },
+  {
+   "id": "forest",
+   "name": {
+    "en": "Forest",
+    "ru": "Лес",
+    "uk": "Ліс"
+   },
+   "colors": {
+    "accent": "#ffc53d",
+    "second": "#ffc53d",
+    "base": "#14352a",
+    "text": "#eef3e4"
+   }
+  },
+  {
+   "id": "wine",
+   "name": {
+    "en": "Wine",
+    "ru": "Вино",
+    "uk": "Вино"
+   },
+   "colors": {
+    "accent": "#ff7a59",
+    "second": "#ff7a59",
+    "base": "#4a1226",
+    "text": "#fbe9ec"
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "en": "Sky",
+    "ru": "Небо",
+    "uk": "Небо"
+   },
+   "colors": {
+    "accent": "#ff6b4a",
+    "second": "#ff6b4a",
+    "base": "#0c3a63",
+    "text": "#dcefff"
+   }
+  }
+ ]
+}

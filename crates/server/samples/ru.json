@@ -1,0 +1,160 @@
+{
+  "chat": [
+    { "who": "Kaktoos_", "says": "всем привет, много пропустил?" },
+    { "who": "ileacoool", "answers": "Kaktoos_", "says": "чай на клаву пролили, W залипла, теперь все время бежим вперед murCry" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "ДОБРЫЙ ВЕЧЕР! КАК ИГРА НАЗЫВАЕТСЯ?" },
+    { "who": "Ice_Finger", "event": { "type": "sub", "label": "Подписка · 14 мес." }, "says": "год с лишним слушаю про последнюю катку" },
+    { "who": "Va0ne", "says": "за водопадом сундук, там щит лежит. без него босс сносит с двух ударов, я вчера до трех ночи сидел" },
+    { "who": "Jebochka", "answers": "Va0ne", "says": "просто к трем босс сам спать захотел murLol" },
+    { "who": "Ярослав", "event": { "type": "superchat", "label": "Super Chat · 500,00\u00a0₽", "color": "#1de9b6" }, "says": "держи на новую клаву, эту уже не спасти" },
+    { "who": "OXOPOHA", "says": "и на кружку с крышкой" },
+    { "who": "Ice_Finger", "says": "murDance murDance murDance" },
+    { "who": "Валя в Астрале", "says": "я на созвоне, не смешите 😭" }
+  ],
+
+  "events": [
+    { "who": "Ice_Finger", "from": "Kaktoos_", "says": "привет из соседнего чата murLove" },
+    { "who": "ileacoool", "event": { "type": "notice", "label": "Смотрит подряд · 7 стримов" }, "says": "пора уже прописаться тут" },
+    { "who": "Kaktoos_", "event": { "type": "bits", "label": "100 битов" }, "says": "колючие, но от души" },
+    { "who": "Валя в Астрале", "event": { "type": "member", "label": "Новый спонсор" } },
+    { "who": "Macksos", "event": { "type": "sub", "label": "Дарит 5 подписок", "gift": true } },
+    { "who": "Ice_Finger", "event": { "type": "sub", "label": "Подписка · 24 мес." }, "says": "два года, полет нормальный" },
+    { "who": "Ярослав", "event": { "type": "superchat", "label": "Super Chat · 500,00\u00a0₽", "color": "#1de9b6" }, "says": "на кофе, а то ты зеваешь и я вместе с тобой" },
+    { "who": "Jebochka", "event": { "type": "reward", "label": "Награда · Назвать лошадь", "color": "#ff9d00" }, "says": "Тыгыдык" },
+    { "who": "SoyGameMaestro", "event": { "type": "raid", "label": "Рейд · 42 зрителя" } }
+  ],
+
+  "long": [
+    { "who": "ileacoool", "says": "короче, я в первый раз не понял, что фонарик выключается, и всю игру прошел с ним. батарейки искал как ненормальный, а на финал не хватило. последнего босса бил на слух murCry" },
+    { "who": "Jebochka", "says": "неееееееееееееееееееееееееееееееееееееет, только не этот мост" },
+    { "who": "Va0ne", "says": "если лагает, тени на средние и выруби объемный туман. картинка та же, а кадров раза в полтора больше. у меня на старой видюхе так все летает, вместе с кулерами" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "САМ Я НЕ ИГРАЮ, СМОТРЮ С ВНУКОМ. ОН УСНУЛ ЕЩЕ НА ЗАСТАВКЕ, А Я ТЕПЕРЬ ПЕРЕЖИВАЮ, ДОЙДЕТ ЛИ ЭТОТ ПАРЕНЬ ДО МАЯКА" },
+    { "who": "Валя в Астрале", "says": "мне сегодня приснилось, что мы прошли эту игру за вечер и ни разу не упали. просыпаюсь, открываю стрим, а мы летим с того же моста 😂" },
+    { "who": "OXOPOHA", "says": "это чат или литературный клуб" }
+  ],
+
+  "thumb": [
+    { "who": "Macksos", "says": "ку всем" },
+    { "who": "Va0ne", "says": "что за игра?" },
+    { "who": "Ярослав", "event": { "type": "superchat", "label": "Super Chat · 500,00\u00a0₽", "color": "#1de9b6" }, "says": "на кофе" },
+    { "who": "Ice_Finger", "says": "вот это да murDance" }
+  ],
+
+  "message": [
+    { "who": "Kaktoos_", "says": "зашел на минутку. это было два часа назад" },
+    { "who": "Валя в Астрале", "says": "вяжу под стрим, уже полтора носка" },
+    { "who": "Macksos", "says": "спорим, щас опять забудем сохраниться" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "А НА ПАУЗУ ПОСТАВИТЬ МОЖНО? У МЕНЯ ЧАЙНИК" },
+    { "who": "Ice_Finger", "says": "там был рычаг. три комнаты назад" },
+    { "who": "Jebochka", "says": "а собаку мы с собой берем? скажи, что берем" },
+    { "who": "ileacoool", "me": true, "says": "ушел варить пельмени, босса без меня не трогать" },
+    { "who": "Ярослав", "says": "всем добрый вечер, я с работы и сразу сюда" },
+    { "who": "Va0ne", "says": "этот сундук, кстати, кусается" },
+    { "who": "OXOPOHA", "says": "кто спойлерит, тот моет полы" },
+    { "who": "Ice_Finger", "says": "а чо за трек? murDance" },
+    { "who": "SoyGameMaestro", "says": "я бы тут пошел налево. поэтому до финала и не дошел" },
+    { "who": "Kaktoos_", "says": "у этого гоблина ипотека, отпусти его" },
+    { "who": "Валя в Астрале", "says": "какой тут закат красивый 🌅" },
+    { "who": "Macksos", "says": "у меня лагает или мы правда идем задом наперед" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "ХОРОШО СИДИМ" },
+    { "who": "Ice_Finger", "says": "тихо. шаги" }
+  ],
+
+  "emotes": [
+    { "who": "Ice_Finger", "says": "murLove murLove murLove" },
+    { "who": "Macksos", "says": "ну почти же murCry" },
+    { "who": "Kaktoos_", "says": "murSleep разбудите на боссе" },
+    { "who": "Va0ne", "says": "я, когда просят не подсказывать murType" },
+    { "who": "ileacoool", "says": "murWow" },
+    { "who": "Jebochka", "says": "чисто сработано murOk" },
+    { "who": "Ice_Finger", "says": "сами себя взорвали murLol murLol" }
+  ],
+
+  "reply": [
+    { "who": "OXOPOHA", "answers": "Kaktoos_", "says": "это не баг, мы так играем" },
+    { "who": "Macksos", "answers": "Jebochka", "says": "собаку берем, это даже не обсуждается" },
+    { "who": "Kaktoos_", "answers": "ileacoool", "says": "на меня тоже свари" },
+    { "who": "Va0ne", "answers": "SoyGameMaestro", "says": "это было обучение" },
+    { "who": "ileacoool", "answers": "Ice_Finger", "says": "это не трек, это чайник закипел" },
+    { "who": "Jebochka", "answers": "Va0ne", "says": "поздно murCry" },
+    { "who": "ileacoool", "answers": "OXOPOHA", "says": "а если я случайно, тоже мыть?" }
+  ],
+
+  "subscription": [
+    { "who": "Kaktoos_", "event": { "type": "sub", "label": "Подписка · 12 мес." }, "says": "с годовщиной нас, подарков не надо" },
+    { "who": "Jebochka", "event": { "type": "sub", "label": "Подписка · 3 мес." }, "says": "испытательный срок позади murDance" },
+    { "who": "Валя в Астрале", "event": { "type": "member", "label": "Новый спонсор" } },
+    { "who": "Macksos", "event": { "type": "sub", "label": "Дарит 5 подписок", "gift": true } },
+    { "who": "ileacoool", "event": { "type": "sub", "label": "Подписка" }, "says": "обещал себе с первой зарплаты, держу слово" },
+    { "who": "Ice_Finger", "event": { "type": "sub", "label": "Дарит подписку → Kaktoos_", "gift": true } },
+    { "who": "Va0ne", "event": { "type": "sub", "label": "Подписка · 9 мес." }, "says": "девять месяцев, родился подписчик" }
+  ],
+
+  "donation": [
+    { "who": "Ярослав", "event": { "type": "superchat", "label": "Super Chat · 500,00\u00a0₽", "color": "#1de9b6" }, "says": "за прохождение без смертей. почти" },
+    { "who": "Kaktoos_", "event": { "type": "bits", "label": "100 битов" }, "says": "заведи на столе кактус, буду как дома" },
+    { "who": "СЕРЁЖА МИЧУРИН", "event": { "type": "superchat", "label": "Super Chat · 1\u00a0000,00\u00a0₽", "color": "#ffca28" }, "says": "КУПИ НОВЫЙ СТУЛ, СКРИПИТ НА ВЕСЬ ДОМ" },
+    { "who": "Va0ne", "event": { "type": "superchat", "label": "Kicks · Rage Quit · 500" }, "says": "это за вчерашнего босса" },
+    { "who": "Валя в Астрале", "event": { "type": "superchat", "label": "Super Sticker · 100,00\u00a0₽", "color": "#1e88e5" }, "sticker": "murLove" },
+    { "who": "ileacoool", "event": { "type": "bits", "label": "50 битов" }, "says": "монетка на удачу" },
+    { "who": "Ice_Finger", "event": { "type": "bits", "label": "1000 битов" }, "says": "все, что было в копилке murLove" }
+  ],
+
+  "raid": [
+    { "who": "SoyGameMaestro", "event": { "type": "raid", "label": "Рейд · 42 зрителя" } },
+    { "who": "Ice_Finger", "event": { "type": "raid", "label": "Рейд · 7 зрителей" } },
+    { "who": "ileacoool", "event": { "type": "raid", "label": "Рейд · 318 зрителей" } },
+    { "who": "Macksos", "event": { "type": "raid", "label": "Рейд · 21 зритель" } },
+    { "who": "Kaktoos_", "event": { "type": "raid", "label": "Рейд · 64 зрителя" } },
+    { "who": "Jebochka", "event": { "type": "raid", "label": "Рейд · 5 зрителей" } },
+    { "who": "Va0ne", "event": { "type": "raid", "label": "Рейд · 1204 зрителя" } }
+  ],
+
+  "reward": [
+    { "who": "Jebochka", "event": { "type": "reward", "label": "Награда · Выбрать шляпу", "color": "#bc66ff" }, "says": "ту, что с пером" },
+    { "who": "Macksos", "event": { "type": "reward", "label": "Награда · Выпить воды", "color": "#00ccb3" } },
+    { "who": "Va0ne", "event": { "type": "reward", "label": "Награда · 10 минут без карты", "color": "#e9113c" } },
+    { "who": "SoyGameMaestro", "event": { "type": "reward", "label": "Награда · Песня на выбор", "color": "#ff9d00" }, "says": "что-нибудь с баяном" },
+    { "who": "Jebochka", "event": { "type": "reward", "label": "Награда · Говорить шепотом", "color": "#f2708a" } },
+    { "who": "Macksos", "event": { "type": "reward", "label": "Награда · Спросить кота", "color": "#1475e1" }, "says": "идем в пещеру или домой?" },
+    { "who": "Va0ne", "event": { "type": "reward", "label": "Награда · Мяукнуть", "color": "#ff9d00" } }
+  ],
+
+  "spotlight": [
+    { "who": "Ярослав", "says": "жена спросила, над чем я смеюсь. теперь смотрим вдвоем" },
+    { "who": "Kaktoos_", "says": "какую игру хочется забыть и пройти заново?" },
+    { "who": "Валя в Астрале", "says": "довязала носки! вышло ровно два стрима на пару" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "ПОМИДОРЫ ВЗОШЛИ! САЖАЛ ПОД ВАШ СТРИМ" },
+    { "who": "Jebochka", "says": "сделаем стрим, где все решает чат? мы справимся, честно murOk" },
+    { "who": "SoyGameMaestro", "says": "третий год играю и только сейчас узнал, что этот камень двигается" },
+    { "who": "ileacoool", "says": "сдал экзамен, пришел праздновать сюда murDance" }
+  ],
+
+  "storm": [
+    { "who": "Macksos", "says": "ДАААААА" },
+    { "who": "Ice_Finger", "says": "murWow murWow" },
+    { "who": "Kaktoos_", "says": "ого" },
+    { "who": "Jebochka", "says": "АААААААА" },
+    { "who": "Ярослав", "says": "есть!!!" },
+    { "who": "Va0ne", "says": "с первой попытки. ну почти" },
+    { "who": "Ice_Finger", "says": "красиво" },
+    { "who": "Валя в Астрале", "says": "я вскрикнула, кот ушел" },
+    { "who": "ileacoool", "says": "ЧТО ЭТО БЫЛО" },
+    { "who": "SoyGameMaestro", "says": "снимаю шляпу" },
+    { "who": "Ice_Finger", "says": "murDance murDance murDance" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "МОЛОДЕЦ!!! ВНУК ПРОСНУЛСЯ" },
+    { "who": "Kaktoos_", "says": "клип есть у кого?" },
+    { "who": "Jebochka", "says": "у меня руки трясутся, а играю не я murCry" },
+    { "who": "OXOPOHA", "says": "выдыхаем" },
+    { "who": "Macksos", "says": "гг" },
+    { "who": "Va0ne", "says": "сохранись" },
+    { "who": "Ice_Finger", "says": "СОХРАНИСЬ" },
+    { "who": "Ярослав", "says": "отошел за чаем и все пропустил" },
+    { "who": "ileacoool", "says": "murLol murLol" },
+    { "who": "Валя в Астрале", "says": "можно еще раз? я моргнула" },
+    { "who": "SoyGameMaestro", "says": "вот это финал" },
+    { "who": "Ice_Finger", "says": "murLove" }
+  ],
+
+  "combo": ["murDance", "гг", "+", "murLol", "ура"]
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks web/locale: every area exists in en and ru, with the same keys and the same {placeholders}.
+// Checks web/locale: every area exists in every language, with the same keys and the same {placeholders}.
 // Plural values ({one, few, many, other}) count as one key; their forms may differ per language,
 // but each needs "other". Exits 1 on any difference.
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = process.argv[2] ? path.resolve(process.argv[2]) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'locale');
-const LANGS = ['en', 'ru'];
+const LANGS = ['en', 'ru', 'uk'];
 const PLURAL = ['zero', 'one', 'two', 'few', 'many', 'other'];
 const problems = [];
 
@@ -52,17 +52,20 @@ for (const area of [...areas].sort()) {
       problems.push(file + ': ' + (e.code === 'ENOENT' ? 'missing' : e.message));
     }
   }
-  if (!maps.en || !maps.ru) continue;
-  for (const [a, b] of [['en', 'ru'], ['ru', 'en']]) {
-    for (const key of maps[a].keys()) if (!maps[b].has(key)) problems.push(area + ': "' + key + '" is in ' + a + ' but not in ' + b);
-  }
+  if (!maps.en) continue;
   for (const [key, v] of maps.en) {
     if (!key.startsWith(area + '.')) problems.push(area + ': "' + key + '" should start with "' + area + '."');
-    const w = maps.ru.get(key);
-    if (w === undefined) continue;
-    if (isPlural(v) !== isPlural(w)) problems.push(area + ': "' + key + '" is plural in one language only');
-    else if (holes(v) !== holes(w)) problems.push(area + ': "' + key + '" placeholders differ: en {' + holes(v) + '} ru {' + holes(w) + '}');
     total++;
+    for (const lang of LANGS) {
+      if (lang === 'en' || !maps[lang]) continue;
+      const w = maps[lang].get(key);
+      if (w === undefined) problems.push(area + ': "' + key + '" is in en but not in ' + lang);
+      else if (isPlural(v) !== isPlural(w)) problems.push(area + ': "' + key + '" is plural in en or ' + lang + ' only');
+      else if (holes(v) !== holes(w)) problems.push(area + ': "' + key + '" placeholders differ: en {' + holes(v) + '} ' + lang + ' {' + holes(w) + '}');
+    }
+  }
+  for (const lang of LANGS) {
+    if (maps[lang]) for (const key of maps[lang].keys()) if (!maps.en.has(key)) problems.push(area + ': "' + key + '" is in ' + lang + ' but not in en');
   }
 }
 
@@ -71,4 +74,4 @@ if (problems.length) {
   console.error(problems.length + ' problem(s)');
   process.exit(1);
 }
-console.log('locales ok: ' + areas.size + ' area(s), ' + total + ' key(s) in en and ru');
+console.log('locales ok: ' + areas.size + ' area(s), ' + total + ' key(s) in ' + LANGS.join(', '));

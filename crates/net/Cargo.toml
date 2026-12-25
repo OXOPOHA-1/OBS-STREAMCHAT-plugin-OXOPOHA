@@ -21,6 +21,7 @@ hyper-util = { workspace = true, features = ["tokio"] }
 log.workspace = true
 parking_lot.workspace = true
 percent-encoding.workspace = true
+socket2.workspace = true
 tokio = { workspace = true, features = ["rt", "sync", "time", "macros", "net", "io-util"] }
 tokio-tungstenite.workspace = true
 url.workspace = true

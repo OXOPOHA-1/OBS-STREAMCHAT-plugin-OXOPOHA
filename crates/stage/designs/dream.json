@@ -1,0 +1,867 @@
+{
+ "id": "dream",
+ "group": "cute",
+ "order": 20,
+ "name": {
+  "en": "Evening sky",
+  "ru": "Вечернее небо",
+  "uk": "Вечірнє небо"
+ },
+ "about": {
+  "en": "Dark blue cards with the last light of the day at the lower edge",
+  "ru": "Тёмно-синие карточки с полоской заката по нижнему краю",
+  "uk": "Темно-сині картки зі смужкою заходу сонця внизу"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 10,
+   "pad": 18
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 10,
+   "bodyGap": 2,
+   "frame": {
+    "fit": "hug",
+    "paint": {
+     "any": [
+      "#ff8fb1",
+      "#9d86ff",
+      "#ff9a94",
+      "#62b4ff",
+      "#e58af2"
+     ],
+     "by": "message"
+    },
+    "alpha": 97,
+    "wash": {
+     "fade": [
+      "#0e1335",
+      "#141945",
+      "#1b2056",
+      "#25276af5",
+      "#3a3288b8",
+      "#5a429c1a"
+     ],
+     "angle": 90
+    },
+    "washAlpha": 100,
+    "radius": 22,
+    "padX": 23,
+    "padY": 13,
+    "drop": 7,
+    "border": 1,
+    "borderPaint": "#ffffff",
+    "borderAlpha": 14,
+    "inner": {
+     "x": 0,
+     "y": -2,
+     "blur": 1,
+     "spread": 0,
+     "paint": "#fff1e0",
+     "alpha": 40
+    },
+    "shadow": {
+     "x": 0,
+     "y": 8,
+     "blur": 22,
+     "spread": 0,
+     "paint": "#050820",
+     "alpha": 34
+    }
+   },
+   "name": {
+    "face": {
+     "font": "Nunito, Segoe UI",
+     "size": 18,
+     "weight": 700,
+     "paint": {
+      "fade": [
+       "#ffe2c9",
+       "#ffc6dd"
+      ],
+      "angle": 0
+     },
+     "line": 130
+    },
+    "x": -25,
+    "tag": {
+     "on": true,
+     "alpha": 0,
+     "padX": 25,
+     "padY": 0
+    }
+   },
+   "value": {
+    "face": {
+     "font": "Nunito, Segoe UI",
+     "size": 18,
+     "weight": 700,
+     "paint": "text",
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Nunito, Segoe UI",
+     "size": 23,
+     "weight": 600,
+     "line": 132
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "font": "Nunito, Segoe UI",
+     "size": 23,
+     "weight": 600,
+     "paint": "text",
+     "alpha": 76,
+     "line": 132
+    }
+   },
+   "decor": [
+    {
+     "id": "star",
+     "text": "✦",
+     "at": "topRight",
+     "x": -25,
+     "y": 19,
+     "alpha": 85,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 12,
+      "weight": 400,
+      "paint": "#fff3d6"
+     }
+    },
+    {
+     "id": "dot",
+     "text": "·",
+     "at": "topRight",
+     "x": -44,
+     "y": 27,
+     "alpha": 80,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 17,
+      "weight": 400,
+      "paint": "#ffffff"
+     }
+    },
+    {
+     "id": "dot2",
+     "text": "·",
+     "at": "topRight",
+     "x": -55,
+     "y": 13,
+     "alpha": 65,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 13,
+      "weight": 400,
+      "paint": "#ffffff"
+     }
+    }
+   ]
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text",
+     "parts": [
+      "name",
+      "value"
+     ],
+     "name": {
+      "x": 0,
+      "tag": {
+       "padX": 0
+      }
+     },
+     "value": {
+      "x": -25,
+      "tag": {
+       "on": true,
+       "alpha": 0,
+       "padX": 25,
+       "padY": 0
+      }
+     },
+     "frame": {
+      "paint": "base",
+      "wash": {
+       "fade": [
+        "#00000000",
+        "second"
+       ],
+       "angle": 90
+      },
+      "washAlpha": 62,
+      "border": 1.5,
+      "borderPaint": "second",
+      "borderAlpha": 75
+     },
+     "title": {
+      "face": {
+       "alpha": 100
+      }
+     }
+    }
+   },
+   {
+    "id": "subs-text",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "titleAt": "none",
+     "parts": [
+      "name",
+      "title",
+      "value"
+     ],
+     "title": {
+      "face": {
+       "size": 18,
+       "weight": 600,
+       "alpha": 80,
+       "line": 130
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "wash": {
+       "fade": [
+        "second",
+        "#ffffff00"
+       ],
+       "angle": 90
+      },
+      "washAlpha": 100,
+      "borderAlpha": 60
+     },
+     "name": {
+      "x": 0,
+      "face": {
+       "paint": "base"
+      },
+      "tag": {
+       "padX": 0
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "base"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "base"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "base"
+      }
+     },
+     "decor": []
+    },
+    "burst": {
+     "kind": "stars",
+     "count": 9,
+     "size": 12,
+     "power": 65,
+     "secs": 1.8,
+     "paint": {
+      "any": [
+       "accent",
+       "#ffffff"
+      ],
+      "by": "letter"
+     }
+    }
+   }
+  ],
+  "spot": {
+   "size": 100,
+   "card": {
+    "text": {
+     "face": {
+      "size": 30
+     }
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 100,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "font": "Nunito, Segoe UI",
+    "size": 30,
+    "weight": 700,
+    "italic": false,
+    "paint": {
+     "fade": [
+      "#ffe2c9",
+      "#ffc6dd"
+     ],
+     "angle": 0
+    }
+   },
+   "card": {
+    "frame": {
+     "fit": "hug"
+    },
+    "text": {
+     "face": {
+      "size": 30
+     }
+    },
+    "decor": []
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 380,
+    "y": 20,
+    "scale": 96,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 260,
+    "y": -8,
+    "alpha": 0,
+    "ease": "soft"
+   },
+   "shift": 320
+  }
+ },
+ "themes": [
+  {
+   "id": "evening",
+   "name": {
+    "en": "Evening",
+    "ru": "Вечер",
+    "uk": "Вечір"
+   },
+   "colors": {
+    "accent": "#ffd58a",
+    "second": "#ff9fb8",
+    "base": "#141a42",
+    "text": "#f3f1ff"
+   }
+  },
+  {
+   "id": "sunset",
+   "name": {
+    "en": "Sunset",
+    "ru": "Закат",
+    "uk": "Захід сонця"
+   },
+   "colors": {
+    "accent": "#ffe08a",
+    "second": "#ff9a6b",
+    "base": "#321038",
+    "text": "#fff1ea"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#ffb347",
+        "#ff7a6e",
+        "#ff9d5c",
+        "#ff6f9f"
+       ],
+       "by": "message"
+      },
+      "wash": {
+       "fade": [
+        "#250b30",
+        "#321038",
+        "#451540",
+        "#601d47f5",
+        "#94344eb8",
+        "#c95a4e1a"
+       ],
+       "angle": 90
+      }
+     },
+     "name": {
+      "face": {
+       "paint": {
+        "fade": [
+         "#ffe3a3",
+         "#ffc2a6"
+        ],
+        "angle": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "aurora",
+   "name": {
+    "en": "Northern lights",
+    "ru": "Северное сияние",
+    "uk": "Північне сяйво"
+   },
+   "colors": {
+    "accent": "#c9f7a8",
+    "second": "#5fe3c0",
+    "base": "#06222b",
+    "text": "#ecfbf8"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#4fe0b0",
+        "#5fc8f0",
+        "#8f9bff",
+        "#9be88a"
+       ],
+       "by": "message"
+      },
+      "wash": {
+       "fade": [
+        "#03121c",
+        "#041b27",
+        "#062733",
+        "#08363ff5",
+        "#0d5558b8",
+        "#1278701a"
+       ],
+       "angle": 90
+      }
+     },
+     "name": {
+      "face": {
+       "paint": {
+        "fade": [
+         "#c8ffe6",
+         "#bfe4ff"
+        ],
+        "angle": 0
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "midnight",
+   "name": {
+    "en": "Moonlit",
+    "ru": "Лунная ночь",
+    "uk": "Місячна ніч"
+   },
+   "colors": {
+    "accent": "#fff3cf",
+    "second": "#b9c8f5",
+    "base": "#0a0d1a",
+    "text": "#eceffa"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#56699f",
+        "#5b5f9e",
+        "#4d7296"
+       ],
+       "by": "message"
+      },
+      "wash": {
+       "fade": [
+        "#06080f",
+        "#080b15",
+        "#0b0f1d",
+        "#101628f5",
+        "#1a2340b8",
+        "#27345a40"
+       ],
+       "angle": 90
+      }
+     },
+     "name": {
+      "face": {
+       "paint": {
+        "fade": [
+         "#f6efd9",
+         "#ccd6f7"
+        ],
+        "angle": 0
+       }
+      }
+     },
+     "decor": [
+      {
+       "id": "moon",
+       "text": "☾",
+       "at": "topRight",
+       "x": -27,
+       "y": 21,
+       "turn": -14,
+       "alpha": 92,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 17,
+        "weight": 400,
+        "paint": "#fff3cf"
+       }
+      },
+      {
+       "id": "dot",
+       "text": "·",
+       "at": "topRight",
+       "x": -48,
+       "y": 26,
+       "alpha": 80,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 17,
+        "weight": 400,
+        "paint": "#ffffff"
+       }
+      },
+      {
+       "id": "dot2",
+       "text": "·",
+       "at": "topRight",
+       "x": -57,
+       "y": 12,
+       "alpha": 65,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 13,
+        "weight": 400,
+        "paint": "#ffffff"
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "dawn",
+   "name": {
+    "en": "Dawn",
+    "ru": "Рассвет",
+    "uk": "Світанок"
+   },
+   "colors": {
+    "accent": "#ffcf5c",
+    "second": "#ff9db4",
+    "base": "#f4f5ff",
+    "text": "#2b2552"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "paint": {
+       "any": [
+        "#ffa9a0",
+        "#ffc27d",
+        "#f79fcb",
+        "#b3a9ff",
+        "#8fcbff"
+       ],
+       "by": "message"
+      },
+      "alpha": 98,
+      "wash": {
+       "fade": [
+        "#eaf1ff",
+        "#f1f3ff",
+        "#f7f5ff",
+        "#fcf7fdf5",
+        "#fff6f2b8",
+        "#fff3e61a"
+       ],
+       "angle": 90
+      },
+      "borderAlpha": 80,
+      "inner": {
+       "paint": "#ffffff",
+       "alpha": 70
+      },
+      "shadow": {
+       "paint": "#2b2552",
+       "alpha": 22
+      }
+     },
+     "name": {
+      "face": {
+       "paint": {
+        "fade": [
+         "#b03a72",
+         "#6a4bc4"
+        ],
+        "angle": 0
+       }
+      }
+     },
+     "decor": [
+      {
+       "id": "star",
+       "text": "✦",
+       "at": "topRight",
+       "x": -25,
+       "y": 19,
+       "alpha": 90,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 12,
+        "weight": 400,
+        "paint": "#f29a86"
+       }
+      },
+      {
+       "id": "dot",
+       "text": "·",
+       "at": "topRight",
+       "x": -44,
+       "y": 27,
+       "alpha": 85,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 17,
+        "weight": 400,
+        "paint": "#b59ae0"
+       }
+      },
+      {
+       "id": "dot2",
+       "text": "·",
+       "at": "topRight",
+       "x": -55,
+       "y": 13,
+       "alpha": 70,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 13,
+        "weight": 400,
+        "paint": "#b59ae0"
+       }
+      }
+     ]
+    },
+    "special": [
+     {
+      "id": "subs",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ]
+      },
+      "card": {
+       "titleAt": "text",
+       "parts": [
+        "name",
+        "value"
+       ],
+       "name": {
+        "x": 0,
+        "tag": {
+         "padX": 0
+        }
+       },
+       "value": {
+        "x": -25,
+        "tag": {
+         "on": true,
+         "alpha": 0,
+         "padX": 25,
+         "padY": 0
+        }
+       },
+       "frame": {
+        "paint": "base",
+        "wash": {
+         "fade": [
+          "#ffffff00",
+          "second"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 72,
+        "border": 1.5,
+        "borderPaint": "second",
+        "borderAlpha": 90
+       },
+       "title": {
+        "face": {
+         "alpha": 100
+        }
+       }
+      }
+     },
+     {
+      "id": "subs-text",
+      "when": {
+       "events": [
+        "subs",
+        "gifts",
+        "raids",
+        "rewards",
+        "notices"
+       ],
+       "letters": 1
+      },
+      "card": {
+       "titleAt": "none",
+       "parts": [
+        "name",
+        "title",
+        "value"
+       ],
+       "title": {
+        "face": {
+         "size": 18,
+         "weight": 600,
+         "alpha": 80,
+         "line": 130
+        }
+       }
+      }
+     },
+     {
+      "id": "mentions",
+      "when": {
+       "mention": true
+      },
+      "card": {
+       "frame": {
+        "border": 2,
+        "borderPaint": "#6a4bc4",
+        "borderAlpha": 100
+       }
+      }
+     },
+     {
+      "id": "paid",
+      "when": {
+       "events": [
+        "paid"
+       ]
+      },
+      "card": {
+       "frame": {
+        "paint": "accent",
+        "alpha": 100,
+        "wash": {
+         "fade": [
+          "second",
+          "#ffffff00"
+         ],
+         "angle": 90
+        },
+        "washAlpha": 100,
+        "borderAlpha": 60
+       },
+       "name": {
+        "x": 0,
+        "face": {
+         "paint": "text"
+        },
+        "tag": {
+         "padX": 0
+        }
+       },
+       "decor": []
+      },
+      "burst": {
+       "kind": "stars",
+       "count": 9,
+       "size": 12,
+       "power": 65,
+       "secs": 1.8,
+       "paint": {
+        "any": [
+         "accent",
+         "#ffffff"
+        ],
+        "by": "letter"
+       }
+      }
+     }
+    ],
+    "combo": {
+     "count": {
+      "paint": {
+       "fade": [
+        "#b03a72",
+        "#6a4bc4"
+       ],
+       "angle": 0
+      }
+     }
+    }
+   }
+  }
+ ]
+}

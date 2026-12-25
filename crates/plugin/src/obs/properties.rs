@@ -1,6 +1,5 @@
 //! Property sheets (`obs_properties_t`): what OBS shows in a source's Properties window.
 
-use std::ffi::c_void;
 use std::ptr::NonNull;
 
 use super::text::cstring;
@@ -9,6 +8,7 @@ use crate::sys;
 /// How an information line is highlighted.
 #[derive(Clone, Copy, Debug)]
 pub enum InfoKind {
+    Note,
     Warning,
     Error,
 }
@@ -18,15 +18,8 @@ pub struct Properties(NonNull<sys::obs_properties_t>);
 
 impl Properties {
     pub fn new() -> Option<Properties> {
-        // SAFETY: no preconditions.
-        unsafe { Properties::from_raw(sys::obs_properties_create()) }
-    }
-
-    /// # Safety
-    /// `ptr` is null or a property sheet the caller owns (for example from
-    /// `obs_source_properties`).
-    pub unsafe fn from_raw(ptr: *mut sys::obs_properties_t) -> Option<Properties> {
-        NonNull::new(ptr).map(Properties)
+        // SAFETY: no preconditions; the sheet is ours.
+        NonNull::new(unsafe { sys::obs_properties_create() }).map(Properties)
     }
 
     /// Gives the sheet to OBS, which destroys it.
@@ -69,6 +62,7 @@ impl Properties {
     pub fn add_info(&self, name: &str, text: &str, kind: InfoKind) {
         let (name, text) = (cstring(name), cstring(text));
         let info_type = match kind {
+            InfoKind::Note => sys::OBS_TEXT_INFO_NORMAL,
             InfoKind::Warning => sys::OBS_TEXT_INFO_WARNING,
             InfoKind::Error => sys::OBS_TEXT_INFO_ERROR,
         };
@@ -112,24 +106,6 @@ impl Properties {
         unsafe {
             sys::obs_properties_add_button2(self.ptr(), name.as_ptr(), text.as_ptr(), callback, std::ptr::null_mut())
         };
-    }
-
-    /// Presses the button `name` as if on behalf of the source `owner`; false if there is none.
-    ///
-    /// # Safety
-    /// `owner` is the live `obs_source_t*` whose properties these are.
-    pub unsafe fn click(&self, name: &str, owner: *mut sys::obs_source_t) -> bool {
-        let name = cstring(name);
-        // SAFETY: valid sheet; `owner` is valid (caller's contract).
-        unsafe {
-            let p = sys::obs_properties_get(self.ptr(), name.as_ptr());
-            if p.is_null() {
-                return false;
-            }
-            // The result only says whether the sheet wants a refresh.
-            sys::obs_property_button_clicked(p, owner.cast::<c_void>());
-            true
-        }
     }
 }
 

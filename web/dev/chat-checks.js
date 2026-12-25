@@ -285,5 +285,40 @@
     check('dock combo on: spam is not shown', withSpam === 6 && !Array.from(box.querySelectorAll('.chat-list > .msg')).some(r => r.textContent.includes('flood')), withSpam + ' rows before');
     box.remove();
   }
+  // 19. the page address may change the look, but never bring CSS
+  {
+    const look = Chat.lookFromQuery(new URLSearchParams('theme=cards&size=28&css=body%7Bbackground%3Aurl(https%3A%2F%2Fexample.com%2F)%7D'));
+    check('address: look keys, no CSS', look.theme === 'cards' && look.size === 28 && !('css' in look), JSON.stringify(look));
+  }
+  // 20. a replacement for a symbol smiley leaves links whole
+  {
+    const F = StreamFilters.compile({ rules: [{ id: '1', pattern: ':/', image: { url: 'https://example.com/a.png' } }, { id: '2', pattern: '🔥', image: { url: 'https://example.com/b.png' } }] });
+    const run = v => StreamFilters.apply([{ t: 'text', v }], F).parts.map(p => (p.t === 'text' ? p.v : '[]')).join('');
+    for (const [v, want] of [['look https://youtu.be/abc', 'look https://youtu.be/abc'], ['hm :/ ok', 'hm [] ok'], ['ok:/', 'ok[]'],
+      [':/ https://youtu.be/abc :/', '[] https://youtu.be/abc []'], ['https://youtu.be/abc🔥', 'https://youtu.be/abc[]']]) check('replacement: ' + v, run(v) === want, run(v));
+  }
+  // 21. the own chat keeps mentions and events beyond its row limit, and every row keeps its message
+  {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;left:0;top:0;width:360px;height:500px';
+    document.body.appendChild(box);
+    const chat = Chat.create(box, { mode: 'dock', max: 50 });
+    chat.init({ history: [], me: ['lab'] }, { look: {} });
+    chat.setFilters({ highlight: { enabled: true, words: [] } });
+    const ask = msg('@lab are you there');
+    chat.add(ask);
+    chat.add(msg('', { event: { type: 'raid', label: 'Raid' } }));
+    for (let i = 0; i < 700; i++) { chat.add(msg('line ' + i)); if (i === 630) await wait(100); }
+    await wait(200);
+    const all = Array.from(box.querySelectorAll('.chat-list > .msg'));
+    check('dock: the mention and the event are still there', all.length === 52 && all[0].dataset.id === ask.id && all[0].classList.contains('past') && all[1].classList.contains('past') && !all[2].classList.contains('past'), all.length + ' rows');
+    check('dock: every row has its message', all.every(r => chat.message(r.dataset.id)) && chat.store.length < 620, chat.store.length + ' messages');
+    chat.rerender();
+    const again = Array.from(box.querySelectorAll('.chat-list > .msg'));
+    check('dock: the same rows after a rebuild', again.length === 52 && again[0].dataset.id === ask.id && again[0].classList.contains('past'), again.length + ' rows');
+    chat.setMe(['somebody']); // no longer a mention
+    check('dock: an old row that is no mention any more leaves', !chat.row(ask.id));
+    box.remove();
+  }
   return { passed, failed };
 })()

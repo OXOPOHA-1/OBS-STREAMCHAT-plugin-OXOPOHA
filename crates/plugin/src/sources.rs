@@ -18,13 +18,14 @@
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::{CStr, c_void};
+use std::sync::{Mutex, PoisonError};
 
-use streamchat_core::{ChatSourceInfo, ChatSourceUpdate, t};
+use streamchat_core::{ChatSize, ChatSourceInfo, ChatSourceUpdate, t};
 
 use crate::chat_source::ChatSource;
 use crate::logging::guard;
-use crate::obs::{Data, Source, SourceRef, to_string};
-use crate::view::{KEY_HEIGHT, KEY_PARTS, KEY_STYLE, KEY_WIDTH, KEY_ZOOM, clamp_size, style_id};
+use crate::obs::{Data, Source, SourceRef, canvas_size, to_string};
+use crate::view::{KEY_HEIGHT, KEY_PARTS, KEY_STYLE, KEY_WIDTH, KEY_ZOOM, clamp_size, fitted, inside, style_id};
 use crate::{state, sys};
 
 const SOURCE_RENAME: &CStr = c"source_rename";
@@ -43,7 +44,7 @@ pub fn changed() {
 ///
 /// # Safety
 /// `scene` is a live scene or group; `f` must not add or remove items.
-unsafe fn for_each_item(scene: *mut sys::obs_scene_t, f: &mut dyn FnMut(*mut sys::obs_sceneitem_t)) {
+pub(crate) unsafe fn for_each_item(scene: *mut sys::obs_scene_t, f: &mut dyn FnMut(*mut sys::obs_sceneitem_t)) {
     type Visitor<'a> = &'a mut dyn FnMut(*mut sys::obs_sceneitem_t);
     unsafe extern "C" fn visit(
         _scene: *mut sys::obs_scene_t,
@@ -83,7 +84,7 @@ unsafe fn chat_item_uuid(item: *mut sys::obs_sceneitem_t) -> Option<String> {
 }
 
 /// Every real scene (not groups), each with one reference.
-fn scenes() -> Vec<SourceRef> {
+pub(crate) fn scenes() -> Vec<SourceRef> {
     unsafe extern "C" fn visit(param: *mut c_void, source: *mut sys::obs_source_t) -> bool {
         guard!(true, {
             // SAFETY: libobs lends a live source; `param` is the vector below. A group is a scene
@@ -129,7 +130,7 @@ fn chat_sources() -> Vec<SourceRef> {
 
 /// The scene the streamer is editing: the preview in studio mode, otherwise the current one.
 /// UI thread.
-fn edited_scene() -> Option<SourceRef> {
+pub(crate) fn edited_scene() -> Option<SourceRef> {
     // SAFETY: frontend calls on the UI thread; each result carries one reference.
     unsafe {
         if sys::obs_frontend_preview_program_mode_active()
@@ -227,6 +228,105 @@ pub fn update(id: &str, change: &ChatSourceUpdate) -> Result<(), String> {
     log::info!(target: "plugin", "chat source \"{}\" changed from the settings page", source.name());
     changed();
     Ok(())
+}
+
+/// What a chat source was like before [`fit`] changed it.
+struct Unfitted {
+    id: String,
+    size: (u32, u32),
+    /// The uuid of a scene, an item in it, and where that stood.
+    places: Vec<(String, i64, sys::vec2)>,
+}
+
+/// The way back from the last [`fit`].
+static UNFITTED: Mutex<Option<Unfitted>> = Mutex::new(None);
+
+/// Gives one chat source this size, as far as the canvas allows, and moves it where a part of it
+/// would be outside of the canvas. `None` takes that back. Other sources are not touched. UI thread.
+pub fn fit(id: &str, size: Option<ChatSize>) -> Result<(), String> {
+    let mut unfitted = UNFITTED.lock().unwrap_or_else(PoisonError::into_inner);
+    let Some(size) = size else {
+        let Some(before) = unfitted.take_if(|before| before.id == id) else { return Ok(()) };
+        resize(id, before.size)?;
+        for_each_placed(id, &mut |scene, item| {
+            // SAFETY: the item is alive during the call.
+            unsafe {
+                let item_id = sys::obs_sceneitem_get_id(item);
+                if let Some((.., at)) = before.places.iter().find(|(s, i, _)| *s == scene && *i == item_id) {
+                    sys::obs_sceneitem_set_pos(item, at);
+                }
+            }
+        });
+        return Ok(());
+    };
+    let was = list().into_iter().find(|s| s.id == id).ok_or_else(|| t!("Plugin.Error.SourceGone"))?;
+    let canvas = canvas_size().ok_or_else(|| t!("Plugin.Error.Timeout"))?;
+    let (width, height) = fitted(size, canvas.0, canvas.1);
+    let side = |px: i64| u32::try_from(px).unwrap_or_default();
+    resize(id, (side(width), side(height)))?;
+    let mut places = Vec::new();
+    for_each_placed(id, &mut |scene, item| {
+        // SAFETY: the item is alive during the call.
+        unsafe {
+            let (at, to) = moved_inside(item, (width, height), canvas);
+            sys::obs_sceneitem_set_pos(item, &to);
+            places.push((scene.to_string(), sys::obs_sceneitem_get_id(item), at));
+        }
+    });
+    *unfitted = Some(Unfitted { id: id.to_string(), size: (was.width, was.height), places });
+    Ok(())
+}
+
+fn resize(id: &str, (width, height): (u32, u32)) -> Result<(), String> {
+    update(id, &ChatSourceUpdate { width: Some(width), height: Some(height), ..ChatSourceUpdate::default() })
+}
+
+/// Calls `f` with the uuid of the scene for every item of this source that stands in a scene as it
+/// is: not in a group, not turned or mirrored, and not in a box that OBS fits it into.
+fn for_each_placed(id: &str, f: &mut dyn FnMut(&str, *mut sys::obs_sceneitem_t)) {
+    for scene in scenes() {
+        let uuid = scene.uuid();
+        // SAFETY: we hold a reference to the scene; the items are alive during the walk, and moving
+        // one adds or removes none.
+        unsafe {
+            let raw = sys::obs_scene_from_source(scene.raw());
+            for_each_item(raw, &mut |item| {
+                if sys::obs_sceneitem_get_scene(item) != raw || chat_item_uuid(item).as_deref() != Some(id) {
+                    return;
+                }
+                let mut scale = sys::vec2::default();
+                sys::obs_sceneitem_get_scale(item, &mut scale);
+                let straight = sys::obs_sceneitem_get_rot(item) == 0.0 && scale.x > 0.0 && scale.y > 0.0;
+                if straight && sys::obs_sceneitem_get_bounds_type(item) == sys::OBS_BOUNDS_NONE {
+                    f(&uuid, item);
+                }
+            });
+        }
+    }
+}
+
+/// Where an item stands, and where all of it is on the canvas once its source has this size.
+///
+/// # Safety
+/// `item` is a live scene item.
+unsafe fn moved_inside(
+    item: *mut sys::obs_sceneitem_t,
+    (width, height): (i64, i64),
+    canvas: (u32, u32),
+) -> (sys::vec2, sys::vec2) {
+    let (mut at, mut scale) = (sys::vec2::default(), sys::vec2::default());
+    let mut crop = sys::obs_sceneitem_crop::default();
+    // SAFETY: live item (caller's contract); the out-parameters are correctly laid out.
+    let align = unsafe {
+        sys::obs_sceneitem_get_pos(item, &mut at);
+        sys::obs_sceneitem_get_scale(item, &mut scale);
+        sys::obs_sceneitem_get_crop(item, &mut crop);
+        sys::obs_sceneitem_get_alignment(item)
+    };
+    let seen = |size: i64, crop: i32, scale: f32| (size - i64::from(crop)).max(0) as f32 * scale;
+    let size = (seen(width, crop.left + crop.right, scale.x), seen(height, crop.top + crop.bottom, scale.y));
+    let (x, y) = inside((at.x, at.y), size, align, (canvas.0 as f32, canvas.1 as f32));
+    (at, sys::vec2 { x, y })
 }
 
 /// A scene signal `(ptr scene, ptr item)`: an item was added, removed, selected or deselected.

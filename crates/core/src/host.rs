@@ -119,17 +119,18 @@ pub trait Host: Send + Sync + 'static {
         let _ = (id, update);
         Err(String::new())
     }
+    /// Gives one chat source this size, as far as the canvas allows, and keeps all of it on the
+    /// canvas wherever it is placed. `None` takes the last such change of this source back.
+    fn fit_chat_source(&self, id: &str, size: Option<ChatSize>) -> Result<(), String> {
+        let _ = (id, size);
+        Err(String::new())
+    }
     /// Shows and raises the dock; `false` if that is not possible here.
     fn show_dock(&self) -> bool;
     /// Opens a web address in the system browser, or a folder in the file manager.
     fn open_external(&self, target: &str) -> bool;
     /// Whether a stream is live right now.
     fn streaming(&self) -> bool;
-    /// Where the "chat on top of the screen" program is (`crates/overlay`), if it is installed
-    /// with this host. `None`: that feature is not offered.
-    fn overlay_program(&self) -> Option<std::path::PathBuf> {
-        None
-    }
 }
 
 /// What the host tells the engine.
@@ -168,6 +169,11 @@ pub trait Backend: Send + Sync + 'static {
     fn dock_pages(&self) -> Option<u32> {
         None
     }
+    /// Whether a browser page that shows this view is connected; `None` if this engine cannot tell.
+    fn view_page(&self, view: &str) -> Option<bool> {
+        let _ = view;
+        None
+    }
     /// Stops everything and waits (briefly) until it has stopped.
     fn shutdown(&self);
 }
@@ -200,12 +206,6 @@ impl Host for NoHost {
     }
     fn streaming(&self) -> bool {
         false
-    }
-    fn overlay_program(&self) -> Option<std::path::PathBuf> {
-        // The standalone program: installed in the same folder as itself.
-        let name = if cfg!(windows) { "stream-chat-overlay.exe" } else { "stream-chat-overlay" };
-        let program = std::env::current_exe().ok()?.parent()?.join(name);
-        program.is_file().then_some(program)
     }
 }
 

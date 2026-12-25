@@ -533,6 +533,35 @@ fn image_urls_collects_everything_once() {
 }
 
 #[test]
+fn a_remote_image_becomes_an_uploaded_one_everywhere() {
+    const LOCAL: &str = "/img/0123456789abcdef.png";
+    let img = |n: u32| json!({ "url": format!("https://x.test/{n}.png"), "name": format!("n{n}"), "source": "url" });
+    let mut f = json!({
+        "censor": { "image": img(1), "groups": { "hui": { "image": img(1) }, "eb": { "image": img(2) }, "suka": {} },
+                    "extra": [{ "word": "a", "image": img(1) }, { "word": "b" }] },
+        // As typed by hand: the address is recognized in its canonical form.
+        "rules": [{ "pattern": "a", "image": { "url": " HTTPS://X.test/1.png", "name": "n1" } }, { "pattern": "b", "image": img(2) }],
+        "mystery": 1,
+    });
+    assert!(filters::replace_image(&mut f, "https://x.test/1.png", LOCAL));
+    let local = json!({ "url": LOCAL, "name": "n1", "source": "upload" });
+    let censor = &f["censor"];
+    let changed =
+        [&censor["image"], &censor["groups"]["hui"]["image"], &censor["extra"][0]["image"], &f["rules"][0]["image"]];
+    assert_eq!(changed, [&local; 4]);
+    assert_eq!(
+        (&censor["groups"]["eb"]["image"], &f["rules"][1]["image"], &f["mystery"]),
+        (&img(2), &img(2), &json!(1))
+    );
+    assert_eq!(image_urls(&f), [LOCAL, "https://x.test/2.png"]);
+    for mut nothing in [f.clone(), json!(null), json!({ "rules": [1, null], "censor": [] })] {
+        let before = nothing.clone();
+        assert!(!filters::replace_image(&mut nothing, "https://x.test/1.png", LOCAL));
+        assert_eq!(nothing, before);
+    }
+}
+
+#[test]
 fn new_ids_look_like_the_old_ones() {
     let a = filters::new_id("r_");
     let b = filters::new_id("r_");

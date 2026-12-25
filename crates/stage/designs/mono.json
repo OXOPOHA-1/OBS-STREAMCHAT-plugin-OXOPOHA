@@ -1,0 +1,323 @@
+{
+ "id": "mono",
+ "group": "cards",
+ "order": 140,
+ "name": {
+  "en": "Log",
+  "ru": "Лог",
+  "uk": "Лог"
+ },
+ "about": {
+  "en": "One strict panel: name, time, thin dividers",
+  "ru": "Одна строгая панель: ник, время и тонкие линии",
+  "uk": "Одна строга панель: нік, час і тонкі лінії"
+ },
+ "size": [
+  500,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 0,
+   "pad": 14
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "space",
+    "time"
+   ],
+   "titleAt": "none",
+   "partGap": 12,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "wide",
+    "alpha": 0,
+    "radius": 0,
+    "padX": 18,
+    "padY": 10,
+    "stripe": "top",
+    "stripeWidth": 1,
+    "stripePaint": "#ffffff1c"
+   },
+   "time": {
+    "face": {
+     "size": 17,
+     "weight": 400,
+     "paint": "text",
+     "alpha": 54
+    }
+   },
+   "name": {
+    "face": {
+     "size": 20,
+     "weight": 600,
+     "paint": "#ffffff",
+     "line": 136
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Geist Mono, Cascadia Mono",
+     "size": 20,
+     "weight": 400,
+     "line": 140,
+     "spacing": -0.4
+    }
+   },
+   "value": {
+    "face": {
+     "size": 20,
+     "weight": 600,
+     "paint": "accent"
+    }
+   },
+   "title": {
+    "face": {
+     "size": 20,
+     "weight": 400,
+     "paint": "second"
+    },
+    "before": ""
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 11
+     },
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "stripePaint": "#0000002e"
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "paint": "text",
+      "alpha": 14
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 160,
+    "y": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 120
+   },
+   "shift": 180
+  },
+  "spot": {
+   "card": {
+    "frame": {
+     "alpha": 95,
+     "radius": 0,
+     "stripe": "none",
+     "border": 1,
+     "borderAlpha": 14,
+     "padX": 13
+    }
+   }
+  },
+  "combo": {
+   "tiers": false,
+   "count": {
+    "size": 24,
+    "weight": 600,
+    "italic": false,
+    "paint": "second"
+   },
+   "card": {
+    "frame": {
+     "alpha": 95,
+     "radius": 0,
+     "border": 1,
+     "borderAlpha": 14,
+     "padX": 13
+    }
+   }
+  },
+  "scene": {
+   "panel": {
+    "on": true,
+    "alpha": 93,
+    "radius": 0,
+    "padX": 0,
+    "padY": 0,
+    "border": 1,
+    "borderAlpha": 14
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#e4ff54",
+    "second": "#e4ff54",
+    "base": "#08090a",
+    "text": "#d0d6e0"
+   }
+  },
+  {
+   "id": "paper",
+   "name": {
+    "en": "Paper",
+    "ru": "Бумага",
+    "uk": "Папір"
+   },
+   "colors": {
+    "accent": "#ff5a1f",
+    "second": "#b13300",
+    "base": "#fbfbfa",
+    "text": "#33363d"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "stripePaint": "#0000001f"
+     },
+     "name": {
+      "face": {
+       "paint": "#0a0b0d"
+      }
+     },
+     "time": {
+      "face": {
+       "alpha": 66
+      }
+     }
+    },
+    "scene": {
+     "panel": {
+      "alpha": 97
+     }
+    }
+   }
+  },
+  {
+   "id": "deep",
+   "name": {
+    "en": "Deep water",
+    "ru": "Глубина",
+    "uk": "Глибина"
+   },
+   "colors": {
+    "accent": "#56d8ff",
+    "second": "#56d8ff",
+    "base": "#07202c",
+    "text": "#c3d8e2"
+   }
+  },
+  {
+   "id": "amber",
+   "name": {
+    "en": "Amber",
+    "ru": "Янтарь",
+    "uk": "Бурштин"
+   },
+   "colors": {
+    "accent": "#ffb224",
+    "second": "#ffb224",
+    "base": "#1c1610",
+    "text": "#e2d8c9"
+   }
+  },
+  {
+   "id": "blueprint",
+   "name": {
+    "en": "Blueprint",
+    "ru": "Чертёж",
+    "uk": "Креслення"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#1533c7",
+    "text": "#dbe3ff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "stripePaint": "#ffffff3d"
+     },
+     "time": {
+      "face": {
+       "alpha": 74
+      }
+     }
+    },
+    "scene": {
+     "panel": {
+      "alpha": 96,
+      "borderAlpha": 30
+     }
+    }
+   }
+  }
+ ]
+}

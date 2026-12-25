@@ -8,18 +8,17 @@
 //! runs out. Approval leads to `in`: the token is validated, saved and a keeper task starts.
 //!
 //! The keeper validates the token when it starts and every hour after (Twitch requires apps to
-//! notice revoked tokens that way) and refreshes it a few minutes before it expires. A Helix call
-//! that meets `401` refreshes too, then retries once.
+//! notice revoked tokens that way) and refreshes it a few minutes before it expires. While that
+//! fails it waits longer and longer between attempts. A Helix call that meets `401` refreshes too,
+//! then retries once.
 //!
-//! Refresh tokens of public clients are single-use: two refreshes racing with the same token
-//! would leave one of them holding a dead token. Refreshes therefore run one at a time behind
-//! `refresh_lock`, and a caller that waited compares tokens to see whether the refresh it wanted
-//! already happened. The rotated refresh token is written to disk before the new access token is
-//! used, so a crash cannot lose it. When Twitch rejects the refresh token the account becomes
-//! `expired`: the names stay visible and the person is asked to sign in again.
+//! Refresh tokens are single-use, which makes a refresh delicate; the `refresh` module holds the
+//! rules. When Twitch rejects the refresh token for good the account becomes `expired`: the names
+//! stay visible and the person is asked to sign in again.
 
 mod errors;
 mod oauth;
+mod refresh;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
@@ -38,6 +37,7 @@ use tokio::time::Instant;
 
 use self::errors::{Attempt, CallError, Subject, describe, dropped};
 use self::oauth::{DeviceCode, OAuthError, Poll, TokenSet};
+use self::refresh::Refresher;
 use crate::form;
 use crate::token_file::{Saved, SavedTwitch, TokenFile};
 use crate::{ModAction, Moderation};
@@ -45,7 +45,6 @@ use crate::{ModAction, Moderation};
 /// Every permission the app asks Twitch for, in one place.
 pub const SCOPES: &[&str] = &[
     "user:write:chat",
-    "user:read:chat",
     "moderator:manage:chat_messages",
     "moderator:manage:banned_users",
     "user:read:moderated_channels",
@@ -59,11 +58,24 @@ const MAX_REASON_CHARS: usize = 500;
 
 const HELIX: &str = "https://api.twitch.tv/helix";
 const HELIX_TIMEOUT: Duration = Duration::from_secs(15);
+/// The longest an action in chat may take, however many calls it needs. The pages give up on any
+/// request after 15 seconds; the answer must reach them before that to be of use.
+const ACTION_DEADLINE: Duration = Duration::from_secs(12);
 /// Refresh this long before the access token expires.
 const REFRESH_AHEAD: Duration = Duration::from_secs(5 * 60);
 const VALIDATE_EVERY: Duration = Duration::from_secs(60 * 60);
-/// After a failed check in the keeper, try again this soon.
+/// The keeper asks Twitch at most this often; after failures the pause doubles up to
+/// [`KEEPER_RETRY_MAX`].
 const KEEPER_RETRY: Duration = Duration::from_secs(60);
+const KEEPER_RETRY_MAX: Duration = Duration::from_secs(10 * 60);
+/// How long [`TwitchAccount::stop`] waits for a refresh that is already on its way.
+const STOP_WAIT: Duration = Duration::from_secs(2);
+/// Tokens that could not be saved are saved again after this pause, then after longer and longer
+/// ones.
+const SAVE_RETRY: Duration = Duration::from_millis(200);
+const SAVE_RETRY_MAX: Duration = Duration::from_secs(60);
+/// Attempts to save them at exit, [`SAVE_RETRY`] apart.
+const SAVE_AT_EXIT: u32 = 4;
 /// How much longer to wait between polls each time Twitch says `slow_down`.
 const SLOW_DOWN_STEP: Duration = Duration::from_secs(5);
 /// At most this many pages of 100 moderated channels are read.
@@ -108,16 +120,25 @@ struct State {
     ids: HashMap<String, String>,
 }
 
+/// The tokens of the session are not in the file, because writing it failed.
+struct Unsaved {
+    /// The refresh token the file held instead (`Some(None)`: no sign-in in it; `None`: it could
+    /// not be read either). Anything else found there later was written by another running copy.
+    before: Option<Option<String>>,
+}
+
 #[derive(Default)]
 struct Tasks {
     login: Option<JoinHandle<()>>,
     keeper: Option<JoinHandle<()>>,
     capabilities: Option<JoinHandle<()>>,
+    saver: Option<JoinHandle<()>>,
 }
 
 impl Tasks {
     fn abort_all(&mut self) {
-        for task in [self.login.take(), self.keeper.take(), self.capabilities.take()].into_iter().flatten() {
+        let all = [self.login.take(), self.keeper.take(), self.capabilities.take(), self.saver.take()];
+        for task in all.into_iter().flatten() {
             task.abort();
         }
     }
@@ -134,8 +155,10 @@ pub(crate) struct TwitchAccount {
     file: TokenFile,
     on_change: OnChange,
     state: Mutex<State>,
+    /// Locked only while `state` is.
+    unsaved: Mutex<Option<Unsaved>>,
     tasks: Mutex<Tasks>,
-    refresh_lock: tokio::sync::Mutex<()>,
+    refresher: Refresher,
 }
 
 impl TwitchAccount {
@@ -157,8 +180,9 @@ impl TwitchAccount {
             file: TokenFile::new(dir),
             on_change,
             state: Mutex::new(State::default()),
+            unsaved: Mutex::new(None),
             tasks: Mutex::new(Tasks::default()),
-            refresh_lock: tokio::sync::Mutex::new(()),
+            refresher: Refresher::default(),
         });
         if account.client_id.is_some() {
             account.restore();
@@ -173,11 +197,10 @@ impl TwitchAccount {
             st.expired = Some((saved.login, saved.name));
             return;
         }
-        let left_ms = saved.expires_at_ms.saturating_sub(self.clock.now_ms());
         st.session = Some(Session {
             access: saved.access,
             refresh: saved.refresh,
-            expires: Instant::now() + Duration::from_millis(left_ms),
+            expires: self.instant(saved.expires_at_ms),
             login: saved.login,
             name: saved.name,
             user_id: saved.user_id,
@@ -189,9 +212,19 @@ impl TwitchAccount {
         self.reload_capabilities();
     }
 
-    /// Ends every background task.
+    /// Ends every background task. A token refresh already on its way gets a moment to finish,
+    /// because losing its answer would mean signing in again.
     pub fn stop(&self) {
         self.tasks.lock().abort_all();
+        // On a thread of the runtime a blocking wait could hold up the very task it waits for.
+        let wait = if Handle::try_current().is_ok() { Duration::ZERO } else { STOP_WAIT };
+        self.refresher.close(wait);
+        for attempt in 1..=SAVE_AT_EXIT {
+            if self.save_unsaved() || wait.is_zero() || attempt == SAVE_AT_EXIT {
+                break;
+            }
+            std::thread::sleep(SAVE_RETRY);
+        }
     }
 
     // ---- public state ----
@@ -386,6 +419,7 @@ impl TwitchAccount {
             st.pending = None;
             st.expired = None;
             st.moderated = None;
+            *self.unsaved.lock() = None;
             st.session.take()
         };
         self.file.remove();
@@ -399,27 +433,99 @@ impl TwitchAccount {
         Ok(())
     }
 
-    /// Saves `session`. Called with the state lock held, so a sign-out cannot interleave.
-    fn persist(&self, session: &Session) {
-        let left = session.expires.saturating_duration_since(Instant::now());
-        let left_ms = u64::try_from(left.as_millis()).unwrap_or(u64::MAX);
+    /// Saves `session`, if need be by trying again in the background. Called with the state lock
+    /// held, so a sign-out cannot interleave.
+    fn persist(self: &Arc<Self>, session: &Session) {
+        let before = self.file.try_load().ok().map(|saved| saved.twitch.map(|t| t.refresh));
+        let saved = self.write_session(session);
+        let mut unsaved = self.unsaved.lock();
+        if saved {
+            *unsaved = None;
+        } else if unsaved.is_none() {
+            // Otherwise the file still holds what it held when the first attempt failed.
+            *unsaved = Some(Unsaved { before });
+            let me = Arc::clone(self);
+            let task = self.rt.spawn(async move {
+                let mut pause = SAVE_RETRY;
+                loop {
+                    tokio::time::sleep(pause).await;
+                    if me.save_unsaved() {
+                        return;
+                    }
+                    pause = (pause * 2).min(SAVE_RETRY_MAX);
+                }
+            });
+            if let Some(old) = self.tasks.lock().saver.replace(task) {
+                old.abort();
+            }
+        }
+    }
+
+    fn write_session(&self, session: &Session) -> bool {
         self.write(SavedTwitch {
             login: session.login.clone(),
             name: session.name.clone(),
             user_id: session.user_id.clone(),
             access: session.access.clone(),
             refresh: session.refresh.clone(),
-            expires_at_ms: self.clock.now_ms().saturating_add(left_ms),
+            expires_at_ms: self.wall_ms(session.expires),
             expired: false,
-        });
+        })
     }
 
-    fn write(&self, twitch: SavedTwitch) {
+    /// Writes tokens that could not be saved before. `true` when nothing is left to save.
+    fn save_unsaved(&self) -> bool {
+        let st = self.state.lock();
+        let mut slot = self.unsaved.lock();
+        let (Some(unsaved), Some(session)) = (&*slot, &st.session) else {
+            *slot = None;
+            return true;
+        };
+        let Ok(file) = self.file.try_load() else { return false };
+        // Another running copy may have signed in or out meanwhile: that is newer.
+        let foreign = match (&file.twitch, &unsaved.before) {
+            (None, before) => matches!(before, Some(Some(_))),
+            (Some(saved), _) if saved.expired => false,
+            (Some(saved), Some(before)) => before.as_ref() != Some(&saved.refresh),
+            (Some(saved), None) => {
+                saved.user_id == session.user_id && saved.expires_at_ms > self.wall_ms(session.expires)
+            }
+        };
+        if !foreign && !self.write_session(session) {
+            return false;
+        }
+        log::info!(target: "accounts", "{}", if foreign {
+            "another running copy saved its Twitch sign-in; it stays"
+        } else {
+            "the Twitch sign-in is saved now"
+        });
+        *slot = None;
+        true
+    }
+
+    /// `at` on the wall clock, in Unix milliseconds.
+    fn wall_ms(&self, at: Instant) -> u64 {
+        let (now, now_ms) = (Instant::now(), self.clock.now_ms());
+        let ms = |d: Duration| u64::try_from(d.as_millis()).unwrap_or(u64::MAX);
+        match at.checked_duration_since(now) {
+            Some(left) => now_ms.saturating_add(ms(left)),
+            None => now_ms.saturating_sub(ms(now - at)),
+        }
+    }
+
+    /// The moment `at_ms` (Unix milliseconds); now, if it has passed.
+    fn instant(&self, at_ms: u64) -> Instant {
+        Instant::now() + Duration::from_millis(at_ms.saturating_sub(self.clock.now_ms()))
+    }
+
+    fn write(&self, twitch: SavedTwitch) -> bool {
         let mut saved: Saved = self.file.load();
         saved.twitch = Some(twitch);
-        if let Err(e) = self.file.save(&saved) {
+        let result = self.file.save(&saved);
+        if let Err(e) = &result {
             log::warn!(target: "accounts", "cannot save {}: {e}", self.file.path().display());
         }
+        result.is_ok()
     }
 
     // ---- keeping the token alive ----
@@ -433,6 +539,9 @@ impl TwitchAccount {
 
     async fn keep_alive(self: Arc<Self>, generation: u64) {
         let mut next_validation = Instant::now();
+        // A failed refresh stays due; without this it would be repeated at once, forever.
+        let mut not_before = next_validation;
+        let mut pause = KEEPER_RETRY;
         loop {
             let expires = {
                 let st = self.state.lock();
@@ -442,17 +551,25 @@ impl TwitchAccount {
                 }
             };
             let refresh_at = expires.checked_sub(REFRESH_AHEAD).unwrap_or(expires);
-            tokio::time::sleep_until(next_validation.min(refresh_at)).await;
+            tokio::time::sleep_until(next_validation.min(refresh_at).max(not_before)).await;
             let outcome =
                 if Instant::now() >= refresh_at { self.refresh(None).await.map(drop) } else { self.validate().await };
-            next_validation = match outcome {
-                Ok(()) => Instant::now() + VALIDATE_EVERY,
+            match outcome {
+                Ok(()) => {
+                    pause = KEEPER_RETRY;
+                    not_before = Instant::now() + pause;
+                    next_validation = Instant::now() + VALIDATE_EVERY;
+                    // Moderator lists change, and reading them fails while the token cannot be
+                    // refreshed: this is a good moment to read them again.
+                    self.reload_capabilities();
+                }
                 Err(CallError::SignedOut | CallError::Expired) => return,
                 Err(e) => {
-                    log::debug!(target: "accounts", "Twitch token check failed, retrying: {e:?}");
-                    Instant::now() + KEEPER_RETRY
+                    log::debug!(target: "accounts", "Twitch token check failed, next try in {} s: {e:?}", pause.as_secs());
+                    not_before = Instant::now() + pause;
+                    pause = (pause * 2).min(KEEPER_RETRY_MAX);
                 }
-            };
+            }
         }
     }
 
@@ -472,8 +589,6 @@ impl TwitchAccount {
                 {
                     s.expires = reported;
                 }
-                // Moderator lists change; the hourly check is a good moment to re-read them.
-                self.reload_capabilities();
                 Ok(())
             }
             Err(OAuthError::Rejected(_)) => self.refresh(Some(&access)).await.map(drop),
@@ -483,7 +598,7 @@ impl TwitchAccount {
     }
 
     /// An access token that is not about to expire.
-    async fn access_token(&self) -> Result<String, CallError> {
+    async fn access_token(self: &Arc<Self>) -> Result<String, CallError> {
         let fresh = {
             let st = self.state.lock();
             match &st.session {
@@ -499,84 +614,11 @@ impl TwitchAccount {
         }
     }
 
-    /// Refreshes the token, one refresh at a time.
-    ///
-    /// `rejected`: the access token Twitch just refused; if it has been replaced meanwhile, the
-    /// replacement is returned without another refresh. `None`: refresh only if the token is due.
-    async fn refresh(&self, rejected: Option<&str>) -> Result<String, CallError> {
-        let client_id = self.client_id.clone().ok_or(CallError::SignedOut)?;
-        let _one_at_a_time = self.refresh_lock.lock().await;
-        let (refresh_token, generation) = {
-            let st = self.state.lock();
-            let Some(s) = &st.session else {
-                return Err(if st.expired.is_some() { CallError::Expired } else { CallError::SignedOut });
-            };
-            let already_done = match rejected {
-                Some(old) => s.access != old,
-                None => s.expires > Instant::now() + REFRESH_AHEAD,
-            };
-            if already_done {
-                return Ok(s.access.clone());
-            }
-            (s.refresh.clone(), st.generation)
-        };
-        match oauth::refresh(&*self.http, &client_id, &refresh_token).await {
-            Ok(tokens) => {
-                let mut st = self.state.lock();
-                if st.generation != generation {
-                    return Err(CallError::SignedOut);
-                }
-                let Some(mut session) = st.session.clone() else { return Err(CallError::SignedOut) };
-                session.access = tokens.access_token;
-                session.refresh = tokens.refresh_token;
-                session.expires = Instant::now() + Duration::from_secs(tokens.expires_in);
-                // The old refresh token is spent: save the new one before anything uses it.
-                self.persist(&session);
-                let access = session.access.clone();
-                st.session = Some(session);
-                log::info!(target: "accounts", "Twitch token refreshed");
-                Ok(access)
-            }
-            Err(OAuthError::Rejected(reason)) => {
-                log::info!(target: "accounts", "Twitch refused the refresh token ({reason}); sign-in expired");
-                self.expire(generation);
-                Err(CallError::Expired)
-            }
-            Err(OAuthError::Net(e)) => Err(CallError::Net(e)),
-            Err(OAuthError::Unexpected(message)) => Err(CallError::Api { status: 0, message, retry_at: None }),
-        }
-    }
-
-    /// The refresh token is dead: keep only the names, saved, so "sign in again" survives a restart.
-    fn expire(&self, generation: u64) {
-        {
-            let mut st = self.state.lock();
-            if st.generation != generation {
-                return;
-            }
-            let Some(session) = st.session.take() else { return };
-            st.generation += 1;
-            st.moderated = None;
-            self.write(SavedTwitch {
-                login: session.login.clone(),
-                name: session.name.clone(),
-                user_id: session.user_id.clone(),
-                expired: true,
-                ..SavedTwitch::default()
-            });
-            st.expired = Some((session.login, session.name));
-        }
-        if let Some(task) = self.tasks.lock().capabilities.take() {
-            task.abort();
-        }
-        self.changed();
-    }
-
     // ---- Helix ----
 
     /// Sends a Helix request built by `build`, refreshing and retrying once on `401`.
     /// Any other status is returned as is.
-    async fn helix(&self, build: impl Fn() -> Request) -> Result<Response, CallError> {
+    async fn helix(self: &Arc<Self>, build: impl Fn() -> Request) -> Result<Response, CallError> {
         let client_id = self.client_id.as_deref().ok_or(CallError::SignedOut)?;
         let send = |access: &str| {
             let req = build()
@@ -605,7 +647,7 @@ impl TwitchAccount {
     }
 
     /// Looks up user ids by login, 100 per request. Unknown logins are simply missing.
-    async fn user_ids(&self, logins: &[String]) -> Result<HashMap<String, String>, CallError> {
+    async fn user_ids(self: &Arc<Self>, logins: &[String]) -> Result<HashMap<String, String>, CallError> {
         let mut out = HashMap::new();
         for chunk in logins.chunks(100) {
             let pairs: Vec<(&str, &str)> = chunk.iter().map(|l| ("login", l.as_str())).collect();
@@ -616,7 +658,7 @@ impl TwitchAccount {
         Ok(out)
     }
 
-    async fn broadcaster_id(&self, login: &str) -> Result<String, String> {
+    async fn broadcaster_id(self: &Arc<Self>, login: &str) -> Result<String, String> {
         if let Some(id) = self.state.lock().ids.get(login) {
             return Ok(id.clone());
         }
@@ -690,7 +732,7 @@ impl TwitchAccount {
         self.changed();
     }
 
-    async fn moderated_channels(&self, user_id: &str) -> Result<Vec<ModeratedChannel>, CallError> {
+    async fn moderated_channels(self: &Arc<Self>, user_id: &str) -> Result<Vec<ModeratedChannel>, CallError> {
         let mut out = Vec::new();
         let mut after: Option<String> = None;
         for _ in 0..MAX_MODERATED_PAGES {
@@ -721,7 +763,15 @@ impl TwitchAccount {
 
     // ---- acting in chat ----
 
-    pub async fn send(&self, channel: &str, text: &str, reply_to: Option<&str>) -> Result<(), String> {
+    pub async fn send(self: &Arc<Self>, channel: &str, text: &str, reply_to: Option<&str>) -> Result<(), String> {
+        in_time(self.send_now(channel, text, reply_to)).await
+    }
+
+    pub async fn moderate(self: &Arc<Self>, m: &Moderation) -> Result<(), String> {
+        in_time(self.moderate_now(m)).await
+    }
+
+    async fn send_now(self: &Arc<Self>, channel: &str, text: &str, reply_to: Option<&str>) -> Result<(), String> {
         self.client_id()?;
         let channel =
             normalize_login(channel).ok_or_else(|| t!("Accounts.Error.ChannelNotFound", channel = channel))?;
@@ -752,7 +802,7 @@ impl TwitchAccount {
         }
     }
 
-    pub async fn moderate(&self, m: &Moderation) -> Result<(), String> {
+    async fn moderate_now(self: &Arc<Self>, m: &Moderation) -> Result<(), String> {
         self.client_id()?;
         let channel =
             normalize_login(&m.channel).ok_or_else(|| t!("Accounts.Error.ChannelNotFound", channel = m.channel))?;
@@ -813,7 +863,7 @@ impl TwitchAccount {
     }
 
     /// The Twitch user id a ban or unban is about: given directly, or looked up by name.
-    async fn target_user(&self, m: &Moderation, channel: &str) -> Result<String, String> {
+    async fn target_user(self: &Arc<Self>, m: &Moderation, channel: &str) -> Result<String, String> {
         let given = m.user_id.as_deref().map(|id| id.trim()).map(|id| id.strip_prefix("tw:").unwrap_or(id));
         if let Some(id) = given.filter(|id| !id.is_empty()) {
             return if id.bytes().all(|b| b.is_ascii_digit()) {
@@ -830,6 +880,15 @@ impl TwitchAccount {
             .map_err(|e| self.say(&e, Attempt::Lookup, channel, name))?;
         found.get(&login).cloned().ok_or_else(|| t!("Accounts.Error.UserNotFound", user = name))
     }
+}
+
+/// Gives `action` until [`ACTION_DEADLINE`]. Whether Twitch carried it out is unknown after that,
+/// so the sentence asks to look before trying again.
+async fn in_time(action: impl Future<Output = Result<(), String>>) -> Result<(), String> {
+    tokio::time::timeout(ACTION_DEADLINE, action).await.unwrap_or_else(|_| {
+        log::info!(target: "accounts", "Twitch did not answer an action in time");
+        Err(t!("Accounts.Error.NoAnswer"))
+    })
 }
 
 /// The JSON of a successful Helix answer; any other status becomes a [`CallError`].

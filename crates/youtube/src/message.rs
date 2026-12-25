@@ -32,7 +32,8 @@ pub(crate) fn to_message(item: &Value, channel: &str, emotes: &dyn EmoteBook) ->
         m.event = Some(event);
         m
     };
-    let event = |kind: &str, label: String, color: Option<String>| EventInfo { kind: kind.into(), label, color };
+    let event =
+        |kind: &str, label: String, color: Option<String>| EventInfo { kind: kind.into(), label, color, gift: false };
     let msg = match kind {
         "liveChatTextMessageRenderer" => {
             let user = User {
@@ -110,7 +111,8 @@ pub(crate) fn to_message(item: &Value, channel: &str, emotes: &dyn EmoteBook) ->
             let label = Some(runs_text(field("primaryText")))
                 .filter(|l| !l.is_empty())
                 .unwrap_or_else(|| t!("YouTube.Event.GiftPurchase"));
-            base(name, channel_id(), field("authorBadges"), Vec::new(), event("member", label, None))
+            let event = EventInfo { gift: true, ..event("member", label, None) };
+            base(name, channel_id(), field("authorBadges"), Vec::new(), event)
         }
         // liveChatPlaceholderItemRenderer (a held message; its replacement comes later) and
         // liveChatViewerEngagementMessageRenderer (a "welcome" notice) are not shown.

@@ -1,0 +1,268 @@
+{
+ "id": "paper",
+ "group": "cards",
+ "order": 160,
+ "name": {
+  "en": "Paper",
+  "ru": "Бумага",
+  "uk": "Папір"
+ },
+ "about": {
+  "en": "White cards, donations in black",
+  "ru": "Белые карточки, донаты чёрные",
+  "uk": "Білі картки, донати чорні"
+ },
+ "size": [
+  540,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 8,
+   "pad": 14
+  },
+  "card": {
+   "plan": "line",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 9,
+   "bodyGap": 1,
+   "frame": {
+    "fit": "hug",
+    "alpha": 98,
+    "radius": 13,
+    "padX": 18,
+    "padY": 10.5,
+    "border": 1,
+    "borderPaint": "#000000",
+    "borderAlpha": 7,
+    "shadow": {
+     "y": 6,
+     "blur": 18,
+     "alpha": 18
+    }
+   },
+   "name": {
+    "face": {
+     "size": 22,
+     "weight": 700,
+     "paint": "soft"
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 400,
+     "line": 138
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 400,
+     "paint": "text",
+     "alpha": 66
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 22,
+     "weight": 700,
+     "paint": "accent"
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2.5,
+      "borderPaint": "text",
+      "borderAlpha": 100
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "plan": "stack",
+     "parts": [
+      "name",
+      "title",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "wash": "second",
+      "washAlpha": 14
+     },
+     "value": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "plan": "stack",
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "text",
+      "alpha": 100,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "base"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "base"
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 180,
+    "y": 10,
+    "ease": "fast"
+   },
+   "leave": {
+    "ms": 150
+   },
+   "shift": 180
+  },
+  "spot": {
+   "card": {
+    "frame": {
+     "radius": 14,
+     "padX": 17,
+     "padY": 12
+    }
+   }
+  },
+  "combo": {
+   "tiers": false,
+   "count": {
+    "italic": false,
+    "paint": "second"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "milk",
+   "name": {
+    "en": "Milk",
+    "ru": "Молоко",
+    "uk": "Молоко"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#7a4dff",
+    "base": "#ffffff",
+    "text": "#17171a"
+   }
+  },
+  {
+   "id": "lemon",
+   "name": {
+    "en": "Lemon",
+    "ru": "Лимон",
+    "uk": "Лимон"
+   },
+   "colors": {
+    "accent": "#ffe14a",
+    "second": "#8a4b00",
+    "base": "#ffe667",
+    "text": "#1b1808"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "rose",
+   "name": {
+    "en": "Rose",
+    "ru": "Роза",
+    "uk": "Троянда"
+   },
+   "colors": {
+    "accent": "#ff9cc2",
+    "second": "#c2185b",
+    "base": "#ffdbe8",
+    "text": "#37091e"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "mint",
+   "name": {
+    "en": "Mint",
+    "ru": "Мята",
+    "uk": "М'ята"
+   },
+   "colors": {
+    "accent": "#7df0bd",
+    "second": "#0b7a59",
+    "base": "#dcfeed",
+    "text": "#08281d"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

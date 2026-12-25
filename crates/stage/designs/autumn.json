@@ -1,0 +1,267 @@
+{
+ "id": "autumn",
+ "group": "season",
+ "order": 30,
+ "name": {
+  "en": "Autumn",
+  "ru": "Осень",
+  "uk": "Осінь"
+ },
+ "about": {
+  "en": "Leaves whirl, the colours are warm",
+  "ru": "Кружатся листья, цвета тёплые",
+  "uk": "Кружляє листя, кольори теплі"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 9,
+   "pad": 16
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 94,
+    "radius": 12,
+    "padX": 18,
+    "padY": 11,
+    "border": 1,
+    "borderPaint": "accent",
+    "borderAlpha": 26
+   },
+   "badge": {
+    "size": 92
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "soft",
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 500,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 600,
+     "paint": "text",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 800,
+     "paint": "text",
+     "line": 130
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "washAlpha": 0,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 160
+   },
+   "shift": 240
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  },
+  "scene": {
+   "air": {
+    "kind": "leaves",
+    "count": 24,
+    "size": 32,
+    "speed": 50,
+    "wind": 30,
+    "paint": {
+     "any": [
+      "#e2571e",
+      "#f2a33a",
+      "#b8321a",
+      "#d98b2b"
+     ],
+     "by": "message"
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "maple",
+   "name": {
+    "en": "Maple",
+    "ru": "Клён",
+    "uk": "Клен"
+   },
+   "colors": {
+    "accent": "#ffa13d",
+    "second": "#b83a1c",
+    "base": "#2b1510",
+    "text": "#ffeede"
+   }
+  },
+  {
+   "id": "latte",
+   "name": {
+    "en": "Latte",
+    "ru": "Латте",
+    "uk": "Лате"
+   },
+   "colors": {
+    "accent": "#c44d11",
+    "second": "#e8c39a",
+    "base": "#fff6ea",
+    "text": "#3a2116"
+   }
+  },
+  {
+   "id": "moss",
+   "name": {
+    "en": "Moss",
+    "ru": "Мох",
+    "uk": "Мох"
+   },
+   "colors": {
+    "accent": "#f0b23e",
+    "second": "#6a7c29",
+    "base": "#1d2614",
+    "text": "#f0f2df"
+   }
+  },
+  {
+   "id": "plum",
+   "name": {
+    "en": "Plum",
+    "ru": "Слива",
+    "uk": "Слива"
+   },
+   "colors": {
+    "accent": "#ff9c5b",
+    "second": "#8a2f5b",
+    "base": "#2c1024",
+    "text": "#fbe8ef"
+   }
+  }
+ ]
+}

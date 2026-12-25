@@ -13,6 +13,8 @@ use streamchat_rules::filters::{pattern_key, sanitize_at};
 use streamchat_rules::{Commands, EmoteImage, EmoteLookup, LookupError, RulesSink, SevenTvEmote};
 
 const NOW: u64 = 1_700_000_000_000;
+/// The streamer's channel, where [`message`] is written.
+const OWN: &str = "twitch:streamer";
 const IMG: &str = "https://cdn.7tv.app/emote/AAA/2x.webp";
 const ULID: &str = "01F0000000000000000000000A";
 const HEX: &str = "63e1c2a1b0e8a3d9f4a5b6c7";
@@ -63,6 +65,9 @@ impl RulesSink for Sink {
     }
     fn journal(&self, platform: Platform, user: &str, ok: bool, text: &str) {
         self.log.lock().unwrap().push(Line { platform, user: user.into(), ok, text: text.into() });
+    }
+    fn own_channels(&self) -> Vec<String> {
+        vec!["other".into(), OWN.into()]
     }
 }
 
@@ -152,7 +157,9 @@ fn message(platform: Platform, name: &str, kinds: &[&str], parts: Vec<Part>) -> 
         badges: badges(kinds),
         avatar: None,
     };
-    Message::new("m1", platform, "chan", user, parts)
+    let mut msg = Message::new("m1", platform, "chan", user, parts);
+    msg.source = OWN.into();
+    msg
 }
 
 impl Rig {
@@ -445,14 +452,14 @@ async fn permissions() {
     let _g = lang(Lang::Ru).await;
     let r = rig(json!({}));
     let add = |kinds: &[&str]| message(Platform::Twitch, "viewer", kinds, vec![text("!замена кот "), kick_emote()]);
-    for kinds in [&[][..], &["vip", "subscriber", "founder", "staff"]] {
-        let e = r.say_as(add(kinds)).await;
-        let want = "@viewer: нет прав на !замена (только модераторы и стример)";
-        assert_eq!((e.ok, e.text.as_str()), (false, want), "{kinds:?}");
+    for (name, kinds) in [("viewer", &[][..]), ("regular", &["vip", "subscriber", "founder", "staff"])] {
+        let e = r.say_as(message(Platform::Twitch, name, kinds, vec![text("!замена кот "), kick_emote()])).await;
+        let want = format!("@{name}: нет прав на !замена (только модераторы и стример)");
+        assert_eq!((e.ok, e.text), (false, want), "{kinds:?}");
     }
     assert!(r.rules().is_empty());
-    let e = r.say_as(message(Platform::Twitch, "viewer", &[], vec![text("!убрать кот")])).await;
-    assert_eq!(e.text, "@viewer: нет прав на !убрать (только модераторы и стример)");
+    let e = r.say_as(message(Platform::Twitch, "another", &[], vec![text("!убрать кот")])).await;
+    assert_eq!(e.text, "@another: нет прав на !убрать (только модераторы и стример)");
     for kinds in [&["moderator"][..], &["broadcaster"], &["subscriber", "moderator"]] {
         let e = r.say_as(add(kinds)).await;
         assert!(e.ok, "{kinds:?}: {e:?}");
@@ -465,6 +472,32 @@ async fn permissions() {
     assert!(r.rules().is_empty());
     assert!(r.say_as(add(&["broadcaster"])).await.ok);
     assert_eq!(r.rules().len(), 1);
+}
+
+#[tokio::test]
+async fn moderators_of_a_guests_channel_change_nothing() {
+    let _g = lang(Lang::Ru).await;
+    for who in ["mods", "owner"] {
+        let r = rig(json!({ "rules": [rule("r", "привет", true)], "commands": { "who": who } }));
+        for (name, badge) in [("guestmod", "moderator"), ("guest", "broadcaster")] {
+            let mut m = message(Platform::Twitch, name, &[badge], vec![text("!убрать привет")]);
+            m.source = "twitch:guest".into();
+            let e = r.say_as(m).await;
+            assert!(!e.ok);
+            if badge == "broadcaster" {
+                let scope = "только на своих каналах стримера — первых в списках";
+                assert_eq!(e.text, format!("@guest: нет прав на !убрать ({scope})"));
+            }
+        }
+        // A message whose channel is not known is nobody's own.
+        let mut m = message(Platform::Twitch, "nowhere", &["broadcaster"], vec![text("!убрать привет")]);
+        m.source = String::new();
+        assert!(!r.say_as(m).await.ok);
+        assert_eq!(r.rules().len(), 1);
+        let own = message(Platform::Twitch, "streamer", &["broadcaster"], vec![text("!убрать привет")]);
+        assert!(r.say_as(own).await.ok);
+        assert!(r.rules().is_empty());
+    }
 }
 
 #[tokio::test]
@@ -490,7 +523,7 @@ async fn recognition() {
     test.test = true;
     assert!(!r.cmds.handle(&mut test) && !test.cmd);
     let mut event = message(Platform::Kick, "mod", &["moderator"], vec![text("!add x "), kick_emote()]);
-    event.event = Some(EventInfo { kind: "raid".into(), label: "l".into(), color: None });
+    event.event = Some(EventInfo { kind: "raid".into(), label: "l".into(), ..Default::default() });
     assert!(!r.cmds.handle(&mut event) && !event.cmd);
 
     let off = rig(json!({ "commands": { "enabled": false } }));
@@ -546,16 +579,24 @@ async fn rate_limit_is_ten_a_minute_per_author_and_warns_once() {
 }
 
 #[tokio::test]
-async fn denied_commands_count_towards_the_limit() {
+async fn a_refused_person_is_written_down_once_in_ten_minutes() {
     let _g = lang(Lang::Ru).await;
     let r = rig(json!({}));
-    for _ in 0..11 {
-        let mut m = message(Platform::Kick, "viewer", &[], vec![text("!убрать x")]);
+    let refused = async |name: &str| {
+        let mut m = message(Platform::Kick, name, &[], vec![text("!убрать x")]);
         r.run(&mut m).await;
+        assert!(m.cmd);
+        r.log().iter().filter(|l| l.text.contains("нет прав")).count()
+    };
+    for _ in 0..30 {
+        assert_eq!(refused("viewer").await, 1);
     }
-    let log = r.log();
-    assert_eq!(log.iter().filter(|l| l.text.contains("нет прав")).count(), 10);
-    assert_eq!(log.iter().filter(|l| l.text.contains("слишком много")).count(), 1);
+    assert_eq!(refused("another").await, 2);
+    r.clock.advance(9 * 60_000);
+    assert_eq!(refused("viewer").await, 2);
+    r.clock.advance(60_000);
+    assert_eq!(refused("viewer").await, 3);
+    assert_eq!(r.log().len(), 3, "and nothing about too many commands");
 }
 
 fn lookup_with_emotes() -> Lookup {
@@ -783,6 +824,9 @@ impl RulesSink for Flaky {
     }
     fn journal(&self, _: Platform, _: &str, _: bool, text: &str) {
         self.log.lock().unwrap().push(text.into());
+    }
+    fn own_channels(&self) -> Vec<String> {
+        vec![OWN.into()]
     }
 }
 

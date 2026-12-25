@@ -1,0 +1,265 @@
+{
+ "id": "stars",
+ "group": "season",
+ "order": 60,
+ "name": {
+  "en": "Night sky",
+  "ru": "Звёздное небо",
+  "uk": "Зоряне небо"
+ },
+ "about": {
+  "en": "The chat in front of a night sky with twinkling stars",
+  "ru": "Чат на фоне ночного неба, звёзды мерцают",
+  "uk": "Чат на тлі нічного неба, зорі мерехтять"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 12,
+   "pad": 14
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "on": false,
+    "fit": "wide"
+   },
+   "badge": {
+    "size": 92
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "soft",
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 23,
+     "weight": 500,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 23,
+     "weight": 600,
+     "paint": "second+35",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 800,
+     "paint": "accent",
+     "line": 130
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text"
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "on": true,
+      "paint": "accent",
+      "alpha": 100,
+      "radius": 14,
+      "padX": 14,
+      "padY": 9,
+      "out": 14
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "text": {
+      "face": {
+       "paint": "accent"
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 320,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 180
+   },
+   "shift": 260
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  },
+  "scene": {
+   "panel": {
+    "on": true,
+    "fit": "wide",
+    "paint": {
+     "fade": [
+      "base",
+      "second-45"
+     ],
+     "angle": 90
+    },
+    "alpha": 96,
+    "radius": 24,
+    "padX": 22,
+    "padY": 18,
+    "border": 1,
+    "borderPaint": "#ffffff",
+    "borderAlpha": 14
+   },
+   "keep": true,
+   "fadeTop": 16,
+   "air": {
+    "kind": "stars",
+    "count": 60,
+    "size": 5,
+    "speed": 70,
+    "paint": {
+     "any": [
+      "#ffffff",
+      "#cfe0ff",
+      "#ffe9c4"
+     ],
+     "by": "message"
+    },
+    "alpha": 80
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "midnight",
+   "name": {
+    "en": "Midnight",
+    "ru": "Полночь",
+    "uk": "Північ"
+   },
+   "colors": {
+    "accent": "#ffd76a",
+    "second": "#6a5cff",
+    "base": "#070b1f",
+    "text": "#eef1ff"
+   }
+  },
+  {
+   "id": "dawn",
+   "name": {
+    "en": "Dawn",
+    "ru": "Рассвет",
+    "uk": "Світанок"
+   },
+   "colors": {
+    "accent": "#ffcf7a",
+    "second": "#ff6f91",
+    "base": "#1a1033",
+    "text": "#fff1f4"
+   }
+  },
+  {
+   "id": "aurora",
+   "name": {
+    "en": "Aurora",
+    "ru": "Сияние",
+    "uk": "Сяйво"
+   },
+   "colors": {
+    "accent": "#c8ff7a",
+    "second": "#1fb58f",
+    "base": "#06121c",
+    "text": "#ebfff8"
+   }
+  },
+  {
+   "id": "black",
+   "name": {
+    "en": "Space",
+    "ru": "Космос",
+    "uk": "Космос"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#64646e",
+    "base": "#060608",
+    "text": "#f0f0f4"
+   }
+  }
+ ]
+}

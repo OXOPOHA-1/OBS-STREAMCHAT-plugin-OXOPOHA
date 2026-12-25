@@ -2,25 +2,6 @@
 
 Ideas that are planned but not part of the current version. Nothing here is a promise.
 
-## Chat designer
-
-A separate editor, started as its own program, for building a chat from scratch: layout and
-placement of every element, how messages arrive and leave, animation down to individual letters,
-saved as a style that the plugin can use. Today's style editor (presets, a schema of settings,
-custom CSS, export and import as a file) is the first step in that direction.
-
-## Native renderer
-
-Drawing the chat inside the plugin instead of in OBS's embedded browser: far less memory and no
-extra process, at the price of an own text, emote and animation engine. To be decided on measured
-numbers of the browser-based overlay under a busy chat. It would also be the animation engine the
-chat designer needs.
-
-## Pixel style
-
-A built-in style in the spirit of blocky pixel games, with a freely licensed pixel font that
-covers Cyrillic bundled into the plugin.
-
 ## Accounts beyond Twitch
 
 Writing and moderating from the dock on YouTube and Kick. Put off for now; what is known:
@@ -35,3 +16,19 @@ Writing and moderating from the dock on YouTube and Kick. Put off for now; what 
   that sign-in).
 
 Until then the plugin reads those chats without an account.
+
+## Linux and macOS
+
+The engine and the drawing do not depend on Windows, and the plugin's code for the other systems is
+begun. What is missing: a build and somebody to try it there, a way to install it, and a window over
+the game for each of them.
+
+## Writing from the window over the game
+
+Today it only shows the chat. Answering and moderating from it would need a key that gives it the
+keyboard for a moment, without taking it from the game by accident.
+
+## The dock without a browser
+
+The chat on stream is drawn by the plugin; the dock and the settings are still pages in OBS's embedded
+browser. Drawing them natively as well would save most of the memory the plugin still costs.

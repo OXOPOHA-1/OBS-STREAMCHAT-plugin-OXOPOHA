@@ -5,6 +5,7 @@
 //! default return value.
 
 use std::ffi::{CString, c_int};
+use std::sync::Mutex;
 
 use crate::sys;
 
@@ -43,9 +44,50 @@ type FileSink = Box<dyn Fn(log::Level, &str, &str) + Send + Sync>;
 /// A second destination for log lines: the engine's own log file, kept for diagnostic reports.
 static FILE_SINK: std::sync::OnceLock<FileSink> = std::sync::OnceLock::new();
 
-/// Sends every log line to `sink` as well as to the OBS log. The first call wins.
+/// Lines logged before there was a file to write them to: what happened while the engine was
+/// starting is what a report about a failed start needs.
+static EARLY: Mutex<Early> = Mutex::new(Early { lines: Vec::new(), over: false });
+const EARLY_LINES: usize = 200;
+
+struct Early {
+    lines: Vec<(log::Level, String, String)>,
+    /// The lines have been handed over; nothing more is kept.
+    over: bool,
+}
+
+impl Early {
+    /// Keeps a line. `false` when it is too late for that.
+    fn keep(&mut self, level: log::Level, target: &str, message: &str) -> bool {
+        if !self.over && self.lines.len() < EARLY_LINES {
+            self.lines.push((level, target.to_string(), message.to_string()));
+        }
+        !self.over
+    }
+
+    fn hand_over(&mut self) -> Vec<(log::Level, String, String)> {
+        self.over = true;
+        std::mem::take(&mut self.lines)
+    }
+}
+
+fn early() -> std::sync::MutexGuard<'static, Early> {
+    EARLY.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Sends every log line to `sink` as well as to the OBS log, starting with those logged so far.
+/// The first call wins.
 pub fn set_file_sink(sink: impl Fn(log::Level, &str, &str) + Send + Sync + 'static) {
     let _ = FILE_SINK.set(Box::new(sink));
+    let lines = early().hand_over();
+    for (level, target, message) in lines {
+        to_file(level, &target, &message);
+    }
+}
+
+fn to_file(level: log::Level, target: &str, message: &str) {
+    if let Some(sink) = FILE_SINK.get() {
+        sink(level, target, message);
+    }
 }
 
 struct ObsLogger;
@@ -67,8 +109,8 @@ impl log::Log for ObsLogger {
         };
         let message = record.args().to_string();
         write(level, &format!("{PREFIX} {}: {message}", record.target()));
-        if let Some(sink) = FILE_SINK.get() {
-            sink(record.level(), record.target(), &message);
+        if FILE_SINK.get().is_some() || !early().keep(record.level(), record.target(), &message) {
+            to_file(record.level(), record.target(), &message);
         }
     }
 
@@ -93,4 +135,22 @@ pub fn init() {
             .unwrap_or("(no message)");
         write(sys::LOG_ERROR, &format!("{PREFIX} panic at {place}: {message}"));
     }));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn early_lines_are_kept_until_there_is_a_file() {
+        let mut early = Early { lines: Vec::new(), over: false };
+        for i in 0..EARLY_LINES + 5 {
+            assert!(early.keep(log::Level::Info, "plugin", &i.to_string()));
+        }
+        let lines = early.hand_over();
+        assert_eq!(lines.len(), EARLY_LINES);
+        assert_eq!(lines[0], (log::Level::Info, "plugin".to_string(), "0".to_string()));
+        assert!(!early.keep(log::Level::Info, "plugin", "late"), "the caller writes it to the file itself");
+        assert!(early.hand_over().is_empty());
+    }
 }

@@ -9,7 +9,8 @@
 //! log. Newer or non-exported functions are looked up at run time instead, see [`late`].
 //!
 //! Prototypes are copied from OBS 33.0.3 (`libobs/obs.h`, `obs-source.h`, `obs-data.h`,
-//! `obs-properties.h`, `obs-hotkey.h`, `callback/signal.h`, `frontend/api/obs-frontend-api.h`).
+//! `obs-properties.h`, `obs-hotkey.h`, `callback/signal.h`, `graphics/graphics.h`, `util/bmem.h`,
+//! `frontend/api/obs-frontend-api.h`).
 #![allow(non_camel_case_types)]
 
 use std::ffi::{c_char, c_int, c_void};
@@ -33,6 +34,12 @@ opaque!(
     obs_property_t,
     obs_hotkey_t,
     gs_effect_t,
+    gs_eparam_t,
+    gs_texture_t,
+    gs_texrender_t,
+    gs_zstencil_t,
+    gs_vertbuffer_t,
+    gs_indexbuffer_t,
     signal_handler_t,
     calldata_t,
 );
@@ -49,10 +56,48 @@ pub const OBS_SOURCE_TYPE_SCENE: c_int = 3;
 /// `enum obs_bounds_type`: no bounding box, the item is sized by its scale.
 pub const OBS_BOUNDS_NONE: c_int = 0;
 
+/// `OBS_ALIGN_*`: which side of a scene item stands at its position. Neither of two: the middle.
+pub const OBS_ALIGN_LEFT: u32 = 1 << 0;
+pub const OBS_ALIGN_RIGHT: u32 = 1 << 1;
+pub const OBS_ALIGN_TOP: u32 = 1 << 2;
+pub const OBS_ALIGN_BOTTOM: u32 = 1 << 3;
+
 pub const OBS_SOURCE_VIDEO: u32 = 1 << 0;
 pub const OBS_SOURCE_CUSTOM_DRAW: u32 = 1 << 3;
 pub const OBS_SOURCE_DO_NOT_DUPLICATE: u32 = 1 << 7;
 pub const OBS_SOURCE_SRGB: u32 = 1 << 15;
+
+/// `enum obs_base_effect`.
+pub const OBS_EFFECT_DEFAULT: c_int = 0;
+
+/// `gs_get_device_type`. Metal came after OBS 30.
+pub const GS_DEVICE_METAL: c_int = 3;
+
+/// `enum gs_color_format`. `GS_RGBA` and `GS_BGRA` can be read and written with and without the
+/// sRGB curve.
+pub const GS_R8: c_int = 2;
+pub const GS_RGBA: c_int = 3;
+pub const GS_BGRA: c_int = 5;
+pub const GS_RGBA16F: c_int = 9;
+
+/// `enum gs_color_space`: this one is no HDR.
+pub const GS_CS_SRGB: c_int = 0;
+
+/// `enum gs_zstencil_format`, `gs_index_type`, `gs_draw_mode`, `gs_cull_mode`.
+pub const GS_ZS_NONE: c_int = 0;
+pub const GS_UNSIGNED_LONG: c_int = 1;
+pub const GS_TRIS: c_int = 3;
+pub const GS_NEITHER: c_int = 2;
+
+/// `enum gs_blend_type` and `enum gs_blend_op_type`.
+pub const GS_BLEND_ONE: c_int = 1;
+pub const GS_BLEND_INVSRCALPHA: c_int = 5;
+pub const GS_BLEND_OP_ADD: c_int = 0;
+
+/// Flags for textures and buffers, and for `gs_clear`.
+pub const GS_DYNAMIC: u32 = 1 << 1;
+pub const GS_RENDER_TARGET: u32 = 1 << 2;
+pub const GS_CLEAR_COLOR: u32 = 1 << 0;
 
 /// `enum obs_icon_type`.
 pub const OBS_ICON_TYPE_BROWSER: c_int = 12;
@@ -64,6 +109,7 @@ pub const OBS_TASK_DESTROY: c_int = 3;
 
 /// `enum obs_text_type` and `enum obs_text_info_type`.
 pub const OBS_TEXT_INFO: c_int = 3;
+pub const OBS_TEXT_INFO_NORMAL: c_int = 0;
 pub const OBS_TEXT_INFO_WARNING: c_int = 1;
 pub const OBS_TEXT_INFO_ERROR: c_int = 2;
 
@@ -83,7 +129,9 @@ pub const OBS_FRONTEND_EVENT_EXIT: c_int = 17;
 pub const OBS_FRONTEND_EVENT_STUDIO_MODE_ENABLED: c_int = 22;
 pub const OBS_FRONTEND_EVENT_STUDIO_MODE_DISABLED: c_int = 23;
 pub const OBS_FRONTEND_EVENT_PREVIEW_SCENE_CHANGED: c_int = 24;
+pub const OBS_FRONTEND_EVENT_SCENE_COLLECTION_CLEANUP: c_int = 25;
 pub const OBS_FRONTEND_EVENT_FINISHED_LOADING: c_int = 26;
+pub const OBS_FRONTEND_EVENT_SCENE_COLLECTION_CHANGING: c_int = 34;
 pub const OBS_FRONTEND_EVENT_THEME_CHANGED: c_int = 39;
 
 pub type obs_source_enum_proc_t =
@@ -97,6 +145,7 @@ pub type obs_frontend_cb = unsafe extern "C" fn(private_data: *mut c_void);
 pub type obs_frontend_event_cb = unsafe extern "C" fn(event: c_int, private_data: *mut c_void);
 pub type obs_frontend_save_cb =
     unsafe extern "C" fn(save_data: *mut obs_data_t, saving: bool, private_data: *mut c_void);
+pub type undo_redo_cb = unsafe extern "C" fn(data: *const c_char);
 pub type obs_enum_sources_proc = unsafe extern "C" fn(param: *mut c_void, source: *mut obs_source_t) -> bool;
 
 pub type obs_scene_enum_items_proc =
@@ -126,7 +175,7 @@ pub struct obs_source_info {
     pub deactivate: Unused,
     pub show: Unused,
     pub hide: Unused,
-    pub video_tick: Unused,
+    pub video_tick: Option<unsafe extern "C" fn(data: *mut c_void, seconds: f32)>,
     pub video_render: Option<unsafe extern "C" fn(data: *mut c_void, effect: *mut gs_effect_t)>,
     pub filter_video: Unused,
     pub filter_audio: Unused,
@@ -201,6 +250,68 @@ pub struct vec2 {
     pub y: f32,
 }
 
+/// `struct vec3`: libobs keeps four numbers in it, and a vertex buffer uploads all of them.
+/// `struct vec4` looks the same.
+#[repr(C, align(16))]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct vec4 {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub w: f32,
+}
+
+/// `struct matrix4`: a place becomes `x * its x + y * its y + z * its z + t`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct matrix4 {
+    pub x: vec4,
+    pub y: vec4,
+    pub z: vec4,
+    pub t: vec4,
+}
+
+/// `struct gs_rect`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct gs_rect {
+    pub x: c_int,
+    pub y: c_int,
+    pub cx: c_int,
+    pub cy: c_int,
+}
+
+/// `struct gs_tvertarray`.
+#[repr(C)]
+pub struct gs_tvertarray {
+    pub width: usize,
+    pub array: *mut c_void,
+}
+
+/// `struct gs_vb_data`. It and all its arrays belong to libobs, which frees them with `bfree`.
+#[repr(C)]
+pub struct gs_vb_data {
+    pub num: usize,
+    pub points: *mut vec4,
+    pub normals: *mut vec4,
+    pub tangents: *mut vec4,
+    pub colors: *mut u32,
+    pub num_tex: usize,
+    pub tvarray: *mut gs_tvertarray,
+}
+
+#[cfg(target_pointer_width = "64")]
+const _: () = assert!(size_of::<gs_vb_data>() == 56 && size_of::<gs_tvertarray>() == 16);
+
+/// `struct gs_device_loss`. Direct3D calls both without asking whether they are there.
+#[cfg(windows)]
+#[repr(C)]
+pub struct gs_device_loss {
+    pub device_loss_release: unsafe extern "C" fn(data: *mut c_void),
+    pub device_loss_rebuild: unsafe extern "C" fn(device: *mut c_void, data: *mut c_void),
+    pub data: *mut c_void,
+}
+
 /// `struct obs_sceneitem_crop`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
@@ -215,8 +326,14 @@ pub struct obs_sceneitem_crop {
 unsafe extern "C" {
     // util
     pub fn blog(level: c_int, format: *const c_char, ...);
+    pub fn bmalloc(size: usize) -> *mut c_void;
     pub fn bfree(ptr: *mut c_void);
     pub fn os_dlsym(module: *mut c_void, func: *const c_char) -> *mut c_void;
+    /// The clock of [`obs_get_video_frame_time`].
+    pub fn os_gettime_ns() -> u64;
+    /// Both get the same pointer, which stays good until OBS has written its log.
+    pub fn profile_start(name: *const c_char);
+    pub fn profile_end(name: *const c_char);
 
     // core and modules
     pub fn obs_get_version_string() -> *const c_char;
@@ -227,6 +344,10 @@ unsafe extern "C" {
     pub fn obs_queue_task(task_type: c_int, task: obs_task_t, param: *mut c_void, wait: bool);
     pub fn obs_in_task_thread(task_type: c_int) -> bool;
     pub fn obs_get_video_info(ovi: *mut obs_video_info) -> bool;
+    /// When the frame that is being made belongs on the screen, in nanoseconds. From one frame to the
+    /// next it goes on by exactly one [`obs_get_frame_interval_ns`], or by several if OBS was late.
+    pub fn obs_get_video_frame_time() -> u64;
+    pub fn obs_get_frame_interval_ns() -> u64;
     pub fn obs_get_signal_handler() -> *mut signal_handler_t;
     /// The private data of a source (what its `create` returned).
     pub fn obs_obj_get_data(obj: *mut c_void) -> *mut c_void;
@@ -252,7 +373,6 @@ unsafe extern "C" {
     // properties
     pub fn obs_properties_create() -> *mut obs_properties_t;
     pub fn obs_properties_destroy(props: *mut obs_properties_t);
-    pub fn obs_properties_get(props: *mut obs_properties_t, property: *const c_char) -> *mut obs_property_t;
     pub fn obs_properties_add_int(
         props: *mut obs_properties_t,
         name: *const c_char,
@@ -298,7 +418,6 @@ unsafe extern "C" {
     pub fn obs_property_list_add_string(p: *mut obs_property_t, name: *const c_char, val: *const c_char) -> usize;
     pub fn obs_property_text_set_info_type(p: *mut obs_property_t, info_type: c_int);
     pub fn obs_property_text_set_info_word_wrap(p: *mut obs_property_t, word_wrap: bool);
-    pub fn obs_property_button_clicked(p: *mut obs_property_t, obj: *mut c_void) -> bool;
 
     // sources
     pub fn obs_register_source_s(info: *const obs_source_info, size: usize);
@@ -315,6 +434,9 @@ unsafe extern "C" {
         settings: *mut obs_data_t,
     ) -> *mut obs_source_t;
     pub fn obs_source_removed(source: *const obs_source_t) -> bool;
+    /// Whether the source is in something that is on a screen, as of the last tick.
+    pub fn obs_source_showing(source: *const obs_source_t) -> bool;
+    pub fn obs_source_active(source: *const obs_source_t) -> bool;
     pub fn obs_source_get_ref(source: *mut obs_source_t) -> *mut obs_source_t;
     pub fn obs_source_release(source: *mut obs_source_t);
     pub fn obs_source_update(source: *mut obs_source_t, settings: *mut obs_data_t);
@@ -325,7 +447,7 @@ unsafe extern "C" {
     pub fn obs_source_get_unversioned_id(source: *const obs_source_t) -> *const c_char;
     pub fn obs_source_get_type(source: *const obs_source_t) -> c_int;
     pub fn obs_source_get_signal_handler(source: *const obs_source_t) -> *mut signal_handler_t;
-    pub fn obs_source_properties(source: *const obs_source_t) -> *mut obs_properties_t;
+    pub fn obs_source_update_properties(source: *mut obs_source_t);
     pub fn obs_source_get_texcoords_centered(source: *mut obs_source_t) -> bool;
     pub fn obs_source_add_active_child(parent: *mut obs_source_t, child: *mut obs_source_t) -> bool;
     pub fn obs_source_remove_active_child(parent: *mut obs_source_t, child: *mut obs_source_t);
@@ -356,6 +478,10 @@ unsafe extern "C" {
     pub fn obs_sceneitem_release(item: *mut obs_sceneitem_t);
     pub fn obs_sceneitem_get_source(item: *const obs_sceneitem_t) -> *mut obs_source_t;
     pub fn obs_sceneitem_get_id(item: *const obs_sceneitem_t) -> i64;
+    pub fn obs_sceneitem_get_scene(item: *const obs_sceneitem_t) -> *mut obs_scene_t;
+    pub fn obs_sceneitem_get_pos(item: *const obs_sceneitem_t, pos: *mut vec2);
+    pub fn obs_sceneitem_get_rot(item: *const obs_sceneitem_t) -> f32;
+    pub fn obs_sceneitem_get_alignment(item: *const obs_sceneitem_t) -> u32;
     pub fn obs_sceneitem_set_pos(item: *mut obs_sceneitem_t, pos: *const vec2);
     pub fn obs_sceneitem_get_scale(item: *const obs_sceneitem_t, scale: *mut vec2);
     pub fn obs_sceneitem_set_scale(item: *mut obs_sceneitem_t, scale: *const vec2);
@@ -375,6 +501,111 @@ unsafe extern "C" {
     pub fn obs_hotkey_save(id: usize) -> *mut obs_data_array_t;
 }
 
+// Graphics. Everything here needs the graphics context: `video_render` has it, elsewhere
+// `obs_enter_graphics` gets it.
+#[cfg_attr(windows, link(name = "obs", kind = "raw-dylib"))]
+unsafe extern "C" {
+    /// One lock for the whole program; the thread that has it may take it again.
+    pub fn obs_enter_graphics();
+    pub fn obs_leave_graphics();
+    pub fn obs_get_base_effect(effect: c_int) -> *mut gs_effect_t;
+    pub fn gs_get_device_type() -> c_int;
+
+    /// Without a file name the effect belongs to the caller; with one it is kept until OBS ends.
+    pub fn gs_effect_create(
+        effect_string: *const c_char,
+        filename: *const c_char,
+        error_string: *mut *mut c_char,
+    ) -> *mut gs_effect_t;
+    pub fn gs_effect_destroy(effect: *mut gs_effect_t);
+    pub fn gs_effect_loop(effect: *mut gs_effect_t, name: *const c_char) -> bool;
+    pub fn gs_effect_get_param_by_name(effect: *const gs_effect_t, name: *const c_char) -> *mut gs_eparam_t;
+    pub fn gs_effect_set_int(param: *mut gs_eparam_t, val: c_int);
+    pub fn gs_effect_set_float(param: *mut gs_eparam_t, val: f32);
+    pub fn gs_effect_set_vec2(param: *mut gs_eparam_t, val: *const vec2);
+    pub fn gs_effect_set_vec4(param: *mut gs_eparam_t, val: *const vec4);
+    pub fn gs_effect_set_texture(param: *mut gs_eparam_t, val: *mut gs_texture_t);
+    pub fn gs_effect_set_texture_srgb(param: *mut gs_eparam_t, val: *mut gs_texture_t);
+
+    pub fn gs_texture_create(
+        width: u32,
+        height: u32,
+        color_format: c_int,
+        levels: u32,
+        data: *const *const u8,
+        flags: u32,
+    ) -> *mut gs_texture_t;
+    pub fn gs_texture_destroy(tex: *mut gs_texture_t);
+    pub fn gs_texture_map(tex: *mut gs_texture_t, ptr: *mut *mut u8, linesize: *mut u32) -> bool;
+    pub fn gs_texture_unmap(tex: *mut gs_texture_t);
+    pub fn gs_texture_get_width(tex: *const gs_texture_t) -> u32;
+    pub fn gs_texture_get_height(tex: *const gs_texture_t) -> u32;
+    pub fn gs_texture_get_color_format(tex: *const gs_texture_t) -> c_int;
+    pub fn gs_copy_texture_region(
+        dst: *mut gs_texture_t,
+        dst_x: u32,
+        dst_y: u32,
+        src: *mut gs_texture_t,
+        src_x: u32,
+        src_y: u32,
+        src_w: u32,
+        src_h: u32,
+    );
+
+    pub fn gs_texrender_create(format: c_int, zsformat: c_int) -> *mut gs_texrender_t;
+    pub fn gs_texrender_destroy(texrender: *mut gs_texrender_t);
+    pub fn gs_texrender_begin(texrender: *mut gs_texrender_t, cx: u32, cy: u32) -> bool;
+    pub fn gs_texrender_end(texrender: *mut gs_texrender_t);
+    pub fn gs_texrender_reset(texrender: *mut gs_texrender_t);
+    pub fn gs_texrender_get_texture(texrender: *const gs_texrender_t) -> *mut gs_texture_t;
+
+    /// Takes over `data` and its arrays.
+    pub fn gs_vertexbuffer_create(data: *mut gs_vb_data, flags: u32) -> *mut gs_vertbuffer_t;
+    pub fn gs_vertexbuffer_destroy(vertbuffer: *mut gs_vertbuffer_t);
+    pub fn gs_vertexbuffer_flush(vertbuffer: *mut gs_vertbuffer_t);
+    pub fn gs_vertexbuffer_get_data(vertbuffer: *const gs_vertbuffer_t) -> *mut gs_vb_data;
+    pub fn gs_load_vertexbuffer(vertbuffer: *mut gs_vertbuffer_t);
+    /// Takes over `indices`.
+    pub fn gs_indexbuffer_create(type_: c_int, indices: *mut c_void, num: usize, flags: u32) -> *mut gs_indexbuffer_t;
+    pub fn gs_indexbuffer_destroy(indexbuffer: *mut gs_indexbuffer_t);
+    pub fn gs_load_indexbuffer(indexbuffer: *mut gs_indexbuffer_t);
+    /// With `num_verts` 0 everything in the buffer is drawn.
+    pub fn gs_draw(draw_mode: c_int, start_vert: u32, num_verts: u32);
+    pub fn gs_draw_sprite(tex: *mut gs_texture_t, flip: u32, width: u32, height: u32);
+
+    /// Null while OBS draws straight into a window.
+    pub fn gs_get_render_target() -> *mut gs_texture_t;
+    pub fn gs_get_zstencil_target() -> *mut gs_zstencil_t;
+    pub fn gs_get_color_space() -> c_int;
+    pub fn gs_set_render_target_with_color_space(tex: *mut gs_texture_t, zstencil: *mut gs_zstencil_t, space: c_int);
+    pub fn gs_clear(clear_flags: u32, color: *const vec4, depth: f32, stencil: u8);
+    pub fn gs_ortho(left: f32, right: f32, top: f32, bottom: f32, znear: f32, zfar: f32);
+    pub fn gs_matrix_push();
+    pub fn gs_matrix_pop();
+    pub fn gs_matrix_get(dst: *mut matrix4);
+    pub fn gs_matrix_translate3f(x: f32, y: f32, z: f32);
+    pub fn gs_framebuffer_srgb_enabled() -> bool;
+    pub fn gs_enable_framebuffer_srgb(enable: bool);
+    pub fn gs_blend_state_push();
+    pub fn gs_blend_state_pop();
+    pub fn gs_enable_blending(enable: bool);
+    pub fn gs_blend_function(src: c_int, dest: c_int);
+    pub fn gs_blend_op(op: c_int);
+    pub fn gs_get_cull_mode() -> c_int;
+    pub fn gs_set_cull_mode(mode: c_int);
+    /// Null: no limits.
+    pub fn gs_set_scissor_rect(rect: *const gs_rect);
+}
+
+// Only the Windows builds of libobs have these; with OpenGL they do nothing.
+#[cfg(windows)]
+#[link(name = "obs", kind = "raw-dylib")]
+unsafe extern "C" {
+    /// Copies the struct.
+    pub fn gs_register_loss_callbacks(callbacks: *const gs_device_loss);
+    pub fn gs_unregister_loss_callbacks(data: *mut c_void);
+}
+
 #[cfg_attr(windows, link(name = "obs-frontend-api", kind = "raw-dylib"))]
 unsafe extern "C" {
     pub fn obs_frontend_add_dock_by_id(id: *const c_char, title: *const c_char, widget: *mut c_void) -> bool;
@@ -390,10 +621,23 @@ unsafe extern "C" {
     pub fn obs_frontend_get_current_preview_scene() -> *mut obs_source_t;
     pub fn obs_frontend_preview_program_mode_active() -> bool;
     pub fn obs_frontend_streaming_active() -> bool;
+    /// Adds a step to the undo stack. The frontend copies the strings and keeps the callbacks.
+    pub fn obs_frontend_add_undo_redo_action(
+        name: *const c_char,
+        undo: undo_redo_cb,
+        redo: undo_redo_cb,
+        undo_data: *const c_char,
+        redo_data: *const c_char,
+        repeatable: bool,
+    );
 }
 
-// The two C++ helpers in `shim/qcef_shim.cpp`: obs-browser's panel interface is a C++ class.
+// The C++ helpers in `shim/qcef_shim.cpp`: obs-browser's panel interface is a C++ class.
 unsafe extern "C" {
+    /// Calls `QCef::init_browser()`: starts OBS's browser engine if it does not run.
+    pub fn sc_qcef_start(qcef: *mut c_void);
+    /// Calls `QCef::initialized()`: whether the browser engine runs.
+    pub fn sc_qcef_started(qcef: *mut c_void) -> bool;
     /// Calls `QCef::create_widget(nullptr, url, nullptr)`; returns a `QWidget*` or null.
     pub fn sc_qcef_create_widget(qcef: *mut c_void, url: *const c_char) -> *mut c_void;
     /// Deletes a `QCef` object through its virtual destructor.

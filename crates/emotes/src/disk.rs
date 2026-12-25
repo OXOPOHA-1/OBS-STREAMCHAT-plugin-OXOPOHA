@@ -7,7 +7,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use streamchat_core::store::write_atomic;
+use streamchat_core::store::write_quickly;
 
 use crate::map::EmoteMap;
 use crate::sources::Service;
@@ -61,7 +61,7 @@ impl Disk {
 }
 
 fn write_logged(path: &Path, bytes: &[u8]) {
-    if let Err(e) = write_atomic(path, bytes) {
+    if let Err(e) = write_quickly(path, bytes) {
         log::warn!(target: "emotes", "could not save {}: {e}", path.display());
     }
 }

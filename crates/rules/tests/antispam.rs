@@ -87,7 +87,7 @@ fn repeat_key_is_stable_and_only_for_ordinary_messages() {
     assert_eq!(ka, repeat_key(&msg_from(Platform::Kick, "9", "ПРИВЕТ")).unwrap());
 
     let mut event = msg("1", "привет");
-    event.event = Some(EventInfo { kind: "raid".into(), label: "x".into(), color: None });
+    event.event = Some(EventInfo { kind: "raid".into(), label: "x".into(), ..Default::default() });
     assert_eq!(repeat_key(&event), None);
     let mut cmd = msg("1", "привет");
     cmd.cmd = true;
@@ -178,7 +178,7 @@ fn exemptions() {
     let mut test = msg("1", "x");
     test.test = true;
     let mut event = msg("1", "x");
-    event.event = Some(EventInfo { kind: "sub".into(), label: "l".into(), color: None });
+    event.event = Some(EventInfo { kind: "sub".into(), label: "l".into(), ..Default::default() });
     let mut cmd = msg("1", "x");
     cmd.cmd = true;
     for _ in 0..3 {

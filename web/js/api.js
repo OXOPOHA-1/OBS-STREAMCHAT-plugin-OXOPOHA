@@ -1,5 +1,5 @@
 // Talking to the engine: JSON requests, the event stream, and the shared toast and menu.
-// Contract: the design notes ("ui-design", kept outside this repository), "Api". Depends on I18n (for texts) and Icons (optional).
+// Depends on I18n (for texts) and Icons (optional).
 (function () {
   'use strict';
 
@@ -12,13 +12,23 @@
 
   async function request(path, init, timeoutMs) {
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), timeoutMs);
+    let late = false;
+    const timer = setTimeout(() => { late = true; ac.abort(); }, timeoutMs);
+    // The connection is fine, only the answer is missing. An action may have been carried out all
+    // the same, so repeating it blindly could do it twice.
+    const lateReply = () => ({
+      ok: false,
+      late: true,
+      error: init.method === 'GET'
+        ? tr('common.error.generic', 'Something went wrong. Try again.')
+        : tr('common.error.late', 'No answer yet. Check whether it worked before you try again.'),
+    });
     let res;
     try {
       res = await fetch(path, Object.assign({ cache: 'no-store', signal: ac.signal }, init));
     } catch (e) {
       clearTimeout(timer);
-      return { ok: false, error: offlineText(), offline: true };
+      return late ? lateReply() : { ok: false, error: offlineText(), offline: true };
     }
     let data = null;
     try {
@@ -29,6 +39,7 @@
     } finally {
       clearTimeout(timer);
     }
+    if (late && data === null) return lateReply();
     if (!res.ok) {
       const error = data && typeof data.error === 'string' && data.error
         ? data.error : tr('common.error.generic', 'Something went wrong. Try again.');
@@ -108,6 +119,24 @@
     void el.offsetWidth;
     el.classList.add('show');
     armToast(o.duration || (kind === 'error' ? 7000 : 4000));
+  }
+
+  // ---------- clipboard ----------
+  // The embedded browser of OBS may refuse the clipboard: then copy through a hidden field.
+  async function copyText(text) {
+    const s = String(text == null ? '' : text);
+    try { await navigator.clipboard.writeText(s); return true; } catch (e) { /* the old way below */ }
+    const back = document.activeElement;
+    const ta = document.createElement('textarea');
+    ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+    ta.value = s;
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    if (back && back.isConnected && back.focus) back.focus({ preventScroll: true });
+    return ok;
   }
 
   // ---------- popup menu (keyboard navigable) ----------
@@ -231,6 +260,45 @@
   }
 
   // ---------- event stream ----------
+  // A WebSocket carries the events. The browser allows only six ordinary connections to one
+  // address, for all of its pages together, so event streams would let six chats use up everything
+  // and the seventh page would stay blank. An EventSource is the way back when the WebSocket does
+  // not get through.
+  const FIRST_RETRY = 250;
+  const MAX_RETRY = 10000;
+  const OPEN_TIMEOUT = 10000;
+  const SOCKET_TRIES = 2;
+
+  function openSocket(path, names, on) {
+    const url = new URL(path, document.baseURI);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(url.href);
+    const slow = setTimeout(() => ws.close(), OPEN_TIMEOUT);
+    ws.onopen = () => { clearTimeout(slow); on.open(); };
+    ws.onmessage = e => {
+      let msg;
+      try { msg = JSON.parse(e.data); } catch (err) { return; }
+      if (msg && names.includes(msg.e)) on.event(msg.e, msg.d);
+    };
+    ws.onclose = () => { clearTimeout(slow); on.down(); };
+    return () => { clearTimeout(slow); ws.close(); };
+  }
+
+  function openStream(path, names, on) {
+    const es = new EventSource(path);
+    for (const n of names) {
+      es.addEventListener(n, e => {
+        let data;
+        try { data = JSON.parse(e.data); } catch (err) { return; }
+        on.event(n, data);
+      });
+    }
+    es.onopen = on.open;
+    // Closed for good: the next attempt starts with the WebSocket again.
+    es.onerror = () => { es.close(); on.down(); };
+    return () => es.close();
+  }
+
   function events(params, handlers) {
     const p = Object.assign({}, params);
     const release = !!p.releaseWhenHidden;
@@ -245,11 +313,12 @@
     const h = handlers || {};
     const names = Object.keys(h).filter(n => n[0] !== '$' && typeof h[n] === 'function');
 
-    let es = null;
+    let conn = null; // { close } of the current connection or attempt
     let state = 'new'; // new | open | down
     let stopped = false;
     let timer = 0;
-    let delay = 1000;
+    let delay = FIRST_RETRY;
+    let failedSockets = 0; // attempts in a row that ended before they opened
 
     const call = (name, data) => {
       const fn = h[name];
@@ -257,44 +326,41 @@
       try { fn(data); } catch (e) { console.error(e); }
     };
 
-    function down() {
-      if (state !== 'down') { state = 'down'; call('$close'); }
-    }
-
     function connect() {
-      if (stopped || es) return;
+      if (stopped || conn) return;
       clearTimeout(timer);
       timer = 0;
-      const src = new EventSource(url);
-      es = src;
-      for (const n of names) {
-        src.addEventListener(n, e => {
-          let data;
-          try { data = JSON.parse(e.data); } catch (err) { return; }
-          call(n, data);
-        });
-      }
-      src.onopen = () => {
-        delay = 1000;
-        if (state !== 'open') { state = 'open'; call('$open'); }
-      };
-      src.onerror = () => {
-        if (src !== es) return;
-        down();
-        // CLOSED means the browser gave up (bad status or type): retry ourselves, slowing down.
-        if (src.readyState === 2) {
-          src.close();
-          es = null;
+      const socket = failedSockets < SOCKET_TRIES;
+      const me = { close: null };
+      let opened = false;
+      const on = {
+        open() {
+          if (conn !== me) return;
+          opened = true;
+          failedSockets = 0;
+          delay = FIRST_RETRY;
+          if (state !== 'open') { state = 'open'; call('$open'); }
+        },
+        event(name, data) { if (conn === me) call(name, data); },
+        down() {
+          if (conn !== me) return;
+          conn = null;
+          failedSockets = socket && !opened ? failedSockets + 1 : 0;
           timer = setTimeout(connect, delay);
-          delay = Math.min(delay * 2, 10000);
-        }
+          delay = Math.min(delay * 2, MAX_RETRY);
+          if (state !== 'down') { state = 'down'; call('$close'); }
+        },
       };
+      conn = me;
+      try { me.close = (socket ? openSocket : openStream)(url, names, on); } catch (e) { on.down(); }
     }
 
     function release_() {
       clearTimeout(timer);
       timer = 0;
-      if (es) { es.close(); es = null; }
+      const c = conn;
+      conn = null;
+      if (c) c.close();
     }
 
     const onVis = () => {
@@ -315,7 +381,18 @@
 
   const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
+  // The news that a version is out, until somebody closes it. Every window of the program knows that.
+  const release = {
+    KEY: 'streamchat.release',
+    fresh(version) {
+      if (!version) return '';
+      try { return localStorage.getItem(this.KEY) === version ? '' : version; } catch (e) { return version; }
+    },
+    hide(version) { try { localStorage.setItem(this.KEY, version); } catch (e) { /* until the next start */ } },
+  };
+
   window.Api = {
+    release,
     get(path) { return request(path, { method: 'GET' }, 10000); },
     post(path, body) {
       return request(path, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(body === undefined ? {} : body) }, 15000);
@@ -326,6 +403,7 @@
     events,
     toast,
     hideToast,
+    copyText,
     menu,
     closeMenu() { if (openMenu) openMenu.close(false); },
   };

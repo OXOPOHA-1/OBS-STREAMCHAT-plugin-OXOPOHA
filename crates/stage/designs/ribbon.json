@@ -1,0 +1,492 @@
+{
+ "id": "ribbon",
+ "group": "cute",
+ "order": 50,
+ "name": {
+  "en": "Bow",
+  "ru": "Бантик",
+  "uk": "Бантик"
+ },
+ "about": {
+  "en": "Small cards tied with a thin ribbon and a bow",
+  "ru": "Карточки, перевязанные тонкой лентой с бантиком",
+  "uk": "Картки, перев'язані тонкою стрічкою з бантиком"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 20,
+   "pad": 22
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 10,
+   "bodyGap": 1,
+   "frame": {
+    "fit": "hug",
+    "paint": "base",
+    "alpha": 100,
+    "radius": 18,
+    "padX": 26,
+    "padY": 18,
+    "drop": 0,
+    "border": 5,
+    "borderPaint": "base",
+    "borderAlpha": 100,
+    "inner": {
+     "x": 0,
+     "y": 0,
+     "blur": 0,
+     "spread": 6.3,
+     "paint": "accent",
+     "alpha": 100
+    }
+   },
+   "name": {
+    "face": {
+     "font": "Lora, Georgia",
+     "size": 18,
+     "weight": 700,
+     "italic": true,
+     "paint": "accent",
+     "line": 125
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Lora, Georgia",
+     "size": 23,
+     "weight": 500,
+     "line": 132
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "font": "Lora, Georgia",
+     "size": 23,
+     "weight": 500,
+     "italic": true,
+     "paint": "accent",
+     "line": 132
+    }
+   },
+   "value": {
+    "face": {
+     "font": "Lora, Georgia",
+     "size": 18,
+     "weight": 700,
+     "paint": "text",
+     "line": 125
+    }
+   },
+   "decor": [
+    {
+     "id": "l",
+     "text": "୨",
+     "at": "topRight",
+     "x": -54,
+     "y": 2,
+     "face": {
+      "font": "Nirmala UI",
+      "size": 40,
+      "weight": 400,
+      "paint": "accent",
+      "outline": 5,
+      "outlinePaint": "base"
+     }
+    },
+    {
+     "id": "r",
+     "text": "୧",
+     "at": "topRight",
+     "x": -36,
+     "y": 2,
+     "face": {
+      "font": "Nirmala UI",
+      "size": 40,
+      "weight": 400,
+      "paint": "accent",
+      "outline": 5,
+      "outlinePaint": "base"
+     }
+    },
+    {
+     "id": "l2",
+     "text": "୨",
+     "at": "topRight",
+     "x": -54,
+     "y": 2,
+     "face": {
+      "font": "Nirmala UI",
+      "size": 40,
+      "weight": 400,
+      "paint": "accent"
+     }
+    },
+    {
+     "id": "k",
+     "text": "●",
+     "at": "topRight",
+     "x": -45,
+     "y": 3,
+     "face": {
+      "font": "Segoe UI Symbol",
+      "size": 9,
+      "paint": "accent"
+     }
+    }
+   ]
+  },
+  "special": [
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "inner": {
+       "spread": 8
+      }
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "borderPaint": "second"
+     },
+     "decor": [
+      {
+       "id": "l",
+       "text": "୨",
+       "x": -54,
+       "y": 2,
+       "face": {
+        "font": "Nirmala UI",
+        "size": 40,
+        "weight": 400,
+        "paint": "accent",
+        "outline": 5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "r",
+       "text": "୧",
+       "x": -36,
+       "y": 2,
+       "face": {
+        "font": "Nirmala UI",
+        "size": 40,
+        "weight": 400,
+        "paint": "accent",
+        "outline": 5,
+        "outlinePaint": "second"
+       }
+      },
+      {
+       "id": "l2",
+       "text": "୨",
+       "x": -54,
+       "y": 2,
+       "face": {
+        "font": "Nirmala UI",
+        "size": 40,
+        "weight": 400,
+        "paint": "accent"
+       }
+      },
+      {
+       "id": "k",
+       "text": "●",
+       "x": -45,
+       "y": 3,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 9,
+        "paint": "accent"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "id": "subs-text",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ],
+     "letters": 1
+    },
+    "card": {
+     "titleAt": "none",
+     "parts": [
+      "name",
+      "title",
+      "value"
+     ],
+     "title": {
+      "face": {
+       "size": 18,
+       "weight": 500,
+       "line": 125
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "frame": {
+      "paint": "accent",
+      "borderPaint": "accent",
+      "inner": {
+       "paint": "base"
+      }
+     },
+     "name": {
+      "face": {
+       "paint": "base"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "base"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "base"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "base"
+      }
+     },
+     "decor": [
+      {
+       "id": "l",
+       "text": "୨",
+       "x": -54,
+       "y": 2,
+       "face": {
+        "font": "Nirmala UI",
+        "size": 40,
+        "weight": 400,
+        "paint": "base",
+        "outline": 5,
+        "outlinePaint": "accent"
+       }
+      },
+      {
+       "id": "r",
+       "text": "୧",
+       "x": -36,
+       "y": 2,
+       "face": {
+        "font": "Nirmala UI",
+        "size": 40,
+        "weight": 400,
+        "paint": "base",
+        "outline": 5,
+        "outlinePaint": "accent"
+       }
+      },
+      {
+       "id": "l2",
+       "text": "୨",
+       "x": -54,
+       "y": 2,
+       "face": {
+        "font": "Nirmala UI",
+        "size": 40,
+        "weight": 400,
+        "paint": "base"
+       }
+      },
+      {
+       "id": "k",
+       "text": "●",
+       "x": -45,
+       "y": 3,
+       "face": {
+        "font": "Segoe UI Symbol",
+        "size": 9,
+        "paint": "base"
+       }
+      }
+     ]
+    }
+   }
+  ],
+  "spot": {
+   "size": 100,
+   "card": {
+    "name": {
+     "face": {
+      "size": 20
+     }
+    },
+    "text": {
+     "face": {
+      "size": 30
+     }
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 100,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "font": "Lora, Georgia",
+    "size": 30,
+    "weight": 700,
+    "italic": true,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug"
+    },
+    "text": {
+     "face": {
+      "size": 28
+     }
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 300,
+    "y": 34,
+    "scale": 86,
+    "alpha": 100,
+    "ease": "back"
+   },
+   "leave": {
+    "ms": 200
+   },
+   "shift": 240
+  }
+ },
+ "themes": [
+  {
+   "id": "powder",
+   "name": {
+    "en": "Powder",
+    "ru": "Пудра",
+    "uk": "Пудра"
+   },
+   "colors": {
+    "accent": "#b3163a",
+    "second": "#ffc6d3",
+    "base": "#ffe6ec",
+    "text": "#52101f"
+   }
+  },
+  {
+   "id": "chocolate",
+   "name": {
+    "en": "Chocolate",
+    "ru": "Шоколад",
+    "uk": "Шоколад"
+   },
+   "colors": {
+    "accent": "#7a4a32",
+    "second": "#efdac0",
+    "base": "#fbf4e8",
+    "text": "#3b2317"
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "en": "Sky",
+    "ru": "Небо",
+    "uk": "Небо"
+   },
+   "colors": {
+    "accent": "#295ab5",
+    "second": "#cfe0fb",
+    "base": "#f3f8ff",
+    "text": "#1c3056"
+   }
+  },
+  {
+   "id": "velvet",
+   "name": {
+    "en": "Velvet",
+    "ru": "Бархат",
+    "uk": "Оксамит"
+   },
+   "colors": {
+    "accent": "#f4abc0",
+    "second": "#43303a",
+    "base": "#1e161a",
+    "text": "#fbe9ee"
+   }
+  },
+  {
+   "id": "cherry",
+   "name": {
+    "en": "Cherry",
+    "ru": "Вишня",
+    "uk": "Вишня"
+   },
+   "colors": {
+    "accent": "#ffdfe6",
+    "second": "#7d0c25",
+    "base": "#a5132f",
+    "text": "#fff4f5"
+   }
+  },
+  {
+   "id": "sage",
+   "name": {
+    "en": "Sage",
+    "ru": "Шалфей",
+    "uk": "Шавлія"
+   },
+   "colors": {
+    "accent": "#496a3f",
+    "second": "#d3e2c4",
+    "base": "#eff4e8",
+    "text": "#24351e"
+   }
+  }
+ ]
+}

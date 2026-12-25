@@ -1,0 +1,312 @@
+{
+ "id": "cinema",
+ "group": "simple",
+ "order": 60,
+ "name": {
+  "en": "Film",
+  "ru": "Кино",
+  "uk": "Кіно"
+ },
+ "about": {
+  "en": "Like the subtitles of a film: one or two messages at the bottom of a wide source",
+  "ru": "Как субтитры в фильме: одно-два сообщения внизу широкого источника",
+  "uk": "Як субтитри у фільмі: одне-два повідомлення внизу широкого джерела"
+ },
+ "size": [
+  1100,
+  280
+ ],
+ "design": {
+  "flow": {
+   "gap": 8,
+   "pad": 18,
+   "align": "center",
+   "max": 2,
+   "life": 20
+  },
+  "card": {
+   "plan": "line",
+   "lines": "center",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 9,
+   "frame": {
+    "on": false
+   },
+   "emote": {
+    "size": 125,
+    "alone": 160
+   },
+   "name": {
+    "after": ":",
+    "face": {
+     "size": 36,
+     "weight": 500,
+     "paint": "text",
+     "outline": 1.5,
+     "outlinePaint": "#0a0a0ce0",
+     "shadow": {
+      "y": 2,
+      "blur": 8,
+      "spread": 1,
+      "alpha": 55
+     }
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Display",
+     "size": 36,
+     "weight": 500,
+     "line": 126,
+     "outline": 1.5,
+     "outlinePaint": "#0a0a0ce0",
+     "shadow": {
+      "y": 2,
+      "blur": 8,
+      "spread": 1,
+      "alpha": 55
+     }
+    }
+   },
+   "title": {
+    "before": "[",
+    "after": "]",
+    "face": {
+     "size": 36,
+     "weight": 500,
+     "paint": "second",
+     "outline": 1.5,
+     "outlinePaint": "#0a0a0ce0",
+     "shadow": {
+      "y": 2,
+      "blur": 8,
+      "spread": 1,
+      "alpha": 55
+     }
+    }
+   },
+   "value": {
+    "before": "[",
+    "after": "]",
+    "face": {
+     "size": 36,
+     "weight": 700,
+     "paint": "accent",
+     "outline": 1.5,
+     "outlinePaint": "#0a0a0ce0",
+     "shadow": {
+      "y": 2,
+      "blur": 8,
+      "spread": 1,
+      "alpha": 55
+     }
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "mention",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   },
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title"
+     ],
+     "name": {
+      "after": ""
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "name": {
+      "after": "",
+      "face": {
+       "weight": 700,
+       "paint": "accent"
+      }
+     },
+     "text": {
+      "face": {
+       "weight": 700,
+       "paint": "accent"
+      }
+     }
+    }
+   }
+  ],
+  "spot": {
+   "at": "bottom",
+   "size": 115,
+   "card": {
+    "plan": "line",
+    "lines": "center",
+    "frame": {
+     "on": false
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ease": "smooth",
+     "ms": 160,
+     "scale": 100
+    }
+   }
+  },
+  "combo": {
+   "at": "top",
+   "size": 90,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 36,
+    "weight": 700,
+    "italic": false,
+    "paint": "accent",
+    "outline": 1.5,
+    "outlinePaint": "#0a0a0ce0",
+    "shadow": {
+     "y": 2,
+     "blur": 8,
+     "spread": 1,
+     "alpha": 55
+    }
+   },
+   "card": {
+    "frame": {
+     "on": false,
+     "fit": "hug"
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ease": "smooth",
+     "ms": 160,
+     "scale": 100
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 140,
+    "y": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 200
+   },
+   "shift": 200
+  }
+ },
+ "themes": [
+  {
+   "id": "yellow",
+   "name": {
+    "en": "Yellow",
+    "ru": "Жёлтый",
+    "uk": "Жовтий"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#0a0a0c",
+    "text": "#ffe45c"
+   }
+  },
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#ffe9a6",
+    "base": "#0a0a0c",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "voices",
+   "name": {
+    "en": "A colour for everyone",
+    "ru": "У каждого свой цвет",
+    "uk": "У кожного свій колір"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#ffffff",
+    "base": "#0a0a0c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "soft"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "soft"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "en": "Sky blue",
+    "ru": "Голубой",
+    "uk": "Блакитний"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#ffffff",
+    "base": "#0a0a0c",
+    "text": "#98e2ff"
+   }
+  }
+ ]
+}

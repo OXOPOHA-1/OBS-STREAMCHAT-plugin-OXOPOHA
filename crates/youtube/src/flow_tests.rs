@@ -22,6 +22,10 @@ async fn sleep(ms: u64) {
     tokio::time::sleep(Duration::from_millis(ms)).await;
 }
 
+fn body_of(req: &streamchat_core::net::Request) -> String {
+    req.body.as_deref().map(String::from_utf8_lossy).unwrap_or_default().into_owned()
+}
+
 fn page(cont: &str) -> String {
     let data = json!({ "contents": { "liveChatRenderer": { "header": { "liveChatHeaderRenderer": { "viewSelector": {
         "sortFilterSubMenuRenderer": { "subMenuItems": [
@@ -64,7 +68,9 @@ fn reader(since: i64) -> Reader {
         title: "Стрим".into(),
         upcoming: false,
         since,
+        unconfirmed: false,
         channel_label: "Канал".into(),
+        source: format!("youtube:{UC}"),
         on_change: Box::new(|| {}),
         on_end: Box::new(move |r| *e.lock() = Some(r)),
     };
@@ -107,7 +113,8 @@ async fn the_chat_is_polled_every_one_to_two_seconds_with_the_scraped_client() {
     assert_eq!(header(&page_req, "Accept-Language").as_deref(), Some("ru-RU,ru;q=0.9,en;q=0.8"));
 
     let polls = http.requests("get_live_chat");
-    assert_eq!(polls.len(), 4);
+    assert_eq!(polls.len(), 6, "after the answer without a next poll the chat is reloaded twice");
+    assert_eq!(http.count("/live_chat?v="), 3);
     let (_, first) = &polls[0];
     assert_eq!(first.url, "https://www.youtube.com/youtubei/v1/live_chat/get_live_chat?prettyPrint=false&key=KEY1");
     assert_eq!(first.timeout, Duration::from_secs(25));
@@ -118,14 +125,59 @@ async fn the_chat_is_polled_every_one_to_two_seconds_with_the_scraped_client() {
     assert_eq!(body["continuation"], "all-chat", "the full chat, not Top chat");
     assert_eq!(
         body["context"]["client"],
-        json!({ "clientName": "WEB", "clientVersion": "2.20261201.00.00", "hl": "ru", "gl": "RU" })
+        json!({ "clientName": "WEB", "clientVersion": "2.20261201.00.00", "hl": "ru" }),
+        "the plugin's language; the region is the viewer's own"
     );
     // timeoutMs 5000 → 2 s, 300 → 1 s, none → 1.5 s.
     let gaps: Vec<u128> = polls.windows(2).map(|w| (w[1].0 - w[0].0).as_millis()).collect();
-    assert_eq!(gaps, [2000, 1000, 1500]);
+    assert_eq!(gaps, [2000, 1000, 1500, 1000, 1000]);
     let reports = r.kit.route.reports.lock().clone();
-    assert_eq!(reports.len(), 5, "every request is reported to the route supervisor");
-    assert!(reports.iter().all(|(_, ok)| *ok));
+    assert_eq!(reports.len(), http.sent.lock().len(), "every request is reported to the route supervisor");
+}
+
+#[tokio::test(start_paused = true)]
+async fn one_answer_without_a_next_poll_reloads_the_chat_and_reading_goes_on() {
+    let r = reader(0);
+    r.kit.http.on("/live_chat?v=", None, vec![Reply::body(200, page("c"))]);
+    r.kit.http.on(
+        "get_live_chat",
+        None,
+        vec![
+            Reply::json(&poll(vec![], None)),
+            Reply::json(&poll(vec![text_item("M1", NOW, "раз")], None)),
+            Reply::json(&json!({ "responseContext": {} })),
+            // The history of the reloaded chat: one item was shown, one was missed meanwhile.
+            Reply::json(&poll(vec![text_item("M1", NOW, "раз"), text_item("M2", NOW + 500, "два")], None)),
+            Reply::json(&poll(vec![], None)),
+        ],
+    );
+    let mut l = r.kit.listen();
+    r.chat.start();
+    sleep(60_000).await;
+    assert!(r.ended.lock().is_none());
+    assert_eq!(r.chat.info().state, State::Ok);
+    assert_eq!(l.ids(), ["yt:M1", "yt:M2"]);
+    assert_eq!(r.kit.http.count("/live_chat?v="), 2);
+    assert_eq!(r.kit.http.count("youtubei/v1/player"), 0);
+    r.chat.stop();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_chat_that_was_read_and_is_gone_ends_when_the_player_says_the_stream_is_over() {
+    let r = reader(0);
+    let off = json!({ "contents": { "messageRenderer": { "text": { "runs": [{ "text": "Чат отключен" }] } } } });
+    r.kit.http.on(
+        "/live_chat?v=",
+        None,
+        vec![Reply::body(200, page("c")), Reply::body(200, format!("<script>var ytInitialData = {off};</script>"))],
+    );
+    r.kit.http.on("get_live_chat", None, vec![Reply::json(&poll(vec![], None)), Reply::json(&json!({}))]);
+    r.kit.http.on("youtubei/v1/player", None, vec![Reply::json(&not_live())]);
+    r.chat.start();
+    sleep(5_000).await;
+    assert_eq!(*r.ended.lock(), Some(EndReason::Ended));
+    assert_eq!(r.chat.info().text, "Эфир завершён", "not \"the chat is off\"");
+    assert!(r.chat.chat_off().is_none());
 }
 
 #[tokio::test(start_paused = true)]
@@ -289,6 +341,16 @@ fn not_live() -> Value {
     json!({ "videoDetails": { "title": "Стрим", "author": "Shiori", "channelId": UC, "isLiveContent": true } })
 }
 
+/// The player's answer to an anonymous viewer it does not trust.
+fn refusal() -> Value {
+    json!({ "playabilityStatus": { "status": "LOGIN_REQUIRED", "reason": "Подтвердите, что вы не бот" } })
+}
+
+fn chat_page_without_a_chat() -> Reply {
+    let off = json!({ "contents": { "messageRenderer": { "text": { "runs": [{ "text": "Чат недоступен" }] } } } });
+    Reply::body(200, format!("<script>var ytInitialData = {off};</script>"))
+}
+
 fn channel(yt: &Arc<YouTube>, input: &str) -> Arc<dyn Connector> {
     let target = parse_input(input, false).unwrap();
     yt.connector(target)
@@ -387,6 +449,237 @@ async fn a_channel_entered_twice_is_polled_once_and_a_link_to_its_broadcast_defe
         w.stop();
     }
     assert!(kit.svc.hub.statuses().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_other_entry_of_a_channel_takes_over_when_the_one_in_use_is_removed() {
+    let kit = Kit::new();
+    script_channel(&kit, vec![live()]);
+    let yt = YouTube::new(kit.svc.clone());
+    let (by_id, by_handle) = (channel(&yt, UC), channel(&yt, "@shiori"));
+    by_id.clone().start();
+    sleep(1_000).await;
+    by_handle.clone().start();
+    sleep(60_000).await;
+    assert!(kit.svc.hub.status(by_handle.key()).is_none());
+    let handles = kit.http.sent.lock().iter().filter(|(_, r)| body_of(r).contains("@shiori")).count();
+    assert_eq!(handles, 1, "the entry that waits asks nothing");
+
+    by_id.stop();
+    sleep(3_000).await;
+    let st = kit.svc.hub.status(by_handle.key()).unwrap();
+    assert_eq!((st.state, st.text.as_str()), (State::Ok, "Подключено к эфиру"), "at once, not at the next check");
+    assert!(yt.is_reading(VID));
+    by_handle.stop();
+    assert!(kit.svc.hub.statuses().is_empty());
+}
+
+#[tokio::test(start_paused = true)]
+async fn messages_name_the_channel_they_were_read_in_whichever_entry_reads_them() {
+    let kit = Kit::new();
+    script_channel(&kit, vec![live()]);
+    let sources = Arc::new(Mutex::new(Vec::new()));
+    let seen = sources.clone();
+    kit.svc.hub.add_push_hook(move |m| seen.lock().push(m.source.clone()));
+    let yt = YouTube::new(kit.svc.clone());
+    let (by_id, by_handle) = (channel(&yt, UC), channel(&yt, "@shiori"));
+    by_id.clone().start();
+    sleep(1_000).await;
+    by_handle.clone().start();
+    sleep(5_000).await;
+    assert_eq!(*sources.lock(), [format!("youtube:{UC}")]);
+    assert_eq!(yt.sources_of(by_handle.key()), [by_handle.key().to_string(), format!("youtube:{UC}")]);
+    assert_eq!(yt.sources_of("youtube:v:unknown"), ["youtube:v:unknown"]);
+    by_id.stop();
+    by_handle.stop();
+}
+
+#[tokio::test(start_paused = true)]
+async fn refresh_looks_again_at_a_broadcast_that_was_passed_over() {
+    let kit = Kit::new();
+    // YouTube names the broadcast as live a little before the player does.
+    script_channel(&kit, vec![not_live(), not_live(), live()]);
+    let yt = YouTube::new(kit.svc.clone());
+    let w = channel(&yt, UC);
+    w.clone().start();
+    kit.pass(26).await;
+    assert_eq!(kit.http.count("youtubei/v1/player"), 1, "not asked about at every check");
+    w.refresh();
+    kit.pass(1).await;
+    assert_eq!(kit.http.count("youtubei/v1/player"), 2);
+    assert!(!yt.is_reading(VID));
+    // Its channel names it as live, so it is asked about every minute even without that.
+    kit.pass(50).await;
+    assert!(!yt.is_reading(VID));
+    kit.pass(35).await;
+    assert!(yt.is_reading(VID));
+    w.stop();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_live_broadcast_the_player_does_not_describe_is_read_when_its_chat_works() {
+    let kit = Kit::new();
+    script_channel(&kit, vec![refusal()]);
+    let yt = YouTube::new(kit.svc.clone());
+    let mut l = kit.listen();
+    let w = channel(&yt, UC);
+    w.clone().start();
+    sleep(5_000).await;
+    let st = kit.svc.hub.status(w.key()).unwrap();
+    assert_eq!((st.state, st.text.as_str()), (State::Ok, "Подключено к эфиру"));
+    assert_eq!(l.ids(), ["yt:NEW"]);
+    w.stop();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_refusal_of_the_player_is_explained_and_tried_again_every_minute() {
+    let kit = Kit::new();
+    // Refused twice, then the player answers as usual.
+    kit.http.on(
+        "/live_chat?v=",
+        None,
+        vec![chat_page_without_a_chat(), chat_page_without_a_chat(), Reply::body(200, page("all-chat"))],
+    );
+    script_channel(&kit, vec![refusal(), refusal(), live()]);
+    let yt = YouTube::new(kit.svc.clone());
+    let w = channel(&yt, UC);
+    w.clone().start();
+    for wait in [5, 60] {
+        kit.pass(wait).await;
+        let st = kit.svc.hub.status(w.key()).unwrap();
+        assert_eq!((st.state, st.text.as_str()), (State::Error, "YouTube не показывает этот эфир без входа в аккаунт"));
+        assert!(st.detail.unwrap().contains("«Подтвердите, что вы не бот»"));
+        assert_eq!(st.streams, Some(vec![]));
+        assert!(!yt.is_reading(VID), "a chat of an unknown video does not wait to be turned on");
+    }
+    assert_eq!(kit.http.count("/live_chat?v="), 2);
+    kit.pass(80).await;
+    let st = kit.svc.hub.status(w.key()).unwrap();
+    assert_eq!((st.state, st.text.as_str()), (State::Ok, "Подключено к эфиру"));
+    w.stop();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_link_the_player_refuses_says_so_and_connects_later() {
+    let kit = Kit::new();
+    kit.http.on("/live_chat?v=", None, vec![chat_page_without_a_chat(), Reply::body(200, page("all-chat"))]);
+    script_channel(&kit, vec![refusal()]);
+    let yt = YouTube::new(kit.svc.clone());
+    let video = yt.connector(Target::Video(VID.into()));
+    video.clone().start();
+    sleep(5_000).await;
+    let st = kit.svc.hub.status(video.key()).unwrap();
+    assert_eq!((st.state, st.text.as_str()), (State::Error, "YouTube не показывает этот эфир без входа в аккаунт"));
+    sleep(60_000).await;
+    let st = kit.svc.hub.status(video.key()).unwrap();
+    assert_eq!((st.state, st.text.as_str()), (State::Ok, "Подключено"));
+    video.stop();
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_channel_of_a_link_is_asked_for_until_it_is_known() {
+    let refused = || Reply::json(&refusal());
+    let no_answer = || Reply::fail(NetError::Connect("reset".into()));
+    for unknown in [refused(), no_answer()] {
+        let kit = Kit::new();
+        kit.http.on("youtubei/v1/player", Some(VID), vec![unknown.clone(), unknown, Reply::json(&live())]);
+        let at = |id: &str, seconds: u64| {
+            Reply::json(&poll(vec![text_item(id, NOW + 1000, "привет")], None)).after(Duration::from_secs(seconds))
+        };
+        // The second message comes when the player has answered, 10 + 20 s after the first question.
+        kit.http.on(
+            "get_live_chat",
+            None,
+            vec![Reply::json(&poll(vec![], None)), at("BEFORE", 20), at("AFTER", 20), Reply::json(&poll(vec![], None))],
+        );
+        script_channel(&kit, vec![]);
+        let sources = Arc::new(Mutex::new(Vec::new()));
+        let seen = sources.clone();
+        kit.svc.hub.add_push_hook(move |m| seen.lock().push((m.id.clone(), m.source.clone())));
+        let yt = YouTube::new(kit.svc.clone());
+        let video = yt.connector(Target::Video(VID.into()));
+        video.clone().start();
+        kit.pass(60).await;
+        let (key, channel) = (format!("youtube:v:{VID}"), format!("youtube:{UC}"));
+        let expected = [("yt:BEFORE", &key), ("yt:AFTER", &channel)];
+        assert_eq!(*sources.lock(), expected.map(|(id, source)| (id.to_string(), source.clone())));
+        assert_eq!(yt.sources_of(video.key()), [key, channel]);
+        assert_eq!(kit.http.count("youtubei/v1/player"), 3, "not asked any more");
+        assert_eq!(kit.http.count("/live_chat?v="), 1, "the reading goes on undisturbed");
+        let st = kit.svc.hub.status(video.key()).unwrap();
+        assert_eq!((st.text.as_str(), st.channel.as_str()), ("Подключено", "Shiori"));
+        video.stop();
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_link_says_read_via_the_channel_only_while_the_channel_reads_it() {
+    let kit = Kit::new();
+    // The channel page never names the broadcast (it is unlisted, say).
+    kit.http.on("navigation/resolve_url", Some("/live"), vec![Reply::json(&json!({}))]);
+    script_channel(&kit, vec![not_live(), not_live(), live()]);
+    let yt = YouTube::new(kit.svc.clone());
+    let status = |c: &Arc<dyn Connector>| kit.svc.hub.status(c.key()).map(|s| (s.state, s.text));
+    // The channel looked at the video a moment too early and passes over it for ten minutes.
+    let w = channel(&yt, &format!("https://youtu.be/{VID}"));
+    w.clone().start();
+    sleep(1_000).await;
+    assert!(!yt.is_reading(VID));
+    let video = yt.connector(Target::Video(VID.into()));
+    video.clone().start();
+    sleep(5_000).await;
+    assert!(yt.is_reading(VID), "the player says it is live: the channel looks again");
+    assert_eq!(status(&video), Some((State::Ok, "Читается через канал".into())));
+    // The channel is removed: the broadcast is read here.
+    w.stop();
+    sleep(3_000).await;
+    assert_eq!(status(&video), Some((State::Ok, "Подключено".into())));
+    video.stop();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_link_waits_visibly_until_the_channel_opens_the_chat() {
+    let kit = Kit::new();
+    kit.http.on("navigation/resolve_url", Some("/live"), vec![Reply::json(&json!({}))]);
+    // The channel's own question about the video takes ten seconds.
+    kit.http.on(
+        "youtubei/v1/player",
+        Some(VID),
+        vec![Reply::json(&live()), Reply::json(&live()).after(Duration::from_secs(10))],
+    );
+    script_channel(&kit, vec![live()]);
+    let yt = YouTube::new(kit.svc.clone());
+    let w = channel(&yt, UC);
+    w.clone().start();
+    sleep(1_000).await;
+    let video = yt.connector(Target::Video(VID.into()));
+    video.clone().start();
+    sleep(2_000).await;
+    let st = kit.svc.hub.status(video.key()).unwrap();
+    assert_eq!((st.state, st.text.as_str()), (State::Wait, "Жду, пока чат откроется через канал"));
+    sleep(10_000).await;
+    let st = kit.svc.hub.status(video.key()).unwrap();
+    assert_eq!((st.state, st.text.as_str()), (State::Ok, "Читается через канал"));
+    w.stop();
+    video.stop();
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_link_to_a_finished_broadcast_of_a_watched_channel_says_it_is_over() {
+    let kit = Kit::new();
+    kit.http.on("navigation/resolve_url", Some("/live"), vec![Reply::json(&json!({}))]);
+    script_channel(&kit, vec![not_live()]);
+    let yt = YouTube::new(kit.svc.clone());
+    let w = channel(&yt, UC);
+    w.clone().start();
+    sleep(1_000).await;
+    let video = yt.connector(Target::Video(VID.into()));
+    video.clone().start();
+    sleep(5_000).await;
+    let st = kit.svc.hub.status(video.key()).unwrap();
+    assert_eq!((st.state, st.text.as_str()), (State::Wait, "Эфир завершён"));
+    w.stop();
+    video.stop();
 }
 
 #[tokio::test(start_paused = true)]

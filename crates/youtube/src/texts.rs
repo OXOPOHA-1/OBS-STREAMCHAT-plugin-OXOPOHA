@@ -62,6 +62,11 @@ pub(crate) fn net_problem(problem: &Problem, route: RouteKind, retrying: bool) -
     Line { text, detail: Some(detail) }
 }
 
+/// YouTube tells nothing about the broadcast without signing in; `youtube_text` is its reason.
+pub(crate) fn refused(youtube_text: &str) -> Line {
+    Line { text: t!("YouTube.Status.Refused"), detail: Some(t!("YouTube.Status.RefusedHint", text = youtube_text)) }
+}
+
 /// The stream is live but its chat is off (the streamer turned it off, or YouTube does not give it).
 pub(crate) fn chat_off(youtube_text: &str) -> Line {
     Line { text: t!("YouTube.Status.ChatOff"), detail: Some(t!("YouTube.Status.ChatOffHint", text = youtube_text)) }

@@ -1,0 +1,302 @@
+{
+ "id": "rain",
+ "group": "season",
+ "order": 40,
+ "name": {
+  "en": "Rain",
+  "ru": "Дождь",
+  "uk": "Дощ"
+ },
+ "about": {
+  "en": "Frosted glass with rain behind it",
+  "ru": "Матовое стекло, а за ним дождь",
+  "uk": "Матове скло, а за ним дощ"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 10,
+   "pad": 16
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 54,
+    "frost": 24,
+    "radius": 14,
+    "padX": 18,
+    "padY": 11,
+    "border": 1,
+    "borderPaint": {
+     "fade": [
+      "#ffffff8c",
+      "#ffffff1f"
+     ],
+     "angle": 90
+    },
+    "shadow": {
+     "y": 6,
+     "blur": 20,
+     "alpha": 26
+    }
+   },
+   "badge": {
+    "size": 92
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "soft",
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 600,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 600,
+     "paint": "text",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 800,
+     "paint": "text",
+     "line": 130
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 78
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 94
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 160
+   },
+   "shift": 240
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  },
+  "scene": {
+   "air": {
+    "kind": "rain",
+    "count": 90,
+    "size": 22,
+    "speed": 100,
+    "wind": 12,
+    "paint": "#ffffff",
+    "alpha": 62
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "evening",
+   "name": {
+    "en": "Evening",
+    "ru": "Вечер",
+    "uk": "Вечір"
+   },
+   "colors": {
+    "accent": "#ffc766",
+    "second": "#8fb2ff",
+    "base": "#141c2b",
+    "text": "#f4f7fc"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 64
+     }
+    }
+   }
+  },
+  {
+   "id": "neon",
+   "name": {
+    "en": "Neon",
+    "ru": "Неон",
+    "uk": "Неон"
+   },
+   "colors": {
+    "accent": "#ff5fa8",
+    "second": "#5428df",
+    "base": "#170f2e",
+    "text": "#fbf4ff"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 76
+     }
+    }
+   }
+  },
+  {
+   "id": "tea",
+   "name": {
+    "en": "Tea",
+    "ru": "Чай",
+    "uk": "Чай"
+   },
+   "colors": {
+    "accent": "#e6f08a",
+    "second": "#5cab85",
+    "base": "#10241c",
+    "text": "#f2faf5"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 64
+     }
+    }
+   }
+  },
+  {
+   "id": "fog",
+   "name": {
+    "en": "Fog",
+    "ru": "Туман",
+    "uk": "Туман"
+   },
+   "colors": {
+    "accent": "#2f5bd0",
+    "second": "#899bbd",
+    "base": "#ffffff",
+    "text": "#17202f"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 70
+     }
+    },
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  }
+ ]
+}

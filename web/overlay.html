@@ -4,17 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stream Chat</title>
-<link rel="stylesheet" href="/css/chat.css">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+#stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+</style>
 </head>
 <body>
-<!-- The chat as viewers see it: an OBS browser source. Parameters: the design notes ("api-v2", kept outside this repository), "Pages". -->
-<main id="chat"></main>
-<div id="offline" class="chat-offline" role="status" hidden></div>
-<script src="/js/i18n.js"></script>
-<script src="/js/icons.js"></script>
-<script src="/js/api.js"></script>
-<script src="/js/filters.js"></script>
-<script src="/js/chat-core.js"></script>
+<!-- The chat as viewers see it, for other streaming software. What can be said in the address: js/overlay.js. -->
+<canvas id="stage"></canvas>
+<script src="/js/stage-view.js"></script>
 <script src="/js/overlay.js"></script>
 </body>
 </html>

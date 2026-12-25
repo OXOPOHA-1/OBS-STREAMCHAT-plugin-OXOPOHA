@@ -21,6 +21,7 @@ use tokio::sync::mpsc::error::TrySendError;
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, interval_at, sleep, sleep_until};
 
+use crate::gifts::CommunityGifts;
 use crate::interpret::{Context, Event, interpret};
 use crate::irc::{LineBuffer, Tags, parse_line};
 use crate::rooms::RoomDirectory;
@@ -68,6 +69,8 @@ struct Session {
     emote_key: Option<String>,
     /// Which id each copy of a shared chat message was shown under, for deletions.
     aliases: Aliases,
+    /// Gifts to many viewers that were announced; their single notices are not shown.
+    gifts: CommunityGifts,
 }
 
 /// State of the connection being served.
@@ -235,6 +238,9 @@ impl TwitchChat {
                 emotes: self.services.emotes.as_ref(),
                 emote_key: session.emote_key.as_deref(),
             };
+            if line.command == "USERNOTICE" && session.gifts.is_share(&line.tags) {
+                continue;
+            }
             let Some(event) = interpret(&line, &cx) else { continue };
             match self.shared_chat(event, &line.tags, session) {
                 Event::Ping(token) => {
@@ -249,12 +255,14 @@ impl TwitchChat {
         true
     }
 
-    /// Applies what a shared chat session adds: remembers the ids of the room's copies, points
+    /// Applies what the line alone does not tell: the channel a message was read in, and what a
+    /// shared chat session adds. Remembers the ids of the room's copies, points
     /// deletions at the id a message was shown under and adds the partner channel's name and
     /// picture to its messages, as far as they are known by now (a message never waits for them).
     fn shared_chat(&self, event: Event, tags: &Tags, session: &mut Session) -> Event {
         match event {
             Event::Chat(mut message) => {
+                message.source = self.key.clone();
                 session.aliases.learn(tags);
                 if let Some(via) = message.via.as_mut()
                     && let Some(info) = self.rooms.lookup(&via.room)

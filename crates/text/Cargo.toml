@@ -1,0 +1,16 @@
+[package]
+name = "streamchat-text"
+description = "Stream Chat text: lays out the words, emotes and signs of a message and draws their shapes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+parley.workspace = true
+skrifa.workspace = true
+vello_cpu.workspace = true
+
+[dev-dependencies]
+png.workspace = true

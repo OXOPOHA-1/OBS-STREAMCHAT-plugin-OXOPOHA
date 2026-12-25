@@ -1,0 +1,160 @@
+{
+  "chat": [
+    { "who": "Kaktoos_", "says": "hey everyone, did i miss the boss?" },
+    { "who": "ileacoool", "answers": "Kaktoos_", "says": "we've been fishing for 40 minutes murSleep" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "HELLO! WHAT GAME IS THIS? ASKING FOR MY GRANDSON" },
+    { "who": "Ice_Finger", "event": { "type": "sub", "label": "Subscription · 14 mo." }, "says": "still no idea what this game is about" },
+    { "who": "Va0ne", "says": "sell the fish at the docks, the guy there gives you a map of the swamp. took me 30 hours to find that out" },
+    { "who": "Jebochka", "answers": "Va0ne", "says": "30 hours? you live in that swamp now murLol" },
+    { "who": "Ярослав", "event": { "type": "superchat", "label": "Super Chat · $5.00", "color": "#1de9b6" }, "says": "for bait" },
+    { "who": "OXOPOHA", "says": "reminder that the title says speedrun" },
+    { "who": "Ice_Finger", "says": "murDance murDance murDance" },
+    { "who": "Валя в Астрале", "says": "my cat hasn't blinked since the fishing started 🐟" }
+  ],
+
+  "events": [
+    { "who": "Ice_Finger", "from": "Kaktoos_", "says": "hi from the other chat murLove" },
+    { "who": "ileacoool", "event": { "type": "notice", "label": "Watch streak · 7 streams" }, "says": "should i start paying rent" },
+    { "who": "Kaktoos_", "event": { "type": "bits", "label": "100 bits" }, "says": "handle with care" },
+    { "who": "Валя в Астрале", "event": { "type": "member", "label": "New member" } },
+    { "who": "Macksos", "event": { "type": "sub", "label": "Gifts 5 subs", "gift": true } },
+    { "who": "Ice_Finger", "event": { "type": "sub", "label": "Subscription · 24 mo." }, "says": "two years and the mic is still too quiet murLol" },
+    { "who": "Ярослав", "event": { "type": "superchat", "label": "Super Chat · $5.00", "color": "#1de9b6" }, "says": "coffee's on me, your yawning is contagious" },
+    { "who": "Jebochka", "event": { "type": "reward", "label": "Reward · Name the horse", "color": "#ff9d00" }, "says": "Soup" },
+    { "who": "SoyGameMaestro", "event": { "type": "raid", "label": "Raid · 42 viewers" } }
+  ],
+
+  "long": [
+    { "who": "ileacoool", "says": "ok so on my first run i spent a whole evening sneaking past the guard in that field. crawled the entire way, held my breath, everything. it was a scarecrow murCry" },
+    { "who": "Jebochka", "says": "nooooooooooooooooooooooooooooooooooooo not the bridge again" },
+    { "who": "Va0ne", "says": "you don't have to fight the guy on the bridge btw. go down to the stream, there's a ladder behind the mill. i fought him two evenings in a row and then my sister just walked around him" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "I DO NOT PLAY MYSELF, MY GRANDSON SHOWED ME HOW TO OPEN THE STREAM. NOW HE WANTS THE COMPUTER BACK AND I SAID AFTER THIS BOSS" },
+    { "who": "Валя в Астрале", "says": "i always have you on while i cook and today i got so nervous about that jump that i salted the pasta twice. worth it though 😅" },
+    { "who": "OXOPOHA", "says": "i'm gonna need chapter titles" }
+  ],
+
+  "thumb": [
+    { "who": "Macksos", "says": "hey everyone" },
+    { "who": "Va0ne", "says": "what game is it?" },
+    { "who": "Ярослав", "event": { "type": "superchat", "label": "Super Chat · $5.00", "color": "#1de9b6" }, "says": "for a coffee" },
+    { "who": "Ice_Finger", "says": "look at that murDance" }
+  ],
+
+  "message": [
+    { "who": "Kaktoos_", "says": "i should be asleep. anyway, what are we fighting" },
+    { "who": "Валя в Астрале", "says": "my cat is sitting right in front of the screen so today it's a podcast" },
+    { "who": "Macksos", "says": "five bucks says we forget to save" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "MY TOMATOES LIKE THIS MUSIC" },
+    { "who": "Ice_Finger", "says": "left. no, the other left" },
+    { "who": "Jebochka", "says": "can we pet the dog? this is important" },
+    { "who": "ileacoool", "me": true, "says": "goes to get snacks, nobody touch the boss" },
+    { "who": "Ярослав", "says": "just got home from work, what did i miss" },
+    { "who": "Va0ne", "says": "fun fact, you can skip this whole part by being nice to the frog" },
+    { "who": "OXOPOHA", "says": "no spoilers. i can hear you typing one" },
+    { "who": "Ice_Finger", "says": "whats this song murDance" },
+    { "who": "SoyGameMaestro", "says": "beat this on my first try. the first try took a week" },
+    { "who": "Kaktoos_", "says": "blink twice if the tutorial is holding you hostage" },
+    { "who": "Валя в Астрале", "says": "the sunset in this game though 🌅" },
+    { "who": "Macksos", "says": "we are SO lost and i love it" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "GOOD EVENING FROM THE GREENHOUSE" },
+    { "who": "Ice_Finger", "says": "that statue moved" }
+  ],
+
+  "emotes": [
+    { "who": "Ice_Finger", "says": "murLove murLove murLove" },
+    { "who": "Macksos", "says": "so close murCry" },
+    { "who": "Kaktoos_", "says": "murSleep wake me up when there's a boss" },
+    { "who": "Va0ne", "says": "me when someone says no backseating murType" },
+    { "who": "ileacoool", "says": "murWow" },
+    { "who": "Jebochka", "says": "smooth murOk" },
+    { "who": "Ice_Finger", "says": "the chicken won murLol murLol" }
+  ],
+
+  "reply": [
+    { "who": "Kaktoos_", "answers": "Ice_Finger", "says": "that IS the other left" },
+    { "who": "Macksos", "answers": "Jebochka", "says": "priorities murOk" },
+    { "who": "OXOPOHA", "answers": "ileacoool", "says": "bring enough for everyone" },
+    { "who": "Va0ne", "answers": "SoyGameMaestro", "says": "that was the tutorial" },
+    { "who": "Ice_Finger", "answers": "Kaktoos_", "says": "go to bed. after the boss" },
+    { "who": "Jebochka", "answers": "Va0ne", "says": "frogs remember" },
+    { "who": "ileacoool", "answers": "OXOPOHA", "says": "what if it's a really small one" }
+  ],
+
+  "subscription": [
+    { "who": "Kaktoos_", "event": { "type": "sub", "label": "Subscription · 12 mo." }, "says": "happy anniversary to us, i got you nothing" },
+    { "who": "Jebochka", "event": { "type": "sub", "label": "Subscription · 3 months" }, "says": "do i get my own chair now murOk" },
+    { "who": "Валя в Астрале", "event": { "type": "member", "label": "New member" } },
+    { "who": "Macksos", "event": { "type": "sub", "label": "Gifts 5 subs", "gift": true } },
+    { "who": "ileacoool", "event": { "type": "sub", "label": "Subscription" }, "says": "three years of watching for free, the guilt won" },
+    { "who": "Ice_Finger", "event": { "type": "sub", "label": "Gifts a sub → Kaktoos_", "gift": true } },
+    { "who": "Va0ne", "event": { "type": "sub", "label": "Subscription · 18 months" }, "says": "longer than any gym membership i ever had" }
+  ],
+
+  "donation": [
+    { "who": "Ярослав", "event": { "type": "superchat", "label": "Super Chat · $5.00", "color": "#1de9b6" }, "says": "that jump alone was worth it" },
+    { "who": "Kaktoos_", "event": { "type": "bits", "label": "100 bits" }, "says": "buy yourself a cactus, we're low maintenance" },
+    { "who": "СЕРЁЖА МИЧУРИН", "event": { "type": "superchat", "label": "Super Chat · $10.00", "color": "#ffca28" }, "says": "FOR THE ELECTRICITY BILL. I KNOW HOW IT IS" },
+    { "who": "Va0ne", "event": { "type": "superchat", "label": "Kicks · Rage Quit · 500" }, "says": "for yesterday's boss" },
+    { "who": "Валя в Астрале", "event": { "type": "superchat", "label": "Super Sticker · $1.99", "color": "#1e88e5" }, "sticker": "murLove" },
+    { "who": "ileacoool", "event": { "type": "bits", "label": "50 bits" }, "says": "a coin for the fountain" },
+    { "who": "Ice_Finger", "event": { "type": "bits", "label": "1000 bits" }, "says": "broke the piggy bank murLove" }
+  ],
+
+  "raid": [
+    { "who": "SoyGameMaestro", "event": { "type": "raid", "label": "Raid · 42 viewers" } },
+    { "who": "Ice_Finger", "event": { "type": "raid", "label": "Raid · 7 viewers" } },
+    { "who": "ileacoool", "event": { "type": "raid", "label": "Raid · 318 viewers" } },
+    { "who": "Macksos", "event": { "type": "raid", "label": "Raid · 21 viewers" } },
+    { "who": "Kaktoos_", "event": { "type": "raid", "label": "Raid · 64 viewers" } },
+    { "who": "Jebochka", "event": { "type": "raid", "label": "Raid · 5 viewers" } },
+    { "who": "Va0ne", "event": { "type": "raid", "label": "Raid · 1204 viewers" } }
+  ],
+
+  "reward": [
+    { "who": "Jebochka", "event": { "type": "reward", "label": "Reward · Pick a hat", "color": "#bc66ff" }, "says": "the silly one" },
+    { "who": "Macksos", "event": { "type": "reward", "label": "Reward · Hydrate", "color": "#00ccb3" } },
+    { "who": "Va0ne", "event": { "type": "reward", "label": "Reward · No map for 10 minutes", "color": "#e9113c" } },
+    { "who": "SoyGameMaestro", "event": { "type": "reward", "label": "Reward · Song request", "color": "#ff9d00" }, "says": "anything but the elevator one" },
+    { "who": "Jebochka", "event": { "type": "reward", "label": "Reward · Whisper for a minute", "color": "#f2708a" } },
+    { "who": "Macksos", "event": { "type": "reward", "label": "Reward · Posture check", "color": "#1475e1" } },
+    { "who": "Va0ne", "event": { "type": "reward", "label": "Reward · Name the sword", "color": "#ff9d00" }, "says": "Toothpick" }
+  ],
+
+  "spotlight": [
+    { "who": "Ярослав", "says": "been here since there were 3 viewers. two of them were my phone and my laptop" },
+    { "who": "Kaktoos_", "says": "what's a game everyone loves that you just can't get into?" },
+    { "who": "Валя в Астрале", "says": "off topic but is the cat behind you real? it hasn't moved in two hours" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "FIRST I CHECK ON THE SEEDLINGS, THEN ON YOU. BOTH ARE GROWING" },
+    { "who": "Jebochka", "says": "can we have one stream where chat decides everything? we'll behave murOk" },
+    { "who": "SoyGameMaestro", "says": "never seen anyone beat that guy with a chair before" },
+    { "who": "ileacoool", "says": "passed my driving test today, celebrating here murDance" }
+  ],
+
+  "storm": [
+    { "who": "Macksos", "says": "LETS GOOOOO" },
+    { "who": "Ice_Finger", "says": "murWow murWow" },
+    { "who": "Kaktoos_", "says": "no way" },
+    { "who": "Jebochka", "says": "AAAAAAAAA" },
+    { "who": "Ярослав", "says": "YES" },
+    { "who": "Va0ne", "says": "first try. (it was not)" },
+    { "who": "Ice_Finger", "says": "clean" },
+    { "who": "Валя в Астрале", "says": "my neighbours know we won" },
+    { "who": "ileacoool", "says": "WHAT WAS THAT" },
+    { "who": "SoyGameMaestro", "says": "ok that was art" },
+    { "who": "Ice_Finger", "says": "murDance murDance murDance" },
+    { "who": "СЕРЁЖА МИЧУРИН", "says": "I STOOD UP FROM MY CHAIR" },
+    { "who": "Kaktoos_", "says": "somebody clip that" },
+    { "who": "Jebochka", "says": "my hands are shaking and i'm not even playing murCry" },
+    { "who": "OXOPOHA", "says": "everyone breathe" },
+    { "who": "Macksos", "says": "GG" },
+    { "who": "Va0ne", "says": "save the game" },
+    { "who": "Ice_Finger", "says": "SAVE THE GAME" },
+    { "who": "Ярослав", "says": "went to get tea and missed all of it" },
+    { "who": "ileacoool", "says": "murLol murLol" },
+    { "who": "Валя в Астрале", "says": "again please, i blinked" },
+    { "who": "SoyGameMaestro", "says": "goosebumps" },
+    { "who": "Ice_Finger", "says": "murLove" }
+  ],
+
+  "combo": ["murDance", "GG", "LETS GO", "murLol", "W"]
+}

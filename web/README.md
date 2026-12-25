@@ -4,7 +4,7 @@ Three pages, embedded into the plugin and shown inside OBS:
 
 | Page | Where it shows | Script |
 |---|---|---|
-| `overlay.html` (`/overlay`) | the chat on stream (an OBS browser source) | `js/overlay.js` |
+| `overlay.html` (`/overlay`) | the chat on stream, for streaming software other than OBS | `js/overlay.js`; for styles with their own CSS `js/overlay-page.js` |
 | `dock.html` (`/dock`) | the streamer's own chat (an OBS dock); settings open over it | `js/dock.js` |
 | `settings.html` (`/settings`) | all settings; the dock embeds it with `?embedded=1` | `js/settings.js` + `js/settings/<section>.js` |
 
@@ -16,21 +16,23 @@ Scripts are classic `<script src>` tags in dependency order, one global per file
 ```
 css/ui.css        design system: tokens and components (.btn, .switch, .seg, .card, .row, .menu, .toast…)
 css/chat.css      how messages look, overlay and dock (stable classes listed at the top)
-css/dock.css  css/settings.css  css/settings-filters.css  css/settings-styles.css
+css/dock.css  css/settings.css  css/settings-filters.css  css/settings-look.css
 js/i18n.js        I18n: dictionaries, plurals, data-i18n attributes, dates
 js/api.js         Api: every request and the event stream, toasts, menus
 js/icons.js       Icons: inline SVG icons and platform marks
 js/filters.js     StreamFilters: profanity and replacement matching (shared with the engine's rules)
-js/chat-core.js   Chat: the message list engine used by the overlay, the dock and the style previews
+js/chat-core.js   Chat: the message list engine used by the dock and by styles with their own CSS
+js/stage-view.js  StageView: a chat drawn by the program, on a canvas of any page (previews, the overlay)
+js/look/          the designer of chat looks: its parts, controls, gallery and moving picture
 js/settings/      one file per settings section, each calls Settings.register({...})
-locale/<lang>/<area>.json   areas: common, chat, dock, settings, filters, styles (ru and en, same keys)
+locale/<lang>/<area>.json   areas: common, chat, dock, settings, filters, look (ru, uk and en, same keys)
 fonts/            Monocraft (the "Pixel" style), SIL Open Font License
 dev/              mock engine, screenshot tool, style guide, dictionary check; never embedded
 ```
 
 ## Contracts
 
-The binding description is the design notes ("ui-design", kept outside this repository); the API is the design notes ("api-v2", kept outside this repository). In short:
+In short:
 
 - **Text.** Every visible string comes from `I18n.t` / `I18n.n` or a `data-i18n*` attribute.
   One key per whole sentence; Russian and English files have identical keys
@@ -60,7 +62,7 @@ node web/dev/mock-server.mjs --port 8100
 ```
 
 Open `http://127.0.0.1:8100/` for links to every page. Switches in the page address:
-`?lang=ru|en`, `?theme=light`, `?scenario=calm|busy|empty`, `?account=out|pending|in`,
+`?lang=ru|uk|en`, `?theme=light`, `?scenario=calm|busy|empty`, `?account=out|pending|in`,
 `?offline=1`, `?fail=1`, `?host=standalone`, `?firstrun=1`; the overlay also takes `?style=<id>`
 and any look key. Use ports 8100-8199 (4777-4780 belong to the real app).
 

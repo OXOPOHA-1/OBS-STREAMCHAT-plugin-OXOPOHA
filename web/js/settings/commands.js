@@ -14,18 +14,6 @@
   const journal = []; // kept for the life of the page
   let v = null;
 
-  async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* OBS may refuse */ }
-    const ta = h('textarea', { style: 'position:fixed;opacity:0;top:0;left:0' });
-    ta.value = text;
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    ta.remove();
-    return ok;
-  }
-
   function problem(val, field) {
     if (!val) return t('filters.cmd.err.empty');
     if (val[0] !== '!') return t('filters.cmd.err.bang');
@@ -70,12 +58,11 @@
       [c.add + ' ' + t('filters.cmd.sampleWord2') + ' KEKW', t('filters.cmd.ex.byName')],
       [c.remove + ' ' + word, t('filters.cmd.ex.remove')],
     ];
-    v.exTitle.textContent = t(c.who === 'owner' ? 'filters.cmd.howOwner' : 'filters.cmd.howMods');
     v.examples.textContent = '';
     for (const [code, text] of ex) {
       const b = h('button.btn.icon.ghost.small', { type: 'button', title: t('common.copy'), 'aria-label': t('filters.cmd.copy', { code }) }, icon('copy', 16));
       b.addEventListener('click', async () => {
-        const ok = await copyText(code);
+        const ok = await Api.copyText(code);
         Api.toast(ok ? t('filters.cmd.copied') : t('filters.cmd.copyFailed'), { kind: ok ? 'ok' : 'error' });
       });
       v.examples.appendChild(h('li.fx-ex', [h('div.fx-ex-line', [h('code.fx-code', { text: code }), b]), h('span.hint', { text })]));
@@ -94,8 +81,7 @@
         h('span.fx-log-text', { text: String(e.text || '') }),
         e.ok ? null : h('span.pill.small.danger', { i18n: 'filters.cmd.failed' })]));
     }
-    ol.hidden = !journal.length;
-    v.logEmpty.hidden = journal.length > 0;
+    v.logCard.hidden = !journal.length;
   }
 
   let lastEx = '';
@@ -103,7 +89,7 @@
     if (!v) return;
     const c = v.st.get();
     v.on.input.checked = !!c.enabled;
-    v.rest.classList.toggle('fx-dim', !c.enabled);
+    v.rest.hidden = v.how.hidden = !c.enabled;
     if (!v.add.getAttribute('aria-invalid')) K().setVal(v.add, K().cmdShown('add', c.add));
     if (!v.remove.getAttribute('aria-invalid')) K().setVal(v.remove, K().cmdShown('remove', c.remove));
     // Which names work besides the ones shown: only for a command that still has a standard name.
@@ -137,7 +123,6 @@
         items: [{ v: 'mods', label: t('filters.cmd.who.mods') }, { v: 'owner', label: t('filters.cmd.who.owner') }],
         onChange: x => v.st.set('who', x) });
       v.langs = h('p.hint.fx-cmd-langs');
-      v.exTitle = h('h3.fx-sub');
       v.examples = h('ul.fx-examples');
       v.rest = h('div', [
         h('div.fx-names', [
@@ -148,18 +133,21 @@
         h('div.row', [h('div.row-label', [h('span.title#fxWhoT', { i18n: 'filters.cmd.who' })]), h('div.row-control', v.who.el)]),
       ]);
       const main = h('div.card', [v.on.el, v.rest]);
-      const how = h('div.card', [v.exTitle, v.examples]);
+      v.how = h('div.card', [h('div.card-head', h('h2', { i18n: 'filters.cmd.how' })), v.examples]);
 
       v.log = h('ol.fx-logs', { 'aria-labelledby': 'fxLogT' });
-      v.logEmpty = h('p.hint.fx-empty-line', { i18n: 'filters.cmd.logEmpty' });
-      const log = h('div.card', [h('div.card-head', h('div', [h('h2#fxLogT', { i18n: 'filters.cmd.log' })])), v.log, v.logEmpty]);
+      v.logCard = h('div.card', [h('div.card-head', h('h2#fxLogT', { i18n: 'filters.cmd.log' })), v.log]);
 
-      el.append(main, how, log);
+      el.append(main, v.how, v.logCard);
       ctx.on('filters', sync);
       ctx.on('modlog', e => {
         if (!e || typeof e !== 'object') return;
         journal.push(e);
-        while (journal.length > LOG_MAX) journal.shift();
+        while (journal.length > LOG_MAX) {
+          // Refusals go first, as on the server.
+          const refused = journal.findIndex(x => !x.ok);
+          journal.splice(refused < 0 ? 0 : refused, 1);
+        }
         renderLog();
       });
       sync();

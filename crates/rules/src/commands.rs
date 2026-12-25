@@ -30,6 +30,9 @@ use crate::unicode::{is_js_space, is_pictographic};
 
 const RATE_WINDOW: u64 = 60_000;
 const RATE_MAX: usize = 10;
+/// A person without the right to use the commands is written into the journal this rarely: the
+/// journal is short, and it is there for the changes.
+const REFUSAL_EVERY: u64 = 10 * 60_000;
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
@@ -74,6 +77,10 @@ pub trait RulesSink: Send + Sync + 'static {
     fn apply_filters(&self, filters: Value);
     /// Writes a line of the moderator-command journal.
     fn journal(&self, platform: Platform, user: &str, ok: bool, text: &str);
+    /// The streamer's own channels, as [`Message::source`] values. The rules change what the
+    /// streamer's viewers see, so the moderators (and the owner) of any other watched channel, a
+    /// guest's say, have no say in them.
+    fn own_channels(&self) -> Vec<String>;
 }
 
 // ---- 7TV ids
@@ -314,6 +321,8 @@ fn join_text(tokens: &[Token]) -> String {
 /// The author of a command, as far as the commands care.
 struct Author {
     platform: Platform,
+    /// Where it was written, see [`Message::source`].
+    source: String,
     /// Name for the journal.
     name: String,
     /// `@name`.
@@ -331,6 +340,7 @@ impl Author {
         let id = msg.user.id.as_deref().filter(|s| !s.is_empty()).unwrap_or(&name);
         Author {
             platform: msg.platform,
+            source: msg.source.clone(),
             who: display_name(&name),
             key: format!("{}:{id}", msg.platform),
             name,
@@ -352,6 +362,9 @@ struct Recent {
     warned: u64,
 }
 
+/// Entries by author, and when the outdated ones were last dropped.
+type ByAuthor<T> = Mutex<(HashMap<String, T>, u64)>;
+
 struct Resolved {
     image: Value,
     label: String,
@@ -361,7 +374,9 @@ struct Inner {
     lookup: Arc<dyn EmoteLookup>,
     sink: Arc<dyn RulesSink>,
     clock: Arc<dyn Clock>,
-    recent: Mutex<(HashMap<String, Recent>, u64)>,
+    recent: ByAuthor<Recent>,
+    /// When an author's refusal was last written down.
+    refused: ByAuthor<u64>,
 }
 
 /// A recognized command, ready to run.
@@ -386,7 +401,7 @@ pub struct Commands {
 impl Commands {
     pub fn new(lookup: Arc<dyn EmoteLookup>, sink: Arc<dyn RulesSink>, clock: Arc<dyn Clock>, rt: Handle) -> Commands {
         Commands {
-            inner: Arc::new(Inner { lookup, sink, clock, recent: Mutex::default() }),
+            inner: Arc::new(Inner { lookup, sink, clock, recent: Mutex::default(), refused: Mutex::default() }),
             rt,
             running: Mutex::default(),
             stopped: AtomicBool::new(false),
@@ -474,14 +489,22 @@ impl Inner {
     }
 
     async fn run(&self, op: Op, args: Vec<Token>, who: Author, cfg: CommandSettings) {
-        if !self.allow(&who) {
+        let command = if op == Op::Add { &cfg.add } else { &cfg.remove };
+        let may = if cfg.owner_only { who.owner } else { who.moderator };
+        if !may || !self.sink.own_channels().contains(&who.source) {
+            let scope = match (may, cfg.owner_only) {
+                (true, _) => t!("Rules.Cmd.ScopeOwnChannels"),
+                (false, true) => t!("Rules.Cmd.ScopeOwner"),
+                (false, false) => t!("Rules.Cmd.ScopeMods"),
+            };
+            if self.refusal_is_news(&who) {
+                let text = t!("Rules.Cmd.NoPermission", who = who.who, command = command, scope = scope);
+                self.say(&who, false, &text);
+            }
             return;
         }
-        let command = if op == Op::Add { &cfg.add } else { &cfg.remove };
-        if !(if cfg.owner_only { who.owner } else { who.moderator }) {
-            let scope = if cfg.owner_only { t!("Rules.Cmd.ScopeOwner") } else { t!("Rules.Cmd.ScopeMods") };
-            let text = t!("Rules.Cmd.NoPermission", who = who.who, command = command, scope = scope);
-            return self.say(&who, false, &text);
+        if !self.allow(&who) {
+            return;
         }
         match op {
             Op::Add => self.add(&args, &cfg, &who).await,
@@ -652,6 +675,24 @@ impl Inner {
             .ok_or_else(|| t!("Rules.Err.BadImage"))?;
         let label = t!("Rules.Label.SevenTv", name = image["name"].as_str().unwrap_or_default());
         Ok(Resolved { image, label })
+    }
+
+    /// Whether an author's refusal goes into the journal: the first in [`REFUSAL_EVERY`] does.
+    fn refusal_is_news(&self, who: &Author) -> bool {
+        let now = self.clock.now_ms();
+        let mut guard = self.refused.lock().unwrap_or_else(PoisonError::into_inner);
+        let (map, last_sweep) = &mut *guard;
+        if now.saturating_sub(*last_sweep) >= RATE_WINDOW {
+            *last_sweep = now;
+            map.retain(|_, at| now.saturating_sub(*at) < REFUSAL_EVERY);
+        }
+        match map.get(&who.key) {
+            Some(at) if now.saturating_sub(*at) < REFUSAL_EVERY => false,
+            _ => {
+                map.insert(who.key.clone(), now);
+                true
+            }
+        }
     }
 
     /// At most ten commands a minute per author; the excess is reported once a minute.

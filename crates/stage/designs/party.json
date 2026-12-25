@@ -1,0 +1,302 @@
+{
+ "id": "party",
+ "group": "season",
+ "order": 80,
+ "name": {
+  "en": "Party",
+  "ru": "Праздник",
+  "uk": "Свято"
+ },
+ "about": {
+  "en": "Confetti is falling: for a birthday or a marathon",
+  "ru": "Сыплется конфетти: для дня рождения и марафона",
+  "uk": "Сиплеться конфеті: для дня народження і марафону"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 8,
+   "pad": 16
+  },
+  "card": {
+   "plan": "line",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 100,
+    "radius": 22,
+    "padX": 19,
+    "padY": 9
+   },
+   "name": {
+    "face": {
+     "size": 22,
+     "weight": 800,
+     "paint": "soft",
+     "line": 132
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 600,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 700,
+     "paint": "text",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 20,
+     "weight": 800,
+     "paint": "accent",
+     "line": 120
+    },
+    "tag": {
+     "on": true,
+     "paint": "onAccent",
+     "alpha": 100,
+     "radius": 200,
+     "padX": 10,
+     "padY": 1
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title"
+     ],
+     "frame": {
+      "paint": "second"
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent"
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    },
+    "burst": {
+     "kind": "confetti",
+     "count": 36,
+     "size": 10,
+     "power": 90,
+     "secs": 1.8,
+     "paint": {
+      "any": [
+       "#ff4d6d",
+       "#ffd23f",
+       "#3ddc97",
+       "#4d8dff",
+       "#b96bff"
+      ],
+      "by": "message"
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 0,
+    "scale": 92,
+    "alpha": 0,
+    "ease": "soft"
+   },
+   "leave": {
+    "ms": 160
+   },
+   "shift": 240
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  },
+  "scene": {
+   "air": {
+    "kind": "confetti",
+    "count": 46,
+    "size": 15,
+    "speed": 60,
+    "wind": 5,
+    "paint": {
+     "any": [
+      "#ff4d6d",
+      "#ffd23f",
+      "#3ddc97",
+      "#4d8dff",
+      "#b96bff"
+     ],
+     "by": "message"
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#5b3df5",
+    "base": "#ffffff",
+    "text": "#15151b"
+   },
+   "changes": {
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  },
+  {
+   "id": "black",
+   "name": {
+    "en": "Black",
+    "ru": "Чёрный",
+    "uk": "Чорний"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#5b3df5",
+    "base": "#111116",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "en": "Sky",
+    "ru": "Небо",
+    "uk": "Небо"
+   },
+   "colors": {
+    "accent": "#fff27a",
+    "second": "#0a2a8f",
+    "base": "#2c68fb",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "#ffffff"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "pink",
+   "name": {
+    "en": "Pink",
+    "ru": "Розовый",
+    "uk": "Рожевий"
+   },
+   "colors": {
+    "accent": "#ffe45c",
+    "second": "#6a1b8f",
+    "base": "#d3307a",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "#ffffff"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

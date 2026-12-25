@@ -5,11 +5,20 @@ use std::sync::Arc;
 
 use streamchat_core::{Backend, Host};
 use streamchat_server::{App, AppOptions};
+use streamchat_show::World;
+
+/// What the plugin needs of the running engine.
+pub struct Engine {
+    pub backend: Arc<dyn Backend>,
+    /// For the chats that the plugin draws itself.
+    pub world: Arc<World>,
+}
 
 /// Starts the engine with `host` as its host and `data_dir` for its files. `None` if it could
-/// not start; chat sources then explain that in their properties.
-pub fn start(host: Arc<dyn Host>, data_dir: PathBuf) -> Option<Arc<dyn Backend>> {
-    match App::start(AppOptions { data_dir, host, port: None }) {
+/// not start; the dock and the properties of chat sources then explain that. `on_port` is told the
+/// port as soon as pages can be opened on it, before the engine is ready to answer them.
+pub fn start(host: Arc<dyn Host>, data_dir: PathBuf, on_port: impl FnOnce(u16)) -> Option<Engine> {
+    match App::start_with(AppOptions { data_dir, host, port: None }, on_port) {
         Ok(app) => {
             let app = Arc::new(app);
             let for_log = Arc::downgrade(&app);
@@ -18,7 +27,7 @@ pub fn start(host: Arc<dyn Host>, data_dir: PathBuf) -> Option<Arc<dyn Backend>>
                     app.log_line(level, target, message);
                 }
             });
-            Some(app)
+            Some(Engine { world: app.shared().world.clone(), backend: app })
         }
         Err(e) => {
             log::error!(target: "engine", "the chat engine did not start: {e}");

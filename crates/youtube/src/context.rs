@@ -8,9 +8,10 @@ use std::time::Duration;
 
 use parking_lot::Mutex;
 use serde_json::{Value, json};
+use streamchat_core::i18n::{self, Lang};
 use streamchat_core::net::{Request, Response};
 use streamchat_core::{Connector, Services};
-use tokio::sync::watch;
+use tokio::sync::{Notify, watch};
 use tokio::task::AbortHandle;
 use tokio::time::Instant;
 
@@ -22,8 +23,7 @@ use crate::video::VideoWatcher;
 use crate::web::{at, parse_http_date, scrape_quoted, truthy, truthy_text};
 
 pub(crate) const YT: &str = "https://www.youtube.com";
-/// Sent with every request: Russian texts from YouTube, and no cookie-consent interstitial.
-const ACCEPT_LANGUAGE: &str = "ru-RU,ru;q=0.9,en;q=0.8";
+/// Sent with every request: no cookie-consent interstitial.
 const COOKIE: &str = "SOCS=CAI; CONSENT=YES+1";
 /// The web client version until a chat page tells the current one.
 const DEFAULT_CLIENT_VERSION: &str = "2.20260925.01.00";
@@ -55,13 +55,28 @@ struct ClientId {
     key: Option<String>,
 }
 
+/// The `hl` value and the `Accept-Language` header for a language of the plugin. YouTube writes the
+/// headers of memberships and gifts and the badge names in it; the pages show them as they come.
+fn youtube_language(lang: Lang) -> (&'static str, &'static str) {
+    match lang {
+        Lang::En => ("en", "en-US,en;q=0.9"),
+        Lang::Ru => ("ru", "ru-RU,ru;q=0.9,en;q=0.8"),
+        Lang::Uk => ("uk", "uk-UA,uk;q=0.9,en;q=0.8"),
+    }
+}
+
 /// What the player says about a video.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct VideoInfo {
     pub title: String,
     pub author: String,
-    /// Absent when the video does not exist (or is private).
+    /// Absent when the video does not exist, or when the player tells nothing about it
+    /// (then there is a `refusal`).
     pub channel_id: Option<String>,
+    /// Why YouTube told nothing about the video, in its own words: it wants a viewer who is signed
+    /// in (an age restriction, a members-only or private video, a check for robots). The broadcast
+    /// may well be live.
+    pub refusal: Option<String>,
     pub live: bool,
     pub upcoming: bool,
     /// A broadcast (live or past), as opposed to an ordinary upload.
@@ -87,8 +102,14 @@ pub struct YouTube {
     route: Mutex<RouteKind>,
     /// Which channel watcher polls a channel, so a channel entered in several forms is polled once.
     pub(crate) owners: Mutex<HashMap<String, Weak<ChannelInner>>>,
+    /// Fires when a watcher gave its channel up: another entry of that channel can take over.
+    pub(crate) released: Notify,
+    /// The channel ids of what was entered, by connector key.
+    channels: Mutex<HashMap<String, String>>,
     /// Broadcasts whose chat is being read, with the token of the reader.
     reading: Mutex<HashMap<String, u64>>,
+    /// Fires when a chat reader starts or ends.
+    pub(crate) reading_changed: Notify,
     tokens: AtomicU64,
     seen: Mutex<SeenState>,
     /// Orders the background saves: an older snapshot never overwrites a newer one.
@@ -108,7 +129,10 @@ impl YouTube {
             skew: AtomicI64::new(0),
             route: Mutex::new(RouteKind::Direct),
             owners: Mutex::new(HashMap::new()),
+            released: Notify::new(),
+            channels: Mutex::new(HashMap::new()),
             reading: Mutex::new(HashMap::new()),
+            reading_changed: Notify::new(),
             tokens: AtomicU64::new(1),
             seen: Mutex::new(SeenState { book, dirty: false, soon: false, timer: None }),
             seen_version: AtomicU64::new(0),
@@ -142,6 +166,21 @@ impl YouTube {
 
     pub(crate) fn route_kind(&self) -> RouteKind {
         *self.route.lock()
+    }
+
+    /// The [`streamchat_core::Message::source`] values of messages that come from the entry with
+    /// this connector key, as far as they are known by now: one channel can be entered in several
+    /// forms, and its messages carry the channel id whichever of them reads the chat.
+    pub fn sources_of(&self, key: &str) -> Vec<String> {
+        let channel = self.channels.lock().get(key).map(|id| channel_source(id));
+        std::iter::once(key.to_string()).chain(channel).collect()
+    }
+
+    pub(crate) fn learn_channel(&self, key: &str, channel_id: &str) {
+        let mut channels = self.channels.lock();
+        if channels.get(key).map(String::as_str) != Some(channel_id) {
+            channels.insert(key.to_string(), channel_id.to_string());
+        }
     }
 
     /// Writes the record of shown items now, on the calling thread. Call it when the app exits.
@@ -178,14 +217,15 @@ impl YouTube {
         };
         let key = key.map(|k| format!("&key={k}")).unwrap_or_default();
         let url = format!("{YT}/youtubei/v1/{endpoint}?prettyPrint=false{key}");
+        let (hl, accept_language) = youtube_language(i18n::lang());
         let mut payload = json!({
-            "context": { "client": { "clientName": "WEB", "clientVersion": version, "hl": "ru", "gl": "RU" } }
+            "context": { "client": { "clientName": "WEB", "clientVersion": version, "hl": hl } }
         });
         if let (Some(p), Value::Object(extra)) = (payload.as_object_mut(), body) {
             p.extend(extra);
         }
         let req = Request::post_json(&url, &payload)
-            .header("Accept-Language", ACCEPT_LANGUAGE)
+            .header("Accept-Language", accept_language)
             .header("Cookie", COOKIE)
             .header("Origin", YT)
             .timeout(INNERTUBE_TIMEOUT);
@@ -203,7 +243,7 @@ impl YouTube {
     pub(crate) async fn chat_page(&self, video_id: &str) -> Result<String, Problem> {
         let url = format!("{YT}/live_chat?v={video_id}&is_popout=1");
         let req = Request::get(&url)
-            .header("Accept-Language", ACCEPT_LANGUAGE)
+            .header("Accept-Language", youtube_language(i18n::lang()).1)
             .header("Cookie", COOKIE)
             .timeout(CHAT_PAGE_TIMEOUT);
         let res = self.send(&url, req).await?;
@@ -244,10 +284,17 @@ impl YouTube {
         let p = self.innertube("player", json!({ "videoId": video_id })).await?;
         let d = |k: &str| at(&p, &["videoDetails", k]);
         let live_now = at(&p, &["microformat", "playerMicroformatRenderer", "liveBroadcastDetails", "isLiveNow"]);
+        let channel_id = truthy_text(d("channelId"));
+        // "ERROR" is a video that does not exist; every other status but "OK" is a refusal.
+        let status = truthy_text(at(&p, &["playabilityStatus", "status"])).filter(|s| s != "OK" && s != "ERROR");
+        let refusal = status
+            .filter(|_| channel_id.is_none())
+            .map(|s| truthy_text(at(&p, &["playabilityStatus", "reason"])).unwrap_or(s));
         Ok(VideoInfo {
             title: truthy_text(d("title")).unwrap_or_default(),
             author: truthy_text(d("author")).unwrap_or_default(),
-            channel_id: truthy_text(d("channelId")),
+            channel_id,
+            refusal,
             live: truthy(d("isLive")) || truthy(live_now),
             upcoming: truthy(d("isUpcoming")),
             stream: truthy(d("isLiveContent")),
@@ -260,6 +307,7 @@ impl YouTube {
     pub(crate) fn start_reading(&self, video: &str) -> u64 {
         let token = self.tokens.fetch_add(1, Ordering::Relaxed);
         self.reading.lock().insert(video.to_string(), token);
+        self.reading_changed.notify_waiters();
         token
     }
 
@@ -268,6 +316,8 @@ impl YouTube {
         let mut r = self.reading.lock();
         if r.get(video) == Some(&token) {
             r.remove(video);
+            drop(r);
+            self.reading_changed.notify_waiters();
         }
     }
 
@@ -360,6 +410,11 @@ impl YouTube {
     }
 }
 
+/// [`streamchat_core::Message::source`] of the messages of a channel.
+pub(crate) fn channel_source(channel_id: &str) -> String {
+    format!("youtube:{channel_id}")
+}
+
 /// A one-way "stop" signal that any number of tasks can wait for.
 #[derive(Clone)]
 pub(crate) struct Cancel(Arc<watch::Sender<bool>>);
@@ -392,5 +447,16 @@ impl YouTube {
             _ = tokio::time::sleep(delay) => {}
             _ = self.svc.route.changed() => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn youtube_is_asked_in_the_language_of_the_plugin() {
+        assert_eq!(youtube_language(Lang::En), ("en", "en-US,en;q=0.9"));
+        assert_eq!(youtube_language(Lang::Ru), ("ru", "ru-RU,ru;q=0.9,en;q=0.8"));
     }
 }

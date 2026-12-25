@@ -7,6 +7,7 @@
   "common.reconnecting": "Переподключаюсь…",
   "common.connected": "Stream Chat работает",
   "common.error.generic": "Не получилось. Попробуйте ещё раз.",
+  "common.error.late": "Ответа пока нет. Прежде чем повторять, проверьте: возможно, уже сработало.",
   "common.error.save": "Не удалось сохранить",
   "common.error.load": "Не удалось загрузить настройки",
   "common.newVersion": "Stream Chat обновился. Обновите страницу, чтобы всё работало как надо.",
@@ -67,8 +68,9 @@
   "common.state.connecting": "Подключаюсь…",
   "common.state.error": "Ошибка",
 
-  "common.lang.auto": "Как в системе",
+  "common.lang.auto": "Как в OBS",
   "common.lang.ru": "Русский",
+  "common.lang.uk": "Українська",
   "common.lang.en": "English",
 
   "common.theme.dark": "Тёмная",

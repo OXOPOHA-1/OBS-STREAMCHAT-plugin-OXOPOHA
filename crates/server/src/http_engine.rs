@@ -65,8 +65,15 @@ async fn filters_post(State(shared): App, bytes: Bytes) -> Response {
     let origin = body.get("origin").and_then(Value::as_str).map(|s| s.chars().take(64).collect::<String>());
     let patch = body.get("filters").cloned().unwrap_or(Value::Null);
     let ops = body.get("ruleOps").cloned().unwrap_or(Value::Null);
-    let merged = shared.engine.rules().patch(&patch, &ops, origin.as_deref());
-    ok(json!({ "filters": &*merged }))
+    let rules = shared.engine.rules();
+    let pictures = rules.patch(&patch, &ops, origin.as_deref());
+    let warn = rules.pictures_warning(&pictures).await;
+    // Read now: a picture that came meanwhile has changed its rule.
+    let mut reply = json!({ "filters": &*shared.hub.filters() });
+    if let Some(warn) = warn {
+        reply["warn"] = json!(warn);
+    }
+    ok(reply)
 }
 
 // ---- demo messages and reconnect

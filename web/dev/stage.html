@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage by hand</title>
+<link rel="stylesheet" href="/css/ui.css">
+<style>
+body { margin: 0; padding: 10px; font-size: 13px; }
+#all { display: flex; flex-direction: column; gap: 10px; }
+#room { position: relative; width: 100%; height: 260px; min-width: 80px; min-height: 60px; max-width: 100%; box-sizing: border-box; overflow: hidden; resize: both;
+  background: repeating-conic-gradient(#2b4a2b 0 25%, #213a21 0 50%) 0 0 / 24px 24px; }
+#canvas { display: block; width: 100%; height: 100%; }
+#frame, #followed { position: absolute; left: 0; top: 0; pointer-events: none; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px #000; }
+#followed { box-shadow: 0 0 0 2px var(--accent); }
+#facts { font: 12px/1.5 Consolas, monospace; white-space: pre-wrap; min-height: 6.2em; margin: 0; color: var(--muted); }
+#facts b { color: var(--text); font-weight: 600; }
+#said { font: 12px/1.4 Consolas, monospace; margin: 0; max-height: 9em; overflow: auto; color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+.line { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 7px; }
+.line > span:first-child { flex: 0 0 56px; color: var(--muted); }
+.line input[type=range] { flex: 1 1 90px; min-width: 60px; }
+.line output { flex: 0 0 38px; text-align: right; }
+.line button { min-height: 26px; padding: 2px 9px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); color: var(--text); font: inherit; cursor: pointer; }
+.line button:hover { background: var(--hover); }
+.line button.on { border-color: var(--accent); color: var(--accent); }
+.line input[type=text], .line select, textarea { flex: 1 1 120px; min-width: 0; min-height: 26px; box-sizing: border-box; border: 1px solid var(--border); border-radius: 6px; background: var(--field); color: var(--text); font: inherit; padding: 2px 7px; }
+textarea { width: 100%; min-height: 74px; font: 12px/1.4 Consolas, monospace; resize: vertical; }
+@media (min-width: 760px) {
+  #all { flex-direction: row; align-items: flex-start; }
+  #left { flex: 1 1 50%; min-width: 0; position: sticky; top: 10px; }
+  #right { flex: 1 1 50%; min-width: 0; }
+  #room { height: 560px; }
+}
+</style>
+</head>
+<body>
+<!-- Dev only (never embedded): everything that can be said through GET /stage, by hand, with numbers.
+     Start an engine and web/dev/stage-server.mjs, then open http://127.0.0.1:4984/dev/stage.html. In the address:
+     view=style:cards, live=0, samples=events, behind=night (or checker, clear, %23203040), zoom=120, scale=1.5,
+     w=350&h=600 (size of the picture). window.stage is the StageView, window.facts() the numbers. -->
+<div id="all">
+  <div id="left">
+    <div id="room"><canvas id="canvas"></canvas><div id="followed" hidden></div><div id="frame" hidden></div></div>
+    <pre id="facts"></pre>
+    <pre id="said"></pre>
+  </div>
+  <div id="right"></div>
+</div>
+<script src="/js/stage-view.js"></script>
+<script>
+(function () {
+  'use strict';
+  const q = new URLSearchParams(location.search);
+  const $ = id => document.getElementById(id);
+  const room = $('room'), canvas = $('canvas'), right = $('right');
+  if (q.get('w')) room.style.width = q.get('w') + 'px';
+  if (q.get('h')) room.style.height = q.get('h') + 'px';
+
+  // ---------- numbers ----------
+  const total = { pictures: 0, bytes: 0, tiles: 0, whole: 0 };
+  let before = Object.assign({ at: performance.now() }, total);
+  let second = { pictures: 0, bytes: 0 };
+  let clicked = 0;
+  let last = -1000;
+  const waits = [];
+  // From a click to the next picture. While something moves, the next picture comes anyway and says nothing
+  // about the click: such clicks do not count.
+  const STILL = 150;
+  const wait = () => { const now = performance.now(); clicked = now - last > STILL ? now : 0; };
+  function counted(about) {
+    last = performance.now();
+    total.pictures++;
+    total.bytes += about.bytes;
+    total.tiles += about.tiles;
+    total.whole += about.whole ? 1 : 0;
+    if (!clicked) return;
+    waits.push(last - clicked);
+    if (waits.length > 20) waits.shift();
+    clicked = 0;
+  }
+  const middle = list => list.slice().sort((a, b) => a - b)[list.length >> 1] || 0;
+  window.facts = () => Object.assign({ last: waits[waits.length - 1] || 0, middle: middle(waits), second, size: [canvas.width, canvas.height] }, total);
+  setInterval(() => {
+    const now = performance.now();
+    const by = 1000 / (now - before.at);
+    second = { pictures: (total.pictures - before.pictures) * by, bytes: (total.bytes - before.bytes) * by };
+    before = Object.assign({ at: now }, total);
+    const f = window.facts();
+    $('facts').innerHTML = `<b>${second.pictures.toFixed(1)}</b> pictures/s   <b>${(second.bytes / 1024).toFixed(1)}</b> KB/s
+<b>${f.last.toFixed(1)}</b> ms from a click to its picture (middle of ${waits.length}: <b>${f.middle.toFixed(1)}</b>), counted while nothing else moves
+${total.pictures} pictures, ${total.whole} whole, ${(total.bytes / 1048576).toFixed(2)} MB, ${(total.tiles / Math.max(1, total.pictures)).toFixed(1)} tiles each
+picture ${canvas.width} x ${canvas.height}, canvas ${canvas.clientWidth} x ${canvas.clientHeight} px, screen ${window.devicePixelRatio}`;
+  }, 1000);
+  const said = text => {
+    const line = new Date().toTimeString().slice(0, 8) + ' ' + text;
+    $('said').textContent = (line + '\n' + $('said').textContent).slice(0, 4000);
+  };
+
+  // ---------- the chat ----------
+  const BEHIND = { day: { picture: 'day' }, night: { picture: 'night' }, forest: { picture: 'forest' }, arena: { picture: 'arena' },
+    checker: { checker: true }, '#203040': { color: '#203040' }, clear: { clear: true } };
+  const behindOf = name => BEHIND[name] || (name && name[0] === '#' ? { color: name } : { picture: name });
+  const put = (el, hit) => {
+    el.hidden = !hit;
+    if (!hit) return;
+    const [l, t, r, b] = hit.around;
+    el.style.transform = `translate(${l}px, ${t}px)`;
+    el.style.width = r - l + 'px';
+    el.style.height = b - t + 'px';
+  };
+  const samples = q.get('samples');
+  const view = window.stage = StageView.create(canvas, {
+    view: q.get('view') || undefined, live: q.get('live') !== '0', samples: samples === '0' ? false : samples || true,
+    behind: behindOf(q.get('behind') || 'night'), zoom: Number(q.get('zoom')) || undefined, scale: Number(q.get('scale')) || 1,
+    on: {
+      ready: () => said('ready'),
+      hello: about => said('hello ' + JSON.stringify(about)),
+      picture: counted,
+      follow: hit => put($('followed'), hit),
+      page: () => said('page: this style has CSS of its own'),
+      offline: () => said('offline'),
+      sorry: text => said('sorry: ' + text),
+    },
+  });
+
+  // ---------- what can be said ----------
+  function row(name, ...parts) {
+    const el = document.createElement('div');
+    el.className = 'line';
+    const label = document.createElement('span');
+    label.textContent = name;
+    el.append(label, ...parts);
+    right.append(el);
+  }
+  function button(text, run) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.textContent = text;
+    el.addEventListener('click', () => { wait(); run(el); });
+    return el;
+  }
+  // One of these at a time.
+  function choice(names, run, chosen) {
+    const all = names.map(name => button(name, el => { all.forEach(b => b.classList.toggle('on', b === el)); run(name); }));
+    for (const b of all) b.classList.toggle('on', b.textContent === chosen);
+    return all;
+  }
+  function flag(text, run, on) {
+    const el = button(text, () => { el.classList.toggle('on'); run(el.classList.contains('on')); });
+    el.classList.toggle('on', !!on);
+    return el;
+  }
+  function slider(name, min, max, value, step, run) {
+    const input = Object.assign(document.createElement('input'), { type: 'range', min, max, step });
+    input.value = value;
+    const shown = document.createElement('output');
+    shown.textContent = value;
+    input.addEventListener('input', () => { wait(); shown.textContent = input.value; run(Number(input.value)); });
+    row(name, input, shown);
+  }
+  function text(value) {
+    const el = document.createElement('textarea');
+    el.spellcheck = false;
+    el.value = value;
+    return el;
+  }
+  const json = (el, run) => {
+    try { run(el.value.trim() ? JSON.parse(el.value) : null); } catch (e) { said(e.message); }
+  };
+
+  const where = Object.assign(document.createElement('input'), { type: 'text', value: q.get('view') || '', placeholder: 'the style in use' });
+  const styles = document.createElement('select');
+  styles.append(new Option('style…', ''));
+  fetch('/api/styles').then(r => r.json()).then(all => {
+    for (const s of [...(all.presets || []), ...(all.styles || [])]) styles.append(new Option(s.name || s.id, 'style:' + s.id));
+  }).catch(e => said('no styles: ' + e.message));
+  styles.addEventListener('change', () => { wait(); where.value = styles.value; view.show({ view: styles.value || undefined }); });
+  row('view', where, styles, button('open', () => view.show({ view: where.value.trim() || undefined })));
+  row('chat', flag('live', on => view.show({ live: on }), q.get('live') !== '0'), flag('overlay', on => view.show({ kind: on ? 'overlay' : undefined })));
+  row('samples', ...choice(['chat', 'events', 'long', 'none'], set => view.samples(set), samples || 'chat'));
+  row('say', ...['message', 'emotes', 'reply', 'subscription', 'donation', 'raid', 'reward', 'combo', 'spotlight', 'storm'].map(what => button(what, () => view.say(what))),
+    button('replay', () => view.replay()));
+  row('behind', ...choice(Object.keys(BEHIND), name => view.behind(behindOf(name)), q.get('behind') || 'night'));
+  row('parts', ...choice(['all', 'chat', 'cards'], parts => view.parts(parts), 'all'));
+  slider('zoom %', 50, 300, q.get('zoom') || 100, 5, n => view.zoom(n));
+  slider('scale', 0.3, 3, q.get('scale') || 1, 0.05, n => view.scale(n));
+
+  const design = text('{\n  "card": { "name": { "face": { "size": 30 } } }\n}');
+  right.append(design);
+  row('draft', button('show this design', () => json(design, d => view.draft(d))), button('the one of the view', () => view.draft(null)));
+  const settings = text('{ "p": "twitch" }');
+  right.append(settings);
+  row('options', button('use these', () => json(settings, o => view.options(o))), button('none', () => view.options(null)));
+
+  // What is under the mouse, and what is followed after a click.
+  let looks = false;
+  row('places', flag('mark', on => { looks = on; view.mark(on); if (!on) { put($('frame'), null); view.follow(null); put($('followed'), null); } }),
+    button('find name', () => view.find(null, 'name').then(hit => { said(JSON.stringify(hit)); put($('frame'), hit); })));
+  const at = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  canvas.addEventListener('mousemove', async e => { if (looks) put($('frame'), await view.hit(...at(e))); });
+  canvas.addEventListener('click', async e => {
+    if (!looks) return;
+    const hit = await view.hit(...at(e));
+    said(JSON.stringify(hit));
+    if (hit) view.follow(hit.owner, hit.part);
+  });
+
+  // The connection.
+  const others = [];
+  row('page', button('hide', () => { canvas.style.display = 'none'; }), button('show', () => { canvas.style.display = ''; }),
+    button('close', () => view.close()),
+    button('5 more', () => {
+      for (let i = 0; i < 5; i++) {
+        const more = document.createElement('canvas');
+        more.style.cssText = 'width: 100%; height: 120px; display: block; margin-bottom: 4px';
+        right.append(more);
+        others.push(StageView.create(more, { live: false, samples: true, behind: behindOf('forest'), on: { sorry: t => said('sorry: ' + t) } }));
+      }
+    }),
+    button('without them', () => { for (const o of others.splice(0)) o.close(); right.querySelectorAll('canvas').forEach(c => c.remove()); }));
+})();
+</script>
+</body>
+</html>

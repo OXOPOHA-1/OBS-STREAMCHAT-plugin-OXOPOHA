@@ -1,0 +1,283 @@
+{
+ "id": "aquarium",
+ "group": "season",
+ "order": 100,
+ "name": {
+  "en": "Aquarium",
+  "ru": "Аквариум",
+  "uk": "Акваріум"
+ },
+ "about": {
+  "en": "Water behind the whole chat, bubbles rise",
+  "ru": "Вода во весь чат, поднимаются пузырьки",
+  "uk": "Вода на весь чат, підіймаються бульбашки"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 9,
+   "pad": 14
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "paint": "#ffffff",
+    "alpha": 14,
+    "radius": 18,
+    "padX": 16,
+    "padY": 9,
+    "border": 1,
+    "borderPaint": "#ffffff",
+    "borderAlpha": 18
+   },
+   "badge": {
+    "size": 92
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "pale",
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 600,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 600,
+     "paint": "text",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 800,
+     "paint": "text",
+     "line": 130
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 100,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "washAlpha": 0,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 420,
+    "y": 14,
+    "alpha": 0,
+    "ease": "soft"
+   },
+   "leave": {
+    "ms": 180
+   },
+   "shift": 280
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  },
+  "scene": {
+   "panel": {
+    "on": true,
+    "fit": "wide",
+    "paint": {
+     "fade": [
+      "base+8",
+      "base-10",
+      "base-50"
+     ],
+     "angle": 90
+    },
+    "alpha": 94,
+    "radius": 26,
+    "padX": 16,
+    "padY": 16,
+    "border": 1.5,
+    "borderPaint": "#ffffff",
+    "borderAlpha": 26
+   },
+   "keep": true,
+   "fadeTop": 14,
+   "air": {
+    "kind": "bubbles",
+    "count": 30,
+    "size": 20,
+    "speed": 60,
+    "wind": 0,
+    "paint": "#ffffff",
+    "alpha": 60
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "sea",
+   "name": {
+    "en": "Sea",
+    "ru": "Море",
+    "uk": "Море"
+   },
+   "colors": {
+    "accent": "#ffd45c",
+    "second": "#ff7a59",
+    "base": "#0f5c99",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "lagoon",
+   "name": {
+    "en": "Lagoon",
+    "ru": "Лагуна",
+    "uk": "Лагуна"
+   },
+   "colors": {
+    "accent": "#fff07a",
+    "second": "#0b5d66",
+    "base": "#006c73",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "deep",
+   "name": {
+    "en": "Deep",
+    "ru": "Глубина",
+    "uk": "Глибина"
+   },
+   "colors": {
+    "accent": "#7cf5ff",
+    "second": "#3b4fd0",
+    "base": "#0a1f45",
+    "text": "#eef5ff"
+   }
+  },
+  {
+   "id": "coral",
+   "name": {
+    "en": "Coral",
+    "ru": "Коралл",
+    "uk": "Корал"
+   },
+   "colors": {
+    "accent": "#fff3b8",
+    "second": "#7a2352",
+    "base": "#ad3059",
+    "text": "#ffffff"
+   }
+  }
+ ]
+}

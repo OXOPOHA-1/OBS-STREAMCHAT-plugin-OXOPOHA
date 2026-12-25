@@ -1,0 +1,13 @@
+[package]
+name = "streamchat-draw"
+description = "Stream Chat draw: a picture of the chat as plain data (quads, textures, a lens) and a renderer for it without a graphics card"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[dev-dependencies]
+png = "0.18.1"

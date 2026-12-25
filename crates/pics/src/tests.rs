@@ -272,7 +272,7 @@ async fn every_format_is_sniffed_cached_and_served_from_memory() {
     assert_eq!(req.redirects, 0);
     assert_eq!(header(&req, "accept-encoding").as_deref(), Some("identity"));
     assert_eq!(header(&req, "connection").as_deref(), Some("close"));
-    assert!(header(&req, "accept").unwrap().starts_with("image/avif,image/webp"));
+    assert!(header(&req, "accept").unwrap().starts_with("image/webp"));
     rig.settle().await;
     rig2.settle().await;
 }
@@ -502,17 +502,15 @@ async fn a_host_that_ignores_ranges_is_remembered() {
 }
 
 const SEVEN: &str = "https://cdn.7tv.app/emote/01ABC/2x.webp";
-const SEVEN_AVIF: &str = "https://cdn.7tv.app/emote/01ABC/2x.avif";
-const SEVEN_1X: &str = "https://cdn.7tv.app/emote/01ABC/1x.avif";
-const SEVEN_STILL: &str = "https://cdn.7tv.app/emote/01ABC/2x_static.avif";
+const SEVEN_1X: &str = "https://cdn.7tv.app/emote/01ABC/1x.webp";
+const SEVEN_STILL: &str = "https://cdn.7tv.app/emote/01ABC/2x_static.webp";
 
 #[tokio::test(start_paused = true)]
 async fn a_7tv_stand_in_is_shown_then_upgraded() {
     let dir = TestDir::new();
     let rig = Rig::new(&dir);
     rig.http.route(SEVEN, |_| hang());
-    rig.http.route(SEVEN_AVIF, |r| now(status(&r.url, 500)));
-    let small = samples::avif();
+    let small = samples::sized(Kind::Webp, 900);
     let lite = small.clone();
     rig.http.route(SEVEN_1X, move |r| now(body(&r.url, &lite)));
     let pic = ready(rig.pics.get(SEVEN, HOLD_PANEL).await);
@@ -522,8 +520,8 @@ async fn a_7tv_stand_in_is_shown_then_upgraded() {
     assert_eq!(rig.pics.stats().capped, vec!["cdn.7tv.app".to_string()], "the stall marks the host");
     rig.settle().await;
     let key = key_of(SEVEN);
-    assert_eq!(dir.files(), vec![format!("{key}-lite.avif")]);
-    // The upgrade tried the real file and its AVIF at once, failed, and waits two minutes.
+    assert_eq!(dir.files(), vec![format!("{key}-lite.webp")]);
+    // The upgrade tried the real file at once, failed, and waits two minutes.
     let tries = rig.http.calls_to(SEVEN);
     assert_eq!(tries, 2);
     assert_eq!(rig.pics.inner().in_memory(SEVEN), Some(true));
@@ -549,14 +547,14 @@ async fn on_a_capped_host_the_real_file_races_a_still_frame() {
     let dir = TestDir::new();
     let rig = Rig::new(&dir);
     // First emote: the stall marks the host as cutting large files.
+    let still = || samples::sized(Kind::Webp, 900);
     rig.http.route("https://cdn.7tv.app/emote/FIRST/1x.webp", |_| hang());
-    rig.http.route("https://cdn.7tv.app/emote/FIRST/1x.avif", |_| hang());
-    rig.http.route("https://cdn.7tv.app/emote/FIRST/1x_static.avif", |r| now(body(&r.url, &samples::avif())));
+    rig.http.route("https://cdn.7tv.app/emote/FIRST/1x_static.webp", move |r| now(body(&r.url, &still())));
     let pic = ready(rig.pics.get("https://cdn.7tv.app/emote/FIRST/1x.webp", HOLD_PANEL).await);
     assert!(pic.degraded);
     assert_eq!(rig.pics.stats().capped.len(), 1);
     // Second emote: the still arrives at once, the real file a second later.
-    rig.http.route(SEVEN_STILL, |r| now(body(&r.url, &samples::avif())));
+    rig.http.route(SEVEN_STILL, move |r| now(body(&r.url, &still())));
     rig.http.route(SEVEN, |r| after(1.0, Ok(body(&r.url, &samples::sized(Kind::Webp, 2000)))));
     let started = tokio::time::Instant::now();
     let pic = ready(rig.pics.get(SEVEN, HOLD).await);
@@ -566,7 +564,7 @@ async fn on_a_capped_host_the_real_file_races_a_still_frame() {
     rig.settle().await;
     assert!(rig.events().contains(&PicEvent::Upgraded { u: SEVEN.into() }));
     assert!(!ready(rig.pics.get(SEVEN, HOLD).await).degraded);
-    assert_eq!(rig.http.calls_to(SEVEN_AVIF), 0, "no heavier variant was needed");
+    assert_eq!(rig.http.calls_to(SEVEN_1X), 0, "no other variant was needed");
     rig.settle().await;
 }
 
@@ -574,7 +572,7 @@ async fn on_a_capped_host_the_real_file_races_a_still_frame() {
 async fn an_emote_that_is_gone_gets_no_stand_in() {
     let dir = TestDir::new();
     let rig = Rig::new(&dir);
-    rig.http.route(SEVEN_1X, |r| now(body(&r.url, &samples::avif())));
+    rig.http.route(SEVEN_1X, |r| now(body(&r.url, &samples::sized(Kind::Webp, 900))));
     assert!(matches!(rig.pics.get(SEVEN, HOLD).await, PicReply::Failed { fatal: true }));
     assert_eq!(rig.http.calls_to(SEVEN_1X), 0);
     rig.settle().await;
@@ -626,7 +624,7 @@ async fn a_restart_finds_the_cache_and_ignores_foreign_or_broken_files() {
         rig.http.route(KICK, move |r| now(body(&r.url, &served)));
         ready(rig.pics.get(KICK, HOLD).await);
         rig.http.route(SEVEN, |_| now_err(NetError::Connect("reset".into())));
-        rig.http.route(SEVEN_1X, |r| now(body(&r.url, &samples::avif())));
+        rig.http.route(SEVEN_1X, |r| now(body(&r.url, &samples::sized(Kind::Webp, 900))));
         assert!(ready(rig.pics.get(SEVEN, HOLD_PANEL).await).degraded);
         rig.settle().await;
     }
@@ -640,7 +638,6 @@ async fn a_restart_finds_the_cache_and_ignores_foreign_or_broken_files() {
     let http = Arc::new(FakeHttp::default());
     http.route(broken, |r| now(status(&r.url, 500)));
     http.route(SEVEN, |_| hang());
-    http.route(SEVEN_AVIF, |_| hang());
     let rig = Rig::with(&dir, Arc::clone(&http), Limits::default());
     let pic = ready(rig.pics.get(KICK, HOLD).await);
     assert_eq!(&pic.bytes[..], &real[..]);

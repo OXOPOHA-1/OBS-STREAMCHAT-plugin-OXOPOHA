@@ -1,0 +1,441 @@
+{
+ "id": "axis",
+ "group": "simple",
+ "order": 70,
+ "name": {
+  "en": "Two columns",
+  "ru": "Две колонки",
+  "uk": "Дві колонки"
+ },
+ "about": {
+  "en": "Names on the left, messages on the right, a line between them",
+  "ru": "Ники слева, сообщения справа, между ними линия",
+  "uk": "Ніки ліворуч, повідомлення праворуч, між ними лінія"
+ },
+ "size": [
+  600,
+  600
+ ],
+ "design": {
+  "flow": {
+   "gap": -2,
+   "pad": 16
+  },
+  "card": {
+   "plan": "columns",
+   "nameWidth": 38,
+   "parts": [
+    "name"
+   ],
+   "titleAt": "text",
+   "partGap": 14,
+   "bodyGap": 14,
+   "frame": {
+    "on": false
+   },
+   "bubble": {
+    "on": true,
+    "alpha": 0,
+    "radius": 0,
+    "padX": 18,
+    "padY": 8,
+    "stripe": "left",
+    "stripeWidth": 5,
+    "stripePaint": {
+     "fade": [
+      "#15171d",
+      "#d3d7e0",
+      "#d3d7e0",
+      "#15171d"
+     ],
+     "angle": 0
+    }
+   },
+   "name": {
+    "face": {
+     "size": 21,
+     "weight": 700,
+     "paint": "soft",
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "spread": 1,
+      "alpha": 78
+     },
+     "haze": {
+      "y": 1,
+      "blur": 12,
+      "spread": 2,
+      "alpha": 50
+     }
+    }
+   },
+   "text": {
+    "face": {
+     "font": "TikTok Sans, Segoe UI Variable Text",
+     "size": 24,
+     "weight": 600,
+     "line": 132,
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "spread": 1,
+      "alpha": 75
+     },
+     "haze": {
+      "y": 1,
+      "blur": 12,
+      "spread": 2,
+      "alpha": 50
+     }
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 21,
+     "weight": 800,
+     "paint": "second",
+     "shadow": {
+      "y": 1,
+      "blur": 3,
+      "spread": 1,
+      "alpha": 75
+     },
+     "haze": {
+      "y": 1,
+      "blur": 12,
+      "spread": 2,
+      "alpha": 50
+     }
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "mention",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "bubble": {
+      "stripePaint": {
+       "fade": [
+        "#15171d",
+        "text",
+        "text",
+        "#15171d"
+       ],
+       "angle": 0
+      }
+     },
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "text": {
+      "face": {
+       "weight": 800
+      }
+     }
+    }
+   },
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "bubble": {
+      "stripePaint": {
+       "fade": [
+        "#15171d",
+        "second",
+        "second",
+        "#15171d"
+       ],
+       "angle": 0
+      }
+     },
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "bubble": {
+      "stripePaint": {
+       "fade": [
+        "#15171d",
+        "accent",
+        "accent",
+        "#15171d"
+       ],
+       "angle": 0
+      }
+     },
+     "name": {
+      "face": {
+       "paint": "accent"
+      }
+     },
+     "titleAt": "amount",
+     "parts": [
+      "name"
+     ],
+     "value": {
+      "y": 0,
+      "face": {
+       "size": 24,
+       "weight": 800,
+       "paint": "accent",
+       "shadow": {
+        "y": 1,
+        "blur": 3,
+        "spread": 1,
+        "alpha": 75
+       },
+       "haze": {
+        "y": 1,
+        "blur": 12,
+        "spread": 2,
+        "alpha": 50
+       }
+      },
+      "tag": {
+       "on": false
+      }
+     }
+    }
+   }
+  ],
+  "spot": {
+   "size": 135,
+   "card": {
+    "frame": {
+     "on": false
+    },
+    "bodyGap": 2
+   },
+   "motion": {
+    "arrive": {
+     "ease": "fast",
+     "ms": 240,
+     "scale": 94
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 125,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 24,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent",
+    "shadow": {
+     "y": 1,
+     "blur": 3,
+     "spread": 1,
+     "alpha": 75
+    },
+    "haze": {
+     "y": 1,
+     "blur": 12,
+     "spread": 2,
+     "alpha": 50
+    }
+   },
+   "card": {
+    "frame": {
+     "on": false,
+     "fit": "hug"
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ease": "fast",
+     "ms": 180,
+     "scale": 94
+    }
+   }
+  },
+  "scene": {
+   "fadeTop": 18
+  },
+  "motion": {
+   "arrive": {
+    "unit": "word",
+    "what": "text",
+    "ms": 220,
+    "each": 0,
+    "ease": "fast",
+    "x": -20,
+    "y": 0
+   },
+   "leave": {
+    "ms": 180
+   },
+   "shift": 180
+  }
+ },
+ "themes": [
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белый",
+    "uk": "Білий"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#cbb0ff",
+    "base": "#0a0a0c",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "mint",
+   "name": {
+    "en": "Mint",
+    "ru": "Мятный",
+    "uk": "М'ятний"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#6fefc0",
+    "base": "#0a0a0c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     },
+     "bubble": {
+      "stripePaint": {
+       "fade": [
+        "#15171d",
+        "second",
+        "second",
+        "#15171d"
+       ],
+       "angle": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "pink",
+   "name": {
+    "en": "Pink",
+    "ru": "Розовый",
+    "uk": "Рожевий"
+   },
+   "colors": {
+    "accent": "#ffe066",
+    "second": "#ff9ccb",
+    "base": "#0a0a0c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     },
+     "bubble": {
+      "stripePaint": {
+       "fade": [
+        "#15171d",
+        "second",
+        "second",
+        "#15171d"
+       ],
+       "angle": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "sky",
+   "name": {
+    "en": "Sky blue",
+    "ru": "Голубой",
+    "uk": "Блакитний"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#7fd4ff",
+    "base": "#0a0a0c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     },
+     "bubble": {
+      "stripePaint": {
+       "fade": [
+        "#15171d",
+        "second",
+        "second",
+        "#15171d"
+       ],
+       "angle": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "mono",
+   "name": {
+    "en": "Without colours",
+    "ru": "Без цвета",
+    "uk": "Без кольору"
+   },
+   "colors": {
+    "accent": "#e9c46a",
+    "second": "#aeb6c6",
+    "base": "#0a0a0c",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "card": {
+     "name": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  }
+ ]
+}

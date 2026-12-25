@@ -59,20 +59,33 @@ pub fn resolve(path: &str) -> Option<String> {
     safe.then(|| file.to_string())
 }
 
-/// Loads a file. HTML pages get two `<meta>` tags telling the page which build and language it runs.
-pub fn load(file: &str, build: &str, lang: &str) -> Option<Asset> {
+/// Whether the page has the colours of the interface, which the person chooses (`web/js/theme.js`).
+pub fn is_themed(file: &str) -> bool {
+    matches!(file, "dock.html" | "settings.html")
+}
+
+/// Loads a file. HTML pages get what they have to know before anything of them is seen as `<meta>` tags: names and
+/// contents.
+pub fn load(file: &str, metas: &[(&str, &str)]) -> Option<Asset> {
     let found = Web::get(file)?;
     let mime = mime(file);
     let mut bytes = found.data.into_owned();
     let mut tag = hex(&found.metadata.sha256_hash()[..8]);
     if file.ends_with(".html") {
         let text = String::from_utf8_lossy(&bytes);
-        let meta =
-            format!("<head>\n<meta name=\"build\" content=\"{build}\">\n<meta name=\"lang\" content=\"{lang}\">");
-        bytes = text.replacen("<head>", &meta, 1).into_bytes();
-        tag = format!("{tag}-{build}-{lang}");
+        let mut head = "<head>".to_string();
+        for (name, content) in metas {
+            head += &format!("\n<meta name=\"{name}\" content=\"{}\">", attribute(content));
+        }
+        bytes = text.replacen("<head>", &head, 1).into_bytes();
+        tag = format!("{tag}-{}", &hex(&Sha256::digest(&head))[..16]);
     }
     Some(Asset { bytes, mime, tag })
+}
+
+/// For between two double quotes in a page.
+fn attribute(text: &str) -> String {
+    text.replace('&', "&amp;").replace('"', "&quot;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 /// An id that changes whenever any page file changes: pages compare it with their own and reload.
@@ -104,5 +117,19 @@ mod tests {
         }
         assert_eq!(mime("a/b.css"), "text/css; charset=utf-8");
         assert!(build_id("1.0").starts_with("1.0-"));
+    }
+
+    #[test]
+    fn pages_begin_with_what_they_have_to_know() {
+        let page = |theme: &str| load("dock.html", &[("lang", "ru"), ("theme", theme)]).unwrap();
+        let (dark, hostile) = (page(r#"{"theme":"dark"}"#), page(r#"{"theme":"\"><script>"}"#));
+        let text = String::from_utf8(dark.bytes).unwrap();
+        assert!(text.contains(r#"<meta name="theme" content="{&quot;theme&quot;:&quot;dark&quot;}">"#), "{text}");
+        assert!(text.find(r#"name="theme""#) < text.find("/js/theme.js"), "the page asks for it there");
+        assert!(!String::from_utf8(hostile.bytes).unwrap().contains(r#""><script>"#));
+        // Another theme is another page: a browser must not take the one it has kept.
+        assert_ne!(dark.tag, hostile.tag);
+        assert_eq!(dark.tag, page(r#"{"theme":"dark"}"#).tag);
+        assert!(load("js/theme.js", &[("lang", "ru")]).unwrap().bytes.starts_with(b"//"));
     }
 }

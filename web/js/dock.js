@@ -6,7 +6,8 @@
 //                 "Find the stream now"), Test, the "more" menu (clear, raw view, report), the gear
 //   notice strip  one line when something needs attention (offline, a channel problem, the chat
 //                 source missing from the scene, live without a broadcast found, no channels)
-//   views         All / Mentions / Events: filters of the same list, each with an unread counter
+//   views         All / Mentions / Events: filters of the same list, each with an unread counter;
+//                 the last mentions and events stay however fast the chat is (js/chat-core.js)
 //   rows          a quick bar on hover or focus (the buttons chosen in Settings → Your chat, "⋯"
 //                 always) and the row menu (right click, Shift+F10, the menu key, long press, "⋯"):
 //                 a compact context menu with submenus. Reply and moderation first (only when the
@@ -14,14 +15,24 @@
 //                 screen, hide from stream. Every action answers with a toast.
 //   history       one person's messages (what the dock still has) in a panel over the chat
 //   scrolling     follows the newest; holds perfectly still while the person scrolls up, points at
-//                 rows or has a menu open (js/chat-core.js); "New messages (N)" glides back
+//                 rows or has a menu open (js/chat-core.js); "New messages (N)" glides back. The quick
+//                 bar is put on a row only by a real movement of the pointer, never by a row that
+//                 moved under it, so its buttons always act on the person they were shown for
+//   hidden        a dock nobody sees only keeps what arrives and draws it once when it is shown
 //   on screen     the featured message with time left and the queue
-//   composer      when an account can write to a connected channel; else a quiet sign-in line
+//   composer      when an account can write to a connected channel; else a quiet sign-in line. A text
+//                 that did not get through goes back into the field with its channel; when another one
+//                 was begun there, or when it may have arrived after all, it waits behind a button
 //   settings      /settings?embedded=1 as a full-panel layer; the chat keeps running underneath
 //
-// Address: raw=1 shows messages as written (no profanity filter, no replacements).
+// Address: raw=1 shows messages as written (no profanity filter, no replacements); sample=1 is the picture in the
+// settings of this panel: only the messages, of people who are not there (js/dock-sample.js).
 // Dock preferences: prefs.dock (init.dock, the "dock" event); keys documented in js/settings/dockprefs.js:
-//   fontSize 11..20 (13)  time (true)  compact (false)  events (true)  deleted (true)
+//   look ("": the ordinary one, "stream": like the chat on stream, js/dock-style.js)  lookChat (which chat)
+//   theme, bg, ink, accent: the colours of the whole panel (js/theme.js)
+//   fontSize 11..20 (13)  font ("")  compact, airy (false)  rows ("", "line", "shade")
+//   time, platforms, badges (true)  avatars, oneColor (false)  emotes 100..200 (100)
+//   events (true)  deleted (true)
 //   quick bar: qbFeature (true) qbReply (false) qbDelete (false) qbTimeout (true) qbTimeoutSec (600)
 //              qbBan (true) qbHistory (false)      featureKeep (false: "show on screen" is timed)
 //   autoFeature {mods, vips, users} is the engine's (crates/server/src/engine.rs)
@@ -33,9 +44,6 @@
   const root = document.documentElement;
   const t = (k, p) => I18n.t(k, p);
   const tn = (k, c, p) => I18n.n(k, c, p);
-
-  // Theme before anything is drawn: dark (OBS) unless told otherwise.
-  if (q.get('theme') === 'light') root.dataset.theme = 'light';
 
   await I18n.load(['common', 'chat', 'dock']);
   I18n.apply();
@@ -63,6 +71,10 @@
   const who = m => short(chat.cleanName((m && m.user && m.user.name) || '')) || t('common.unknownUser');
   const plainText = m => (m && m.parts || []).map(p => (p.t === 'text' ? p.v : p.name || '')).join('').replace(/\s+/g, ' ').trim();
   const later = (fn, ms) => setTimeout(fn, ms || 0);
+  // Nobody sees a hidden dock: messages, counters and states are kept, nothing is drawn. Everything is
+  // drawn at once when it is shown again (see "connection"). Every draw function asks this first.
+  let undrawn = false;
+  const unseenPage = () => document.hidden && (undrawn = true);
 
   // ---------------------------------------------------------------- state
   let online = false;      // the event stream is open
@@ -75,37 +87,94 @@
   const FLAP = 4000;       // a short "reconnecting" is not worth a notice
 
   // ---------------------------------------------------------------- preferences
-  const PREF_DEFAULTS = { fontSize: 13, time: true, compact: false, events: true, deleted: true,
+  const PREF_DEFAULTS = { fontSize: 13, emotes: 100, time: true, compact: false, airy: false, events: true, deleted: true,
+    platforms: true, badges: true, avatars: false, oneColor: false, look: '', lookChat: '', font: '', rows: '',
     qbFeature: true, qbReply: false, qbDelete: false, qbTimeout: true, qbTimeoutSec: 600, qbBan: true, qbHistory: false,
     featureKeep: false, showFeatured: true };
   const TIMEOUTS = [60, 300, 600, 1800, 3600, 86400];
   let prefs = Object.assign({}, PREF_DEFAULTS);
   function setPrefs(d) {
     const src = d && typeof d === 'object' ? d : {};
-    const size = Number(src.fontSize);
     prefs = Object.assign({}, PREF_DEFAULTS);
-    for (const k of Object.keys(PREF_DEFAULTS)) if (typeof PREF_DEFAULTS[k] === 'boolean' && typeof src[k] === 'boolean') prefs[k] = src[k];
-    if (Number.isFinite(size)) prefs.fontSize = Math.round(Math.min(20, Math.max(11, size)));
+    for (const k of Object.keys(PREF_DEFAULTS)) if (typeof PREF_DEFAULTS[k] !== 'number' && typeof src[k] === typeof PREF_DEFAULTS[k]) prefs[k] = src[k];
+    const number = (k, min, max) => { const n = Number(src[k]); if (Number.isFinite(n) && src[k] != null) prefs[k] = Math.round(Math.min(max, Math.max(min, n))); };
+    number('fontSize', 11, 20);
+    number('emotes', 100, 200);
     if (TIMEOUTS.includes(src.qbTimeoutSec)) prefs.qbTimeoutSec = src.qbTimeoutSec;
   }
   // The dock's look: colours and spacing come from the interface theme (css/dock.css). Roomy rows
   // put the name above the text ("cards"); compact rows are one line ("inline").
-  const dockLook = () => ({
-    theme: prefs.compact ? 'inline' : 'cards', size: prefs.fontSize, weight: 400, font: 'Segoe UI',
-    icons: true, badges: true, at: true, nocmd: false, events: prefs.events, hide: 0, anim: 'fade',
-    featured: 'off', p: PLAT.join(','),
-  });
-  function applyPrefs(quiet) {
-    chat.toggleClass('no-time', !prefs.time);
-    chat.toggleClass('compact', prefs.compact);
+  // In the style of the stream the style decides about all of that but the size.
+  const dockLook = () => {
+    const own = !dressed;
+    return {
+      theme: prefs.compact ? 'inline' : 'cards', size: prefs.fontSize, weight: 400, font: (own && prefs.font) || 'Segoe UI',
+      icons: !own || prefs.platforms, badges: !own || prefs.badges, avatars: own && prefs.avatars,
+      emote: own ? prefs.emotes : 100, nameColor: own && prefs.oneColor ? 'custom' : 'user',
+      at: true, nocmd: false, events: prefs.events, hide: 0, anim: 'fade', featured: 'off', p: PLAT.join(','),
+    };
+  };
+  // recolour: the rows have other colours now, whatever else has changed. They are built once in any case.
+  function applyPrefs(quiet, recolour) {
+    const again = dressUp() || recolour;
+    const own = !dressed;
+    chat.toggleClass('no-time', own && !prefs.time);
+    chat.toggleClass('compact', own && prefs.compact);
+    chat.toggleClass('airy', own && prefs.airy && !prefs.compact);
+    chat.toggleClass('rows-line', own && prefs.rows === 'line');
+    chat.toggleClass('rows-shade', own && prefs.rows === 'shade');
+    chat.toggleClass('own-font', own && !!prefs.font);
     chat.toggleClass('no-deleted', !prefs.deleted);
-    chat.setLook(dockLook(), quiet);
-    if (tools.parentNode) placeTools(tools.parentNode);
+    const rebuilt = chat.setLook(dockLook(), quiet);
+    if (again && !rebuilt && !quiet) chat.refreshAll();
+    if (toolsRow()) placeTools(toolsRow(), true);
     if (!prefs.events && view === 'events') setView('all');
     drawViews();
     drawFeatTop();
     updateEmpty();
   }
+
+  // ---------------------------------------------------------------- the style of the chat on stream
+  // Its design comes from the engine and is turned into CSS once (js/dock-style.js). A style with CSS of its own has no
+  // design: the panel looks ordinary then, and its settings say why.
+  let onStream = null;     // what the engine says about the chosen chat: { chat, style, design | page }
+  let onStreamFor = null;  // which chat that was asked for; null: ask again
+  let dressed = null;      // { key, style }: the design as it is shown now
+  let styleAsked = 0;
+  const wantsStream = () => prefs.look === 'stream' && !raw;
+  async function loadStyle() {
+    if (!wantsStream()) { onStreamFor = null; return; }
+    const ask = ++styleAsked, chatId = prefs.lookChat;
+    const r = await Api.get('/api/styles/on-stream?chat=' + encodeURIComponent(chatId));
+    if (ask !== styleAsked || !r || r.ok === false) return; // a newer question, or no answer: it stays as it is
+    onStream = r;
+    onStreamFor = chatId;
+    applyPrefs(false);
+  }
+  // Styles are saved with every move of a slider somewhere: a few of these at once are one question.
+  let styleTimer = 0;
+  const styleSoon = () => { clearTimeout(styleTimer); styleTimer = setTimeout(loadStyle, 120); };
+  // Puts the style on or takes it off. True when the rows have to be built again.
+  function dressUp() {
+    if (wantsStream() && onStreamFor !== prefs.lookChat) loadStyle();
+    const design = wantsStream() && onStream ? onStream.design : null;
+    const hl = (chat.filters && chat.filters.highlight) || {};
+    const key = design ? JSON.stringify([design, Theme.now.bg, Theme.now.bare, hl.color]) : '';
+    if (key === (dressed ? dressed.key : '')) {
+      if (dressed) dressed.style.sized(chatEl, prefs.fontSize);
+      return false;
+    }
+    if (dressed) dressed.style.drop();
+    dressed = null;
+    if (design) {
+      dressed = { key, style: DockStyle.create({ design, ground: Colors.parse(Theme.now.bg), bare: Theme.now.bare, mention: hl.color }) };
+      dressed.style.sized(chatEl, prefs.fontSize);
+    }
+    chat.setDress(dressed && dressed.style.dress);
+    return true;
+  }
+  // Another theme: other colours for names, and for whatever is written on the background.
+  Theme.onchange(() => { applyPrefs(false, true); drawOnscreen(); histSoon(); });
 
   // ---------------------------------------------------------------- flags: why a row is not on stream
   function flagOf(m, f) {
@@ -131,42 +200,126 @@
     mode: 'dock',
     raw,
     max: 400,
+    nameColor: Theme.name,
     flag: flagOf,
     onAdd: (m, live) => { onAdd(m, live); if (histFor && sameUser(m, histFor)) histSoon(); },
     onFeatured: () => { drawOnscreen(); drawFeatTop(); },
     onUnread: on => setUnread(on),
-    onRows: () => { updateEmptySoon(); if (histFor) histSoon(); },
-    onReplace: (old, n) => { if (tools.parentNode === old) placeTools(n); if (selRow === old) { selRow = n; n.classList.add('sel'); } },
-    onClear: () => { closeMenus(); setUnread(false); resetCounters(); updateEmptySoon(); if (histFor) histSoon(); },
+    // The person scrolled: away from the newest message they read, back at it the chat follows.
+    onUserScroll: near => { follow = near; syncStuck(); if (near) setUnread(false); },
+    onRows: () => { relink(); updateEmptySoon(); if (histFor) histSoon(); },
+    onReplace: (old, n) => {
+      decorate(n);
+      n.classList.toggle('odd', old.classList.contains('odd'));
+      // The buttons are for one message: they do not pass to another person's.
+      if (tools.parentNode === old) { if (n.dataset.id === old.dataset.id) placeTools(n); else dropTools(); }
+      if (selRow === old) markSel(n);
+    },
+    onDrop: row => { if (row === selRow || row === tools.parentNode) later(relink); },
+    onClear: () => { closeMenus(); clearSel(); dropTools(); follow = true; release(); setUnread(false); resetCounters(); updateEmptySoon(); if (histFor) histSoon(); },
   });
-  // The spotlighted message as the viewers see it: a second, tiny chat above this one, drawn by the
-  // same code and with the same style as the source on the scene, showing nothing but that card.
-  // It stands above the combo cards, so it does not move when they come and go.
+  // The spotlighted message as the viewers see it, above this chat: showing nothing but that card. It stands above
+  // the combo cards, so it does not move when they come and go. The program draws it, as on stream. For a style with
+  // CSS of its own, or while the program does not answer, a second, tiny chat shows it.
   const featTopEl = $('feat-view');
   const featChat = Chat.create(featTopEl, { mode: 'overlay' });
   featChat.init({ history: [] }, { look: {} });
+  const CARD_PATIENCE = 2000; // ms until the card has to be there
+  const CARD_HIGHEST = 320; // px, as in dock.css
+  let card = null; // the card by the program: { el, view, look, id, high, timer }
+  let cardFailed = 0; // when that did not work
+  // The style is made for a 1080p scene; here its text is a little larger than the dock's own.
+  const cardZoom = size => Math.max(50, Math.min(300, Math.round(100 * prefs.fontSize * 1.15 / size)));
   function featTopLook() {
-    // The style is made for a 1080p scene; here its text is a little larger than the dock's own.
     const size = Number(styleLook.size) > 0 ? Number(styleLook.size) : 26;
-    const zoom = Math.max(50, Math.min(300, Math.round(100 * prefs.fontSize * 1.15 / size)));
-    return Object.assign({}, styleLook, { parts: 'cards', featured: 'top', featLayout: 'push', comboLayout: 'push', featuredOn: true, zoom });
+    return Object.assign({}, styleLook, { parts: 'cards', featured: 'top', featLayout: 'push', comboLayout: 'push', featuredOn: true, zoom: cardZoom(size) });
+  }
+  function dropCard() {
+    if (!card) return;
+    clearTimeout(card.timer);
+    card.view.close();
+    card.el.remove();
+    card = null;
+  }
+  function noCard() {
+    cardFailed = Date.now();
+    dropCard();
+    drawFeatTop();
+  }
+  function drawCard(id) {
+    const design = styleLook.design;
+    const text = design.card && design.card.text && design.card.text.face && design.card.text.face.size;
+    const zoom = cardZoom((text || 20) * ((design.spot && design.spot.size) || 140) / 100);
+    const look = JSON.stringify([design, zoom]);
+    if (card && card.look !== look) dropCard();
+    if (!card) {
+      const canvas = h('canvas');
+      const el = h('div', 'feat-card');
+      el.appendChild(canvas);
+      featTopEl.appendChild(el);
+      const my = card = { el, look, id: '', high: 0, timer: later(() => { if (card === my && !my.high) noCard(); }, CARD_PATIENCE) };
+      const fail = () => { if (card === my) noCard(); };
+      my.view = StageView.create(canvas, { kind: 'preview', live: true, samples: false, parts: 'spot', zoom,
+        // Only the card, at the top, whatever else the style has around the chat.
+        draft: Object.assign({}, design, { scene: {}, spot: Object.assign({}, design.spot, { at: 'top', room: 'over' }) }),
+        on: { page: fail, offline: fail, sorry: fail,
+          follow(place) {
+            // The chat below makes room once: a card on its way in must not push it about.
+            const high = place ? Math.min(CARD_HIGHEST, Math.ceil(place.around[3]) + 6) : 0;
+            if (high <= my.high) return;
+            my.high = high;
+            el.style.height = high + 'px';
+          } } });
+      my.view.follow('spot', 'all');
+    }
+    if (card.id !== id) { card.id = id; card.high = 0; }
   }
   function drawFeatTop() {
+    if (unseenPage()) return;
     const f = chat.featured;
-    const on = prefs.showFeatured && styleLook.featuredOn !== false && styleLook.featured !== 'off' && !!f.current;
+    const on = prefs.showFeatured && featureOn() && !styleWithoutCard() && !!f.current;
+    const drawn = on && !!styleLook.design && !!window.StageView && Date.now() - cardFailed > 60000;
     featTopEl.hidden = !on;
-    if (on) featChat.setLook(featTopLook());
-    featChat.setFeatured(on ? f : { current: null });
+    if (drawn) drawCard(f.current.id); else dropCard();
+    if (on && !drawn) featChat.setLook(featTopLook());
+    featChat.setFeatured(on && !drawn ? f : { current: null });
   }
   const list = chat.list;
   list.tabIndex = 0;
-  list.setAttribute('role', 'log');
+  // A listbox, so that a screen reader reads the message chosen with the arrows
+  // (aria-activedescendant); new messages are read from a log of their own (sayNew).
+  list.setAttribute('role', 'listbox');
   list.setAttribute('aria-label', t('dock.chat.aria'));
+  const spoken = h('div', 'sr-only');
+  spoken.setAttribute('role', 'log');
+  spoken.setAttribute('aria-live', 'polite');
+  chatEl.parentNode.appendChild(spoken);
+  let toSay = [], sayTimer = 0;
+  // A fast chat cannot be read aloud: the last three messages, at most once in 2 seconds.
+  function sayNew(m) {
+    if (document.hidden) return;
+    toSay.push(m);
+    if (toSay.length > 3) toSay.shift();
+    if (sayTimer) return;
+    sayTimer = later(() => {
+      sayTimer = 0;
+      if (!document.hidden) for (const x of toSay) spoken.appendChild(h('p', null, who(x) + ': ' + [x.event && x.event.label, plainText(x)].filter(Boolean).join(' ')));
+      toSay = [];
+      while (spoken.children.length > 6) spoken.firstElementChild.remove();
+    }, 2000);
+  }
   setPrefs(null);
   chat.setLook(dockLook(), true);
 
   // Replies read "↳ name" (the engine writes "↪ @name"); rewritten as rows arrive.
+  let rowIds = 0;
   function decorate(row) {
+    if (!row.id) {
+      row.id = 'row-' + (++rowIds);
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', 'false');
+      row.classList.toggle('odd', rowIds % 2 === 1); // for "every other row shaded"
+    }
     const r = row.querySelector('.reply');
     if (!r || r.textContent.charAt(0) !== '↪') return;
     const name = r.textContent.replace(/^↪\s*@?/, '');
@@ -183,52 +336,63 @@
   const unread = { mentions: 0, events: 0 };
   const viewsEl = $('views');
   const inView = (m, v) => (v === 'mentions' ? chat.isHl(m) : v === 'events' ? !!(m.event && prefs.events) : true);
+  // The chips are updated in place, never rebuilt: a chip keeps its focus, and a press on it is not
+  // lost when a counter changes between press and release. The counters sit on the corner of a chip
+  // (css/dock.css), so they never push the others aside.
   function drawViews() {
-    viewsEl.textContent = '';
+    if (unseenPage()) return;
+    const as = (chat.filters && chat.filters.antispam) || {};
     // Nothing to filter yet (no channels, never connected): no chips.
-    if (!ready || (!hasChannels() && !hasRows())) return;
-    for (const v of ['all', 'mentions', 'events']) {
-      if (v === 'events' && !prefs.events) continue;
-      const b = h('button', 'chip');
-      b.type = 'button';
-      b.dataset.view = v;
-      b.setAttribute('aria-pressed', String(view === v));
-      if (v !== 'all') b.title = t('dock.view.' + v + 'Hint');
-      b.appendChild(h('span', null, t('dock.view.' + v)));
-      const c = unread[v] || 0;
-      if (c && view !== v) {
-        const s = h('span', 'count', c > 99 ? '99+' : String(c));
-        s.setAttribute('aria-label', tn('dock.view.unread', c));
-        b.appendChild(s);
+    const any = ready && (hasChannels() || hasRows());
+    const chip = (key, on, title) => {
+      let b = Array.from(viewsEl.children).find(x => x.dataset.key === key);
+      if (!on) { if (b) b.remove(); return null; }
+      if (!b) {
+        b = h('button', 'chip');
+        b.type = 'button';
+        b.dataset.key = key;
+        // In the order of the calls below.
+        const order = ['all', 'mentions', 'events', 'gap', 'feat', 'combo'];
+        viewsEl.insertBefore(b, Array.from(viewsEl.children).find(x => order.indexOf(x.dataset.key) > order.indexOf(key)) || null);
       }
-      viewsEl.appendChild(b);
+      if (title) b.title = title;
+      return b;
+    };
+    for (const v of ['all', 'mentions', 'events']) {
+      const b = chip(v, any && (v !== 'events' || prefs.events), v === 'all' ? '' : t('dock.view.' + v + 'Hint'));
+      if (!b) continue;
+      if (!b.firstChild) { b.dataset.view = v; b.appendChild(h('span')); }
+      const name = t('dock.view.' + v);
+      if (b.firstChild.textContent !== name) b.firstChild.textContent = name;
+      b.setAttribute('aria-pressed', String(view === v));
+      const c = view === v ? 0 : unread[v] || 0;
+      const text = c > 99 ? '99+' : String(c);
+      let s = b.querySelector('.count');
+      if (!c) { if (s) s.remove(); continue; }
+      if (!s) b.appendChild(s = h('span', 'count'));
+      if (s.textContent !== text) s.textContent = text;
+      s.setAttribute('aria-label', tn('dock.view.unread', c));
     }
     // Two switches at the end of the row, for what stands above the messages.
-    viewsEl.appendChild(h('span', 'views-gap'));
-    // The spotlighted message: shown above the chat or not (the spotlight itself is not touched).
-    if (featureOn()) {
-      const b = h('button', 'chip chip-opt');
-      b.type = 'button';
-      b.dataset.opt = 'feat';
-      b.setAttribute('aria-pressed', String(prefs.showFeatured));
-      b.title = t(prefs.showFeatured ? 'dock.feat.on' : 'dock.feat.off');
-      b.setAttribute('aria-label', b.title);
-      b.appendChild(icon('screen', 14));
-      viewsEl.appendChild(b);
+    const gap = Array.from(viewsEl.children).find(x => x.dataset.key === 'gap');
+    if (!any) { if (gap) gap.remove(); } else if (!gap) {
+      const g = h('span', 'views-gap');
+      g.dataset.key = 'gap';
+      viewsEl.appendChild(g);
     }
+    const option = (key, on, pressed, title, fill) => {
+      const b = chip(key, any && on, title);
+      if (!b) return;
+      if (!b.firstChild) { b.dataset.opt = key; b.classList.add('chip-opt', 'chip-' + key); fill(b); }
+      b.setAttribute('aria-pressed', String(pressed));
+      b.setAttribute('aria-label', title);
+    };
+    // The spotlighted message: shown above the chat or not (the spotlight itself is not touched).
+    option('feat', featureOn(), prefs.showFeatured, t(prefs.showFeatured ? 'dock.feat.on' : 'dock.feat.off'), b => b.appendChild(icon('screen', 14)));
     // Repeats as a combo ×N above the messages, like on stream: one press on or off. Shown when
     // the stream folds repeats at all (Settings → Spam).
-    const as = (chat.filters && chat.filters.antispam) || {};
-    if (['count', 'row', 'hide'].includes(as.combo)) {
-      const on = as.comboDock === true;
-      const b = h('button', 'chip chip-opt chip-combo', '×N');
-      b.type = 'button';
-      b.dataset.opt = 'combo';
-      b.setAttribute('aria-pressed', String(on));
-      b.title = t(on ? 'dock.combo.on' : 'dock.combo.off');
-      b.setAttribute('aria-label', b.title);
-      viewsEl.appendChild(b);
-    }
+    const on = as.comboDock === true;
+    option('combo', ['count', 'row', 'hide'].includes(as.combo), on, t(on ? 'dock.combo.on' : 'dock.combo.off'), b => b.appendChild(h('span', null, '×N')));
   }
   async function toggleCombo() {
     const as = (chat.filters && chat.filters.antispam) || {};
@@ -261,58 +425,84 @@
   });
   function resetCounters() { unread.mentions = 0; unread.events = 0; drawViews(); }
 
+  // Up to when everything is known: the newest message, or the last time the whole chat was sent.
+  let newestTs = 0, initAt = 0, knownTs = 0;
   function onAdd(m, live) {
-    if (!live || !ready) return;
+    const ts = m.ts || 0;
+    newestTs = Math.max(newestTs, ts);
+    if (live && unsent.length) gotThrough(m);
+    // Hidden here (spam, a command): nothing to count, the views would not show it either. From the
+    // history only what was missed while the connection was down counts.
+    if (!ready || (!live && ts <= knownTs) || !chat.allowed(m)) return;
     let changed = false;
     if (view !== 'mentions' && chat.isHl(m)) { unread.mentions++; changed = true; }
     if (view !== 'events' && m.event && prefs.events) { unread.events++; changed = true; }
     if (changed) drawViews();
+    if (!live || !inView(m, view)) return;
+    sayNew(m);
     // Holding still (reading, pointing at a row, a menu): count what arrives below.
     syncStuck();
-    if (!chat.scroll.stuck && chat.allowed(m) && inView(m, view)) unseen++;
+    if (!chat.scroll.stuck) unseen++;
   }
 
   // ---------------------------------------------------------------- scrolling
-  // follow: the person wants the newest in view. The list holds still while they point at rows
-  // (rows never move under the pointer: chat-core keeps the row under it exactly in place), while a
-  // menu is open and while a row is selected with the keyboard. A pointer resting without moving
-  // for 4 s lets the chat follow again; following again is one short glide to the newest.
+  // follow: the person wants the newest in view (false: they scrolled up to read). The list holds
+  // still while they read, while they point at rows (chat-core keeps the row under the pointer
+  // exactly in place), while a menu is open and while a row is selected with the keyboard. When
+  // the chat follows, a pointer that rests lets it go on after a while: 4 s over the messages,
+  // longer over the buttons of a row (someone who makes up their mind there must not lose them).
+  // The buttons are taken away first, so nobody else's come under the pointer. Following again
+  // is one short glide to the newest.
+  const REST = 4000, REST_ON_BUTTON = 30000;
+  // Rows that moved so shortly before a press: the press may have been meant for another row.
+  const JUST_MOVED = 400;
   let follow = true;
   let hoverHold = false, hoverTimer = 0;
   let menuOpen = false;
   let selRow = null;
   let unseen = 0;
   let unreadOn = false;
+  let pressing = false;
   const held = () => hoverHold || menuOpen || !!selRow;
   function syncStuck() { chat.scroll.stuck = follow && !held(); }
   function release() {
-    syncStuck();
-    if (chat.scroll.stuck) chat.catchUp();
+    if (!follow || held()) { syncStuck(); return; }
+    dropTools();
+    chat.catchUp();
   }
-  const nearBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-  let userAt = -1e9;
-  const markUser = () => { userAt = performance.now(); };
-  for (const ev of ['wheel', 'touchmove', 'pointerdown']) list.addEventListener(ev, markUser, { passive: true });
-  list.addEventListener('keydown', markUser);
-  // Registered after the engine's own listener: the hold wins.
-  list.addEventListener('scroll', () => {
-    // The chat's own corrections while it holds still are not the person scrolling.
-    if (!chat.scroll.ours && performance.now() - userAt < 600) follow = nearBottom();
-    syncStuck();
-    if (nearBottom() && follow) setUnread(false);
-  }, { passive: true });
-  list.addEventListener('mousemove', e => {
-    const row = e.target.closest && e.target.closest('.msg');
-    if (row && row.parentNode === list && !menuOpen && !selRow) chat.scroll.anchor(row);
-    hoverHold = true;
-    syncStuck();
+  function rest(ms) {
     clearTimeout(hoverTimer);
-    hoverTimer = setTimeout(() => { hoverHold = false; if (!held()) release(); }, 4000);
+    hoverTimer = setTimeout(() => {
+      if (pressing) { rest(REST); return; }
+      hoverHold = false;
+      if (!held()) release();
+    }, ms);
+  }
+  list.addEventListener('pointerdown', () => { pressing = true; }, { passive: true });
+  for (const ev of ['pointerup', 'pointercancel']) window.addEventListener(ev, () => { pressing = false; }, { passive: true });
+  // Rows moving under a resting pointer make mouse events too: only a new position counts.
+  let atX = -1, atY = -1;
+  list.addEventListener('mousemove', e => {
+    if (e.clientX === atX && e.clientY === atY) return;
+    atX = e.clientX;
+    atY = e.clientY;
+    hoverHold = true;
+    rest(tools.contains(e.target) ? REST_ON_BUTTON : REST);
+    const row = e.target.closest && e.target.closest('.msg');
+    if (row && row.parentNode === list && !menuOpen) {
+      if (selRow && selRow !== row) clearSel(true);
+      if (!selRow) chat.scroll.anchor(row);
+      if (!leaving(row) && tools.parentNode !== row) placeTools(row);
+    }
+    syncStuck();
   });
   list.addEventListener('mouseleave', () => {
     clearTimeout(hoverTimer);
     hoverHold = false;
-    if (!held()) release();
+    atX = atY = -1;
+    if (held()) return;
+    dropTools();
+    release();
   });
   function setUnread(on) {
     if (!on) unseen = 0;
@@ -320,19 +510,19 @@
     drawJump();
   }
   function drawJump() {
+    if (unseenPage()) return;
     const show = unreadOn && (unseen > 0 || !follow);
     jump.hidden = !show;
     if (!show) return;
-    jump.textContent = '';
-    jump.appendChild(h('span', null, unseen ? tn('dock.jumpN', unseen) : t('dock.jump')));
-    jump.appendChild(icon('arrow-down', 16));
+    // The number changes with every message: only the text, or a press on the button would be lost.
+    if (!jump.firstChild) jump.append(h('span'), icon('arrow-down', 16));
+    jump.firstChild.textContent = unseen ? tn('dock.jumpN', unseen) : t('dock.jump');
   }
   jump.addEventListener('click', () => {
     follow = true;
-    clearSel();
     hoverHold = false;
-    chat.scroll.stuck = true;
-    chat.catchUp();
+    clearSel();
+    release();
   });
 
   // ---------------------------------------------------------------- statuses, top bar
@@ -360,6 +550,7 @@
   const chanOf = s => (s.platform === 'youtube' ? String(s.channel || '') : s.key.split(':').slice(1).join(':').toLowerCase());
 
   function drawStatus() {
+    if (unseenPage()) return;
     const focused = document.activeElement && pfEl.contains(document.activeElement) ? document.activeElement.dataset.p : '';
     pfEl.textContent = '';
     for (const p of PLAT) {
@@ -557,6 +748,7 @@
   }
   function drawNotice() {
     clearTimeout(noticeTimer);
+    if (unseenPage()) return;
     const { out, next } = notices();
     if (next < Infinity) noticeTimer = setTimeout(drawNotice, next + 50);
     const n = out.find(x => !dismissed.has(x.key));
@@ -598,35 +790,43 @@
 
   // ---------------------------------------------------------------- empty states
   const emptyEl = $('empty');
-  let emptyKey = '';
+  let emptyKey = null; // what is shown now; null: draw it again in any case
   let emptyQueued = false;
   function hasRows(v) {
     const vv = v || 'all';
-    const base = '.msg:not(.out):not(.deleted)' + (prefs.deleted ? '' : ':not(.gone)');
+    const base = '.msg:not(.out):not(.deleted)' + (vv === 'all' ? ':not(.past)' : '') + (prefs.deleted ? '' : ':not(.gone)');
     return !!list.querySelector(vv === 'mentions' ? base + '.hl' : vv === 'events' ? base + '.event' : base);
   }
+  // OBS starts slowly next to a game: "does not answer" is said only when the first answer is really late.
+  const PATIENCE = 6000;
+  const patience = Date.now() + PATIENCE;
+  setTimeout(() => updateEmpty(), PATIENCE + 50);
   function updateEmptySoon() {
-    if (emptyQueued) return;
+    if (emptyQueued || unseenPage()) return;
     emptyQueued = true;
     later(() => { emptyQueued = false; updateEmpty(); }, 60);
   }
   function updateEmpty() {
+    if (unseenPage()) return;
     let st = null;
-    if (!ready && !online) st = 'offline-wait';
-    else if (!ready) st = 'loading';
+    if (!ready) st = !online && patience < Date.now() ? 'offline' : 'loading';
     else if (!hasRows() && !online) st = 'offline';
     else if (!hasChannels() && !hasRows()) st = 'nochannels';
     else if (view !== 'all' && !hasRows(view)) st = view === 'mentions' ? (chat.hlOn ? 'mentions' : 'mentionsOff') : 'events';
     else if (!hasRows()) st = 'waiting';
-    if (st === 'offline-wait') st = 'offline';
     const key = st ? st + '|' + I18n.lang : '';
     // The notice strip may repeat what the empty state says: keep them in step.
     if (key === emptyKey) return;
     emptyKey = key;
     drawViews();
-    emptyEl.hidden = !st || st === 'loading';
+    emptyEl.hidden = !st;
+    emptyEl.classList.toggle('wait', st === 'loading');
     emptyEl.textContent = '';
-    if (!st || st === 'loading') return;
+    if (!st) return;
+    if (st === 'loading') {
+      for (let i = 0; i < 6; i++) emptyEl.appendChild(h('span', 'dock-wait-row')).append(h('i', 'skeleton'), h('i', 'skeleton'));
+      return;
+    }
     const add = (ic, title, text, btn) => {
       const box = h('div', 'empty');
       box.appendChild(icon(ic, 22));
@@ -703,74 +903,101 @@
     ? Object.assign({ platform: m.platform }, m.user.id ? { userId: String(m.user.id) } : {}, m.user.name ? { name: String(m.user.name) } : {}) : null);
   const modOk = m => !!m && !m.test && !m.sample && canMod(m.platform, m.channel);
   const hasId = m => !!(m && m.user && m.user.id);
-  // What the dock knows about this person's punishments (from the reasons on their messages).
-  function punished(m) {
-    let ban = false, any = false;
-    for (const x of chat.store) {
-      if (!x.deleted || !sameUser(x, m)) continue;
-      if (x.deleted.type === 'ban') ban = true;
-      if (x.deleted.type === 'ban' || x.deleted.type === 'timeout') any = true;
-    }
-    return { ban, any };
-  }
+  // Was this person banned or timed out in this channel, as far as the dock knows (from the reasons on
+  // their messages)? Then "Unban" is offered as well. "Ban" always is: nothing tells the dock that
+  // a ban was lifted.
+  const punished = m => chat.store.some(x => x.deleted && (x.deleted.type === 'ban' || x.deleted.type === 'timeout') &&
+    x.channel === m.channel && sameUser(x, m));
   function canReply(m) { return !!m && !m.deleted && !m.event && !m.test && composerOn && canSend(m.platform, m.channel); }
   // "For 15 s": the time set in Chat on stream (15 when that is "until removed").
   const featSec = () => { const n = Number(styleLook.featuredSec); return Number.isFinite(n) && n > 0 ? Math.round(n) : 15; };
   const featDefault = () => (prefs.featureKeep ? 0 : featSec());
   const featureOn = () => styleLook.featuredOn !== false;
+  // The style in use has this card switched off, so viewers would see nothing.
+  const styleWithoutCard = () => styleLook.featured === 'off' || !!(styleLook.design && styleLook.design.spot && styleLook.design.spot.on === false);
 
-  // The quick bar's buttons for this message (texts too: the timeout length is a preference).
-  function placeTools(row) {
+  // The quick bar's buttons for this message (texts too: the timeout length is a preference). While
+  // it stays with the same message no button comes or goes (the others would slide under the
+  // pointer): one that is not possible any more is greyed out. fresh: build it anew all the same.
+  const isFeatured = m => { const f = chat.featured; return !!(f.current && f.current.id === m.id); };
+  function placeTools(row, fresh) {
     if (!row || !row.dataset || !row.dataset.id) return;
     const m = chat.message(row.dataset.id);
     if (!m) return;
     const prev = tools.parentNode;
-    if (prev && prev !== row && prev.classList) { prev.classList.remove('has-tools'); disarmBan(); }
-    const f = chat.featured;
-    const onNow = !!(f.current && f.current.id === m.id);
+    const same = !fresh && !!prev && tools.dataset.id === m.id;
+    if (prev && prev !== row) prev.classList.remove('has-tools');
+    if (!same) disarmBan();
+    tools.dataset.id = m.id;
     const mod = modOk(m) && hasId(m);
-    const p = punished(m);
-    toolFeature.hidden = !prefs.qbFeature || !!m.deleted || !featureOn() || styleLook.featured === 'off';
-    labelBtn(toolFeature, t(onNow ? 'dock.tools.unfeature' : prefs.featureKeep ? 'dock.tools.featureKeep' : 'dock.tools.featureFor', { n: featSec() }));
+    const onNow = isFeatured(m);
+    const show = (b, can, text) => {
+      if (!same) b.hidden = !can;
+      b.setAttribute('aria-disabled', String(!can));
+      if (!(banArm && banArm.btn === b)) labelBtn(b, text);
+    };
+    show(toolFeature, prefs.qbFeature && !m.deleted && featureOn() && !styleWithoutCard(),
+      t(onNow ? 'dock.tools.unfeature' : prefs.featureKeep ? 'dock.tools.featureKeep' : 'dock.tools.featureFor', { n: featSec() }));
     toolFeature.classList.toggle('on', onNow);
-    qb.qbReply.hidden = !prefs.qbReply || !canReply(m);
-    labelBtn(qb.qbReply, t('dock.tools.reply'));
-    qb.qbDelete.hidden = !prefs.qbDelete || !modOk(m) || !!m.deleted || !!m.event;
-    labelBtn(qb.qbDelete, t('dock.mod.delete'));
-    qb.qbTimeout.hidden = !prefs.qbTimeout || !mod;
-    labelBtn(qb.qbTimeout, t('dock.tools.timeout', { time: duration(prefs.qbTimeoutSec) }));
-    toolBan.hidden = !prefs.qbBan || !mod || p.ban;
-    if (!banArm) labelBtn(toolBan, t('dock.tools.ban', { name: who(m) }));
-    qb.qbHistory.hidden = !prefs.qbHistory || !userSel(m);
-    labelBtn(qb.qbHistory, t('dock.menu.history'));
+    show(qb.qbReply, prefs.qbReply && canReply(m), t('dock.tools.reply'));
+    show(qb.qbDelete, prefs.qbDelete && modOk(m) && !m.deleted && !m.event, t('dock.mod.delete'));
+    show(qb.qbTimeout, prefs.qbTimeout && mod, t('dock.tools.timeout', { time: duration(prefs.qbTimeoutSec) }));
+    show(toolBan, prefs.qbBan && mod, t('dock.tools.ban', { name: who(m) }));
+    show(qb.qbHistory, prefs.qbHistory && !!userSel(m), t('dock.menu.history'));
     tools.setAttribute('aria-label', t('dock.tools.aria', { name: who(m) }));
     row.classList.add('has-tools');
     if (tools.parentNode !== row) row.appendChild(tools);
   }
-  list.addEventListener('mouseover', e => {
-    if (menuOpen) return;
-    const row = e.target.closest && e.target.closest('.msg');
-    if (!row || row.parentNode !== list || leaving(row) || tools.parentNode === row) return;
-    if (selRow && selRow !== row) clearSel(true);
-    placeTools(row);
-  });
+  function dropTools() {
+    const row = tools.parentNode;
+    if (!row) return;
+    disarmBan();
+    // The focus stays in the chat, not lost with the button that had it.
+    if (tools.contains(document.activeElement)) list.focus({ preventScroll: true });
+    row.classList.remove('has-tools');
+    tools.remove();
+  }
+  // Rows were rebuilt or left: the selection and the quick bar move to the new row of the same
+  // message, or end (a selection of a row that is gone would hold the chat still for good).
+  function relink() {
+    if (selRow && selRow.parentNode !== list) {
+      const n = chat.row(selRow.dataset.id);
+      if (n && shown(n)) { decorate(n); markSel(n); } else clearSel();
+    }
+    if (tools.parentNode && !toolsRow()) {
+      const n = chat.row(tools.dataset.id);
+      if (n && shown(n) && held()) placeTools(n); else dropTools();
+    }
+  }
+  // What was under the pointer when the button went down. The click counts only for the same
+  // message, and not when the rows moved a moment before (it was aimed at another one).
+  let press = null;
+  tools.addEventListener('pointerdown', () => {
+    const m = rowMsg(toolsRow());
+    press = m && { id: m.id, featured: isFeatured(m), moved: performance.now() - Math.max(chat.scroll.movedAt(toolsRow()), toolsRow()._since || 0) < JUST_MOVED };
+  }, true);
   tools.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('button');
     const m = rowMsg(toolsRow());
-    if (!b || !m) return;
+    const p = e.detail ? press : null; // 0: the keyboard
+    press = null;
+    if (!b || !m || b.getAttribute('aria-disabled') === 'true') return;
     const k = b.dataset.qb;
+    if (p && (p.id !== m.id || (p.moved && ['qbFeature', 'qbDelete', 'qbTimeout', 'qbBan'].includes(k)))) return;
     if (b === toolMore) {
       e.stopPropagation();
       if (menuOpen) { closeMenus(); return; }
       openRowMenu(toolsRow(), { el: toolMore });
     } else if (k === 'qbFeature') {
-      const f = chat.featured;
-      if (f.current && f.current.id === m.id) unfeature(); else feature(m, false, featDefault());
+      if (isFeatured(m)) unfeature();
+      else if (!(p && p.featured)) feature(m, false, featDefault()); // (its time ran out during the press: done)
     } else if (k === 'qbReply') startReply(m);
     else if (k === 'qbDelete') moderate('delete', m);
     else if (k === 'qbTimeout') moderate('timeout', m, prefs.qbTimeoutSec);
-    else if (k === 'qbBan') confirmBan(toolBan, m, () => { if (tools.parentNode) placeTools(tools.parentNode); });
+    else if (k === 'qbBan') confirmBan(toolBan, m, () => { if (toolsRow()) placeTools(toolsRow()); });
     else if (k === 'qbHistory') openHistory(m);
+    // Done here: the chat need not wait for the pointer much longer.
+    if (hoverHold && !(banArm && banArm.btn === b)) rest(REST);
   });
 
   // Ban, the inline way: first click arms ("Ban?", red, 3 s), the second one bans.
@@ -804,11 +1031,17 @@
   // Keyboard: arrows move through the rows, Tab reaches the row's toolbar, Enter or Shift+F10 opens
   // its menu, Esc goes back to following the chat.
   function visibleRows() { return Array.from(list.children).filter(shown); }
+  function markSel(row) {
+    if (selRow && selRow !== row) { selRow.classList.remove('sel'); selRow.setAttribute('aria-selected', 'false'); }
+    selRow = row;
+    if (!row) { list.removeAttribute('aria-activedescendant'); return; }
+    row.classList.add('sel');
+    row.setAttribute('aria-selected', 'true');
+    list.setAttribute('aria-activedescendant', row.id);
+  }
   function select(row) {
     if (!row) return;
-    if (selRow && selRow !== row) selRow.classList.remove('sel');
-    selRow = row;
-    row.classList.add('sel');
+    markSel(row);
     chat.scroll.anchor(row);
     syncStuck();
     placeTools(row);
@@ -816,9 +1049,8 @@
   }
   function clearSel(keepTools) {
     if (!selRow) return;
-    selRow.classList.remove('sel');
-    selRow = null;
-    if (!keepTools && tools.parentNode) { tools.parentNode.classList.remove('has-tools'); tools.remove(); disarmBan(); }
+    markSel(null);
+    if (!keepTools) dropTools();
     if (!held()) release();
   }
   list.addEventListener('keydown', e => {
@@ -1115,7 +1347,7 @@
     const f = chat.featured;
     if (m.deleted) return [];
     if (!featureOn()) return []; // turned off in Chat on stream: the feature is gone from the dock
-    if (styleLook.featured === 'off') return [{ label: t('dock.menu.featureOff'), icon: 'screen', disabled: true, title: t('dock.menu.featureOffHint') }];
+    if (styleWithoutCard()) return [{ label: t('dock.menu.featureOff'), icon: 'screen', disabled: true, title: t('dock.menu.featureOffHint') }];
     if (f.current && f.current.id === m.id) return [{ label: t('dock.menu.unfeature'), icon: 'screen', run: unfeature }];
     // Profanity in "hide" mode: not in the chat on stream, but the card shows it with stars.
     const fx = chat.fx(m);
@@ -1162,10 +1394,9 @@
     if (modOk(m)) {
       if (!m.deleted && !m.event) items.push({ label: t('dock.mod.delete'), icon: 'trash', run: () => moderate('delete', m) });
       if (hasId(m)) {
-        const p = punished(m);
         items.push({ label: t('dock.mod.timeout'), icon: 'clock', sub: timeoutItems(m) });
-        if (!p.ban) items.push({ label: t('dock.mod.ban'), icon: 'ban', danger: true, title: t('dock.mod.banHint'), run: () => moderate('ban', m) });
-        if (p.any) items.push({ label: t('dock.mod.unban'), icon: 'undo', run: () => moderate('unban', m) });
+        items.push({ label: t('dock.mod.ban'), icon: 'ban', danger: true, title: t('dock.mod.banHint'), run: () => moderate('ban', m) });
+        if (punished(m)) items.push({ label: t('dock.mod.unban'), icon: 'undo', run: () => moderate('unban', m) });
       }
     } else {
       const note = rightsNote(m);
@@ -1226,6 +1457,8 @@
     if (action === 'timeout') body.seconds = seconds;
     const name = who(m);
     return Api.post('/api/chat/mod', body).then(r => {
+      // No answer in time: it may have worked, so it is not called a failure and can be repeated.
+      if (r && r.late) return Api.toast(t('dock.mod.late'), { duration: 15000, action: { label: t('common.retry'), run: () => moderate(action, m, seconds) } });
       if (!r || r.ok === false) return Api.toast((r && r.error) || t('common.error.generic'), { kind: 'error' });
       const undo = { label: t('common.undo'), run: () => moderate('unban', m) };
       if (action === 'delete') Api.toast(t('dock.mod.deleted'), { kind: 'ok' });
@@ -1274,6 +1507,10 @@
   let histBack = null;
   let histQueued = false;
   const histOpen = () => !histEl.hidden;
+  // What lies under a full panel is not painted: its animated pictures would go on moving there.
+  // (Once the panel's entrance, which lets it shine through, is over.)
+  function cover(el, still) { later(() => { if (still()) el.style.visibility = 'hidden'; }, 250); }
+  function uncover(el) { el.style.visibility = ''; }
   function openHistory(m) {
     if (!userSel(m)) return;
     closeMenus();
@@ -1281,107 +1518,111 @@
     histFor = m;
     drawHistory(true);
     histEl.hidden = false;
+    cover(chatEl, histOpen);
     const b = histEl.querySelector('.hist-back');
     if (b) b.focus({ preventScroll: true });
   }
   function closeHistory() {
     if (!histOpen()) return;
-    histEl.hidden = true;
-    histEl.textContent = '';
-    histFor = null;
     disarmBan();
+    histEl.hidden = true;
+    uncover(chatEl);
+    histEl.textContent = '';
+    histFor = hist = null;
     const f = histBack && histBack.isConnected && histBack !== document.body ? histBack : list;
     histBack = null;
     try { f.focus({ preventScroll: true }); } catch (e) { /* gone */ }
   }
   function histSoon() {
-    if (!histOpen() || histQueued) return;
+    if (!histOpen() || histQueued || unseenPage()) return;
     histQueued = true;
     later(() => { histQueued = false; if (histOpen()) drawHistory(false); }, 120);
   }
-  function drawHistory(fresh) {
-    const m0 = histFor;
-    // The newest message of this person (its flags and name are the current ones).
-    const mine = chat.store.filter(x => sameUser(x, m0));
-    const m = mine.length ? mine[mine.length - 1] : m0;
-    const focused = histEl.contains(document.activeElement) ? document.activeElement.dataset.act || '' : '';
-    const oldList = histEl.querySelector('.hist-list');
-    const keepTop = !fresh && oldList ? oldList.scrollTop : 0;
-    const keepH = !fresh && oldList ? oldList.scrollHeight : 0;
+  // The panel is built once per person; later messages only change its texts and its list. Its
+  // buttons stay the same elements: a press is not lost and "Ban?" is not taken back when the
+  // person writes again meanwhile, which is exactly what a flooder does.
+  let hist = null; // the parts that change
+  function buildHistory(m0) {
     histEl.textContent = '';
-    histEl.setAttribute('aria-label', t('dock.history.aria', { name: who(m) }));
-
+    const P = hist = { m: m0, lang: I18n.lang };
     const head = h('div', 'hist-head');
     const back = iconBtn('chevron-left', 'dock.history.back', 'hist-back');
-    back.dataset.act = 'back';
     back.addEventListener('click', closeHistory);
     head.appendChild(back);
     const title = h('div', 'hist-title');
     const line = h('div', 'hist-name');
-    line.appendChild(Icons.platform(m.platform, { size: 14 }));
-    const nm = h('span', null, who(m));
-    nm.style.color = Chat.readable(m.user && m.user.color, root.dataset.theme === 'light');
-    line.appendChild(nm);
+    line.appendChild(Icons.platform(m0.platform, { size: 14 }));
+    line.appendChild(P.name = h('span'));
     title.appendChild(line);
-    title.appendChild(h('div', 'hist-count', tn('dock.history.count', mine.length)));
+    title.appendChild(P.count = h('div', 'hist-count'));
     head.appendChild(title);
     histEl.appendChild(head);
 
     // Quick actions: timeout, ban (inline confirm), hide from stream; or how to get the rights.
-    const acts = h('div', 'hist-acts');
-    const act = (ic, text, key, cls) => {
+    // They are for the person and the channel the panel was opened from.
+    P.acts = h('div', 'hist-acts');
+    const act = (ic, text, cls, menu, run) => {
       const b = h('button', 'btn small' + (cls ? ' ' + cls : ''));
       b.type = 'button';
-      b.dataset.act = key;
       b.appendChild(icon(ic, 16));
       b.appendChild(h('span', null, text));
-      acts.appendChild(b);
+      if (menu) {
+        b.setAttribute('aria-haspopup', 'menu');
+        b.appendChild(icon('chevron-down', 14));
+      }
+      b.addEventListener('click', () => { if (menu && menuOpen) closeMenus(); else run(b); });
+      P.acts.appendChild(b);
       return b;
     };
-    if (modOk(m) && hasId(m)) {
-      const p = punished(m);
-      const to = act('clock', t('dock.mod.timeout'), 'timeout');
-      to.setAttribute('aria-haspopup', 'menu');
-      to.appendChild(icon('chevron-down', 14));
-      to.addEventListener('click', () => {
-        if (menuOpen) { closeMenus(); return; }
-        cmOpen(timeoutItems(m), { at: { el: to }, anchor: to, label: t('dock.mod.timeoutFor', { name: who(m) }) });
-      });
-      if (!p.ban) {
-        const bn = act('ban', t('dock.mod.ban'), 'ban', 'danger');
-        bn._label = t('dock.tools.ban', { name: who(m) });
-        labelBtn(bn, bn._label);
-        bn.addEventListener('click', () => confirmBan(bn, m, () => histSoon()));
-      }
-      if (p.any) act('undo', t('dock.mod.unban'), 'unban').addEventListener('click', () => moderate('unban', m).then(histSoon));
-    } else {
-      const note = rightsNote(m);
-      if (note) {
-        const b = h('button', 'link hist-note');
-        b.type = 'button';
-        b.dataset.act = 'note';
-        b.appendChild(icon('user', 16));
-        b.appendChild(h('span', null, note.label));
-        b.addEventListener('click', note.run);
-        acts.appendChild(b);
-      }
-    }
+    P.timeout = act('clock', t('dock.mod.timeout'), '', true, b => cmOpen(timeoutItems(m0), { at: { el: b }, anchor: b, label: t('dock.mod.timeoutFor', { name: who(P.m) }) }));
+    P.ban = act('ban', t('dock.mod.ban'), 'danger', false, b => confirmBan(b, m0, histSoon));
+    P.note = h('button', 'link hist-note');
+    P.note.type = 'button';
+    P.note.appendChild(icon('user', 16));
+    P.note.appendChild(h('span'));
+    P.note.addEventListener('click', () => openSettings('accounts'));
+    P.acts.appendChild(P.note);
+    P.hide = act('eye-off', '', '', true, b => { const it = hideItems(P.m, true)[0]; if (it) cmOpen(it.sub, { at: { el: b }, anchor: b, label: it.label }); });
+    // Last, because it comes and goes: the others keep their places.
+    P.unban = act('undo', t('dock.mod.unban'), '', false, () => moderate('unban', m0).then(histSoon));
+    histEl.appendChild(P.acts);
+
+    P.box = h('div', 'hist-list');
+    P.box.tabIndex = 0;
+    P.box.setAttribute('role', 'list');
+    histEl.appendChild(P.box);
+  }
+  function drawHistory(fresh) {
+    const m0 = histFor;
+    if (fresh || !hist || hist.lang !== I18n.lang) { disarmBan(); buildHistory(m0); fresh = true; }
+    const P = hist;
+    // The newest message of this person (its flags and name are the current ones).
+    const mine = chat.store.filter(x => sameUser(x, m0));
+    const m = P.m = mine.length ? mine[mine.length - 1] : m0;
+    histEl.setAttribute('aria-label', t('dock.history.aria', { name: who(m) }));
+    P.name.textContent = who(m);
+    P.name.style.color = Theme.name(m.user && m.user.color);
+    P.count.textContent = tn('dock.history.count', mine.length);
+
+    const mod = modOk(m0) && hasId(m0);
+    P.timeout.hidden = P.ban.hidden = !mod;
+    P.ban._label = t('dock.tools.ban', { name: who(m) });
+    if (!(banArm && banArm.btn === P.ban)) labelBtn(P.ban, P.ban._label);
+    P.unban.hidden = !mod || !punished(m0);
+    const note = mod ? null : rightsNote(m0);
+    P.note.hidden = !note;
+    if (note) P.note.lastChild.textContent = note.label;
     const hi = hideItems(m, true)[0];
+    P.hide.hidden = !hi;
     if (hi) {
-      const hb = act(hi.icon, hi.label, 'hide');
-      hb.setAttribute('aria-haspopup', 'menu');
-      hb.appendChild(icon('chevron-down', 14));
-      hb.addEventListener('click', () => {
-        if (menuOpen) { closeMenus(); return; }
-        cmOpen(hi.sub, { at: { el: hb }, anchor: hb, label: hi.label });
-      });
+      P.hide.children[1].textContent = hi.label;
+      if (P.hideIcon !== hi.icon) { P.hideIcon = hi.icon; P.hide.replaceChild(icon(hi.icon, 16), P.hide.firstChild); }
     }
-    if (acts.children.length) histEl.appendChild(acts);
+    P.acts.hidden = !Array.from(P.acts.children).some(b => !b.hidden);
 
     // The messages, rendered by the chat engine in a compact one-line style, newest first.
-    const box = h('div', 'hist-list');
-    box.tabIndex = 0;
-    box.setAttribute('role', 'list');
+    const keepTop = fresh ? 0 : P.box.scrollTop;
+    const keepH = fresh ? 0 : P.box.scrollHeight;
     const look = h('div', 'chat mode-dock theme-inline compact names-user accent-none anim-none hist-chat');
     for (const v of ['--c-size', '--c-weight', '--c-font', '--c-emote-scale', '--c-hl', '--c-hl-bg']) {
       const x = chatEl.style.getPropertyValue(v);
@@ -1390,15 +1631,15 @@
     for (let i = mine.length - 1; i >= 0; i--) {
       const row = chat.render(mine[i]);
       row.setAttribute('role', 'listitem');
+      row.id = 'hist-' + i;
       decorate(row);
       look.appendChild(row);
     }
     if (!mine.length) look.appendChild(h('p', 'hist-empty', t('dock.history.empty')));
-    box.appendChild(look);
-    histEl.appendChild(box);
+    P.box.textContent = '';
+    P.box.appendChild(look);
     // New messages arrive on top: the part being read stays where it is.
-    if (keepTop > 0) box.scrollTop = keepTop + (box.scrollHeight - keepH);
-    if (focused) { const b = histEl.querySelector('[data-act="' + focused + '"]'); if (b) b.focus({ preventScroll: true }); }
+    P.box.scrollTop = keepTop > 0 ? keepTop + (P.box.scrollHeight - keepH) : 0;
   }
   histEl.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !menuOpen && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); closeHistory(); }
@@ -1407,47 +1648,51 @@
   // ---------------------------------------------------------------- on screen now
   const osEl = $('onscreen');
   let osTimer = 0;
+  let os = null; // its parts
   function drawOnscreen() {
     clearTimeout(osTimer);
+    if (unseenPage()) return;
     const f = chat.featured;
     const m = f.current;
-    if (tools.parentNode) { const r = toolsRow(); if (r) placeTools(r); }
+    if (toolsRow()) placeTools(toolsRow());
     if (!m) {
       if (!osEl.hidden) { osEl.classList.remove('show'); later(() => { if (!chat.featured.current) { osEl.hidden = true; syncFoot(); } }, 180); }
       return;
     }
-    const focused = osEl.contains(document.activeElement) ? document.activeElement.dataset.act : '';
-    osEl.textContent = '';
-    const ic = h('span', 'os-icon');
-    ic.appendChild(icon('screen', 16));
-    osEl.appendChild(ic);
-    const body = h('div', 'os-body');
-    const top = h('div', 'os-top');
-    top.appendChild(h('span', 'os-label', t('dock.onscreen.label')));
-    const left = f.until ? Math.max(0, Math.ceil((f.until - Date.now()) / 1000)) : -1;
-    top.appendChild(h('span', 'os-meta', left >= 0 ? t('dock.onscreen.sec', { n: left }) : t('dock.onscreen.untilRemoved')));
-    if (f.queue) top.appendChild(h('span', 'os-meta', tn('dock.onscreen.queue', f.queue)));
-    body.appendChild(top);
-    const line = h('div', 'os-line');
-    const nm = h('span', 'os-name', who(m));
-    nm.style.color = Chat.readable(m.user && m.user.color, root.dataset.theme === 'light');
-    line.appendChild(nm);
-    const txt = plainText(m) || (m.event && m.event.label) || '';
-    if (txt) line.appendChild(h('span', 'os-text', txt));
-    line.title = who(m) + (txt ? ': ' + txt : '');
-    body.appendChild(line);
-    osEl.appendChild(body);
-    if (f.queue) {
-      const nx = iconBtn('play', 'dock.onscreen.next');
-      nx.dataset.act = 'next';
-      nx.addEventListener('click', () => call('/api/feature', { next: true }));
-      osEl.appendChild(nx);
+    // Built once, then only its texts change: it is drawn every second while the time runs, and a
+    // press on a button that was replaced meanwhile would be lost.
+    if (!os) {
+      os = {};
+      const ic = h('span', 'os-icon');
+      ic.appendChild(icon('screen', 16));
+      const body = h('div', 'os-body');
+      const top = h('div', 'os-top');
+      top.append(os.label = h('span', 'os-label'), os.left = h('span', 'os-meta'), os.queue = h('span', 'os-meta'));
+      os.line = h('div', 'os-line');
+      os.line.append(os.name = h('span', 'os-name'), os.text = h('span', 'os-text'));
+      body.append(top, os.line);
+      os.next = iconBtn('play', 'dock.onscreen.next');
+      os.remove = iconBtn('close', 'dock.onscreen.remove');
+      // The message that was there when the button went down: if the next one took its place before
+      // the release, that one stays.
+      let id = '';
+      osEl.addEventListener('pointerdown', () => { const c = chat.featured.current; id = c ? c.id : ''; }, true);
+      const same = e => { const c = chat.featured.current; return !!c && (!e.detail || c.id === id); };
+      os.next.addEventListener('click', e => { if (same(e)) call('/api/feature', { next: true }); });
+      os.remove.addEventListener('click', e => { if (same(e)) unfeature(); });
+      osEl.append(ic, body, os.next, os.remove);
     }
-    const x = iconBtn('close', 'dock.onscreen.remove');
-    x.dataset.act = 'remove';
-    x.addEventListener('click', () => unfeature());
-    osEl.appendChild(x);
-    if (focused) { const b = osEl.querySelector('[data-act="' + focused + '"]'); if (b) b.focus(); }
+    const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+    const left = f.until ? Math.max(0, Math.ceil((f.until - Date.now()) / 1000)) : -1;
+    set(os.label, t('dock.onscreen.label'));
+    set(os.left, left >= 0 ? t('dock.onscreen.sec', { n: left }) : t('dock.onscreen.untilRemoved'));
+    set(os.queue, f.queue ? tn('dock.onscreen.queue', f.queue) : '');
+    os.queue.hidden = os.next.hidden = !f.queue;
+    const txt = plainText(m) || (m.event && m.event.label) || '';
+    set(os.name, who(m));
+    os.name.style.color = Theme.name(m.user && m.user.color);
+    set(os.text, txt);
+    os.line.title = who(m) + (txt ? ': ' + txt : '');
     if (osEl.hidden) { osEl.hidden = false; syncFoot(); void osEl.offsetWidth; }
     osEl.classList.add('show');
     if (left > 0) osTimer = setTimeout(drawOnscreen, 1000 - ((f.until - Date.now()) % 1000 || 0) + 30);
@@ -1469,10 +1714,12 @@
   let chosen = '';         // the channel the person picked ("p:ch")
   let replyTo = null;      // the message being answered
   let sending = false;
+  let unsent = [];         // { text, p, ch, label, reply, late }: see drawUnsent
   sendBtn.appendChild(icon('send', 16));
   $('reply-cancel').appendChild(icon('close', 16));
 
   function drawComposer() {
+    if (unseenPage()) return;
     const list0 = targets();
     composerOn = list0.length > 0;
     composer.hidden = !composerOn;
@@ -1512,6 +1759,7 @@
     field.setAttribute('aria-label', t('dock.composer.placeholder', { channel: target.label }));
     field.disabled = !online;
     if (replyTo && !canReply(replyTo)) cancelReply();
+    drawUnsent();
     drawCount();
   }
   chanBtn.addEventListener('click', () => {
@@ -1520,7 +1768,29 @@
     items.unshift({ heading: t('dock.composer.channelMenu') });
     openMenu(chanBtn, items, { label: t('dock.composer.channelMenu'), align: 'start' });
   });
+  // OBS closes this page with the dock or with itself: what was being written is there again afterwards.
+  const DRAFT = 'streamchat.draft';
+  const DRAFT_KEPT = 12 * 3600 * 1000; // ms
+  let draftKept = '';
+  function keepDraft() {
+    const text = field.value.trim() ? field.value : '';
+    if (text === draftKept) return;
+    draftKept = text;
+    try {
+      if (text) localStorage.setItem(DRAFT, JSON.stringify({ text, to: chosen || (target ? target.p + ':' + target.ch : ''), at: Date.now() }));
+      else localStorage.removeItem(DRAFT);
+    } catch (e) { /* no storage */ }
+  }
+  try {
+    const kept = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+    if (kept && typeof kept.text === 'string' && Date.now() - kept.at < DRAFT_KEPT) {
+      field.value = draftKept = kept.text;
+      chosen = String(kept.to || '');
+      later(grow);
+    }
+  } catch (e) { /* nothing kept */ }
   function drawCount() {
+    keepDraft();
     const len = Array.from(field.value).length;
     const over = len > LIMIT;
     countEl.textContent = len >= LIMIT - 100 ? (over ? tn('dock.composer.over', len - LIMIT) : tn('dock.composer.left', LIMIT - len)) : '';
@@ -1551,21 +1821,98 @@
     sending = true;
     drawCount();
     const body = { platform: target.p, channel: target.ch, text };
-    if (replyTo) body.replyTo = replyTo.id;
+    const answered = replyTo;
+    if (answered) body.replyTo = answered.id;
+    // The field is free at once: what is typed while the platform answers is the next message.
+    field.value = '';
+    setError('');
+    cancelReply();
+    grow();
+    drawCount();
+    follow = true;
+    release();
+    const u = { text, p: target.p, ch: target.ch, label: target.label, reply: answered };
     Api.post('/api/chat/send', body).then(r => {
       sending = false;
-      if (!r || r.ok === false) { setError((r && r.error) || t('common.error.generic')); drawCount(); return; }
-      field.value = '';
-      setError('');
-      cancelReply();
-      grow();
+      if (r && r.late) {
+        // It may have arrived: nothing goes back into the field by itself (Enter would send it twice).
+        u.late = true;
+        unsent.push(u);
+        setError(t('dock.composer.late'));
+      } else if (!r || r.ok === false) {
+        const here = !!target && target.p === u.p && target.ch === u.ch;
+        const began = !!field.value.trim() || !!replyTo; // the next message was begun meanwhile
+        if (!began && canSend(u.p, u.ch)) putBack(u);
+        else if (began && here && !replyTo) {
+          const rest0 = field.value, at = field.selectionStart, to = field.selectionEnd;
+          field.value = text + ' ' + rest0;
+          field.setSelectionRange(text.length + 1 + at, text.length + 1 + to);
+          if (answered && canReply(answered)) showReply(answered);
+          grow();
+        } else unsent.push(u); // for another channel: neither text may end up in the other one's
+        setError((r && r.error) || t('common.error.generic'));
+      }
+      drawUnsent();
       drawCount();
-      follow = true;
-      release();
     });
+  }
+  // Texts that did not get through and are not in the field: one press puts the last one back with its
+  // channel and its reply. What is in the field then waits here in its place.
+  const unsentEl = h('div', 'cmp-unsent');
+  unsentEl.hidden = true;
+  underEl.after(unsentEl);
+  function putBack(u) {
+    cancelReply();
+    chosen = u.p + ':' + u.ch;
+    if (u.reply && canReply(u.reply)) showReply(u.reply); else drawComposer();
+    field.value = u.text;
+    field.setSelectionRange(u.text.length, u.text.length);
+    grow();
+    drawCount();
+  }
+  // The newest one whose channel can be written to right now.
+  const lastUnsent = () => { for (let i = unsent.length - 1; i >= 0; i--) if (canSend(unsent[i].p, unsent[i].ch)) return unsent[i]; return null; };
+  const forget = u => { unsent = unsent.filter(x => x !== u); };
+  function drawUnsent() {
+    if (unsent.length > 5) unsent.shift();
+    const u = lastUnsent();
+    unsentEl.hidden = !u;
+    if (unsentEl._for === u) return;
+    unsentEl._for = u;
+    unsentEl.textContent = '';
+    if (!u) return;
+    const b = h('button', 'link');
+    b.type = 'button';
+    b.append(icon('undo', 14), h('span', null, t('dock.composer.putBack', { text: u.text })));
+    b.title = t('dock.composer.putBackHint', { channel: pname(u.p) + ' · ' + u.label });
+    b.addEventListener('click', () => {
+      forget(u);
+      if (field.value.trim() && target) unsent.push({ text: field.value.trim(), p: target.p, ch: target.ch, label: target.label, reply: replyTo });
+      setError('');
+      putBack(u);
+      drawUnsent();
+      field.focus();
+    });
+    const x = iconBtn('close', 'common.dismiss');
+    x.addEventListener('click', () => { forget(u); setError(''); drawUnsent(); field.focus(); });
+    unsentEl.append(b, x);
+  }
+  // A message without an answer turned up in the chat: it did arrive.
+  function gotThrough(m) {
+    const a = accOf(m.platform);
+    if (!a || !a.login || nameKey(m.user && m.user.name) !== nameKey(a.login)) return;
+    const u = unsent.find(x => x.late && x.p === m.platform && x.ch === String(m.channel || '').toLowerCase() && plainText(m) === x.text.replace(/\s+/g, ' '));
+    if (!u) return;
+    forget(u);
+    if (errEl.textContent === t('dock.composer.late')) setError('');
+    drawUnsent();
   }
   function startReply(m) {
     if (!canReply(m)) return;
+    showReply(m);
+    field.focus();
+  }
+  function showReply(m) {
     replyTo = m;
     chosen = m.platform + ':' + String(m.channel || '').toLowerCase();
     drawComposer();
@@ -1573,7 +1920,6 @@
     const tx = replyChip.querySelector('.rc-text');
     tx.textContent = t('dock.composer.replyTo', { name: who(m) });
     tx.title = plainText(m);
-    field.focus();
   }
   function cancelReply() {
     replyTo = null;
@@ -1613,6 +1959,7 @@
       try { frame.contentWindow.location.hash = sec; } catch (e) { frame.src = settingsUrl(sec); }
     }
     layer.hidden = false;
+    cover(appEl, settingsOpen);
     appEl.inert = true;
     appEl.setAttribute('aria-hidden', 'true');
     try { frame.contentWindow.focus(); } catch (e) { /* not ready */ }
@@ -1620,6 +1967,7 @@
   function closeSettings() {
     if (!settingsOpen()) return;
     layer.hidden = true;
+    uncover(appEl);
     appEl.inert = false;
     appEl.removeAttribute('aria-hidden');
     const f = returnFocus && returnFocus.isConnected && returnFocus !== document.body ? returnFocus : btnSettings;
@@ -1628,7 +1976,7 @@
     // Kept for a quick return; released after a while.
     dropTimer = setTimeout(() => { if (!settingsOpen() && frame) { frame.remove(); frame = null; } }, 180000);
   }
-  // Esc inside the settings page: the same as its back control (which asks about unsaved edits),
+  // Esc inside the settings page: the same as its back control,
   // unless the page used Esc itself (a menu, a dialog, the search field, the first run).
   function hookFrame() {
     let w;
@@ -1639,8 +1987,9 @@
       const d = w.document;
       const fr = d.getElementById('firstrun');
       if (d.querySelector('dialog[open], .menu') || (fr && !fr.hidden)) return;
-      const back = d.getElementById('back');
-      if (back && !back.hidden) { e.preventDefault(); back.click(); }
+      // One page back, and from the first one to the chat.
+      const way = [d.getElementById('back'), d.getElementById('close')].find(b => b && !b.hidden);
+      if (way) { e.preventDefault(); way.click(); }
     });
   }
   window.addEventListener('message', e => {
@@ -1649,7 +1998,7 @@
   });
   // Pages the dock may open (the engine's "nav" event): a fixed form.
   function openPlace(to) {
-    const m = /^settings(?:#([a-z][a-z0-9-]{0,30}))?$/.exec(String(to || ''));
+    const m = /^settings(?:#([a-z][a-z0-9-]{0,30}(?:\/[a-z][a-z0-9-]{0,30})?))?$/.exec(String(to || ''));
     if (m) openSettings(m[1] || '');
   }
 
@@ -1663,21 +2012,23 @@
 
   // ---------------------------------------------------------------- connection
   // Reload for a new engine only when the dock is idle: pointer away, no menu, no toast, no settings.
-  const busy = () => root.matches(':hover') || menuOpen || settingsOpen() || !!field.value || !!document.querySelector('.toast.show');
+  const busy = () => root.matches(':hover') || menuOpen || settingsOpen() || !!field.value || unsent.length > 0 || !!document.querySelector('.toast.show');
   root.addEventListener('mouseleave', () => Chat.tryReload());
 
-  function applyHost(host) {
-    if (!host || typeof host !== 'object') return;
-    let light;
-    if (host.kind === 'obs') light = host.dark === false;
-    else light = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
-    if (light) root.dataset.theme = 'light'; else delete root.dataset.theme;
+  // A newer version is out: a dot on the button of the settings, which say more.
+  function drawRelease() {
+    const version = Api.release.fresh(app.update);
+    btnSettings.classList.toggle('news', !!version);
+    btnSettings.title = version ? t('dock.btn.settings.news', { version }) : t('dock.btn.settings');
+    btnSettings.setAttribute('aria-label', btnSettings.title);
   }
+  window.addEventListener('storage', e => { if (e.key === Api.release.KEY) drawRelease(); });
   function setApp(d) {
     if (!d || typeof d !== 'object') return;
-    for (const k of ['host', 'sources', 'firstRun', 'streaming', 'lang']) if (k in d) app[k] = d[k];
+    for (const k of ['host', 'sources', 'firstRun', 'streaming', 'lang', 'update']) if (k in d) app[k] = d[k];
+    if ('update' in d) drawRelease();
     if (d.host && typeof d.host === 'object' && typeof d.host.streaming === 'boolean') app.streaming = d.host.streaming;
-    if (d.host) applyHost(d.host);
+    if (d.host) Theme.host(d.host);
   }
 
   // The foot (and its top border) only when it holds something.
@@ -1689,11 +2040,19 @@
     drawViews();
     drawComposer();
     drawOnscreen();
-    emptyKey = '';
+    emptyKey = null;
     updateEmpty();
     drawNotice();
     drawJump();
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !undrawn) return;
+    undrawn = false;
+    drawAll();
+    drawFeatTop();
+    histSoon();
+  });
 
   const handlers = chat.handlers();
   handlers.init = d => {
@@ -1701,44 +2060,57 @@
     online = true;
     setApp(d.app);
     setPrefs(d.dock);
+    Theme.set(d.dock);
     applyPrefs(true);
+    styleSoon(); // it may have changed while there was no connection
     styleLook = d.settings && typeof d.settings === 'object' ? d.settings : {};
     accounts = d.accounts && typeof d.accounts === 'object' ? d.accounts : {};
     statuses.clear();
     badSince.clear();
     for (const s of Array.isArray(d.statuses) ? d.statuses : []) setStatusRow(s, true);
     chat.setHiddenUsers(styleLook.bots);
+    knownTs = Math.max(newestTs, initAt);
+    initAt = Date.now();
     chat.init(d, { look: dockLook() });
     featChat.setFilters(d.filters);
     Api.get('/api/desk').then(r => { if (r && r.ok !== false) handlers.desk(r); });
+    // After a reconnection someone may be reading back: their place is kept.
+    if (!ready) follow = true;
     ready = true;
-    follow = true;
     release();
     drawAll();
   };
   handlers.settings = d => {
     if (!d || !d.settings || typeof d.settings !== 'object') return;
     styleLook = d.settings;
+    styleSoon();
     chat.setHiddenUsers(styleLook.bots); // "hidden for good" flags of those names
     drawViews();
     drawFeatTop();
   };
-  handlers.filters = d => { featChat.setFilters(d && d.filters); if (chat.setFilters(d && d.filters)) { drawViews(); updateEmptySoon(); } };
+  handlers.styles = handlers.sources = styleSoon;
+  handlers.filters = d => {
+    featChat.setFilters(d && d.filters);
+    if (!chat.setFilters(d && d.filters)) return;
+    if (dressUp()) chat.refreshAll(); // the colour of mentions is a part of some styles
+    drawViews();
+    updateEmptySoon();
+  };
   handlers.me = d => { chat.setMe(d && d.me); };
   handlers.status = s => { setStatusRow(s, false); drawStatus(); drawNotice(); drawComposer(); updateEmptySoon(); };
   handlers['status-drop'] = d => { const k = d && d.key; statuses.delete(k); badSince.delete(k); drawStatus(); drawNotice(); drawComposer(); updateEmptySoon(); };
-  handlers.dock = d => { setPrefs(d && d.dock); applyPrefs(false); };
-  handlers.accounts = d => { if (d && typeof d === 'object') { accounts = d; drawComposer(); } };
+  handlers.dock = d => { setPrefs(d && d.dock); Theme.set(d && d.dock); applyPrefs(false); };
+  handlers.accounts = d => { if (d && typeof d === 'object') { accounts = d; drawComposer(); if (toolsRow()) placeTools(toolsRow(), true); histSoon(); } };
   handlers.app = d => {
     if (!d) return;
     setApp(d);
-    if (d.lang) I18n.setLang(d.lang);
+    if (d.lang) { I18n.setLang(d.lang); drawRelease(); }
     drawNotice();
   };
   handlers.desk = d => { if (d && typeof d === 'object') desk = { available: !!d.available, running: !!d.running, edit: !!d.edit }; };
   handlers.nav = d => openPlace(d && d.to);
   handlers.$open = () => { online = true; drawStatus(); drawComposer(); updateEmpty(); drawNotice(); };
-  handlers.$close = () => { online = false; drawStatus(); drawComposer(); emptyKey = ''; updateEmpty(); drawNotice(); };
+  handlers.$close = () => { online = false; drawStatus(); drawComposer(); emptyKey = null; updateEmpty(); drawNotice(); };
   // A new language: times, flags and titles are redrawn in it.
   I18n.onchange(() => {
     list.setAttribute('aria-label', t('dock.chat.aria'));
@@ -1747,7 +2119,12 @@
     drawAll();
   });
 
+  // The first messages come in the style they stay in. The engine is next door and answers within a few milliseconds;
+  // if it does not, messages are more important than their style.
+  setPrefs(Theme.first);
+  await Promise.race([loadStyle(), new Promise(r => setTimeout(r, 700))]);
   applyPrefs(true);
+  if (q.get('sample') === '1') { DockSample.start({ handlers, styleChanged: styleSoon }); return; }
   drawAll();
   Api.events({ kind: 'dock', pid: Chat.pageId('d') }, handlers);
   Chat.reporter('dock', Chat.pageId('d'));

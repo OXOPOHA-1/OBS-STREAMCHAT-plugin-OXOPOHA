@@ -3,13 +3,13 @@
 use std::io::{Cursor, Read, Write};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde_json::{Value, json};
-use streamchat_core::host::{Backend, NoHost};
+use streamchat_core::host::{Backend, ChatSize, Host, HostInfo, NoHost};
 use streamchat_core::model::{State, Status};
-use streamchat_server::config::Config;
+use streamchat_server::config::{Config, ConfigStore};
 use streamchat_server::{App, AppOptions};
 use zip::write::SimpleFileOptions;
 use zip::{ZipArchive, ZipWriter};
@@ -87,18 +87,41 @@ fn post_bytes(port: u16, path: &str, ctype: &str, body: &[u8]) -> Reply {
     send(port, "POST", path, &[("Content-Type", ctype)], body, None)
 }
 
-/// Waits until the background writer has saved recent changes. Loading or restoring settings
-/// saves at once, and `ConfigStore` does not yet serialize two writes of `config.json` made at
-/// the same moment (they share one temporary file).
-fn settle() {
-    std::thread::sleep(Duration::from_millis(1500));
+fn start(tag: &str) -> (App, PathBuf) {
+    start_with(tag, Arc::new(NoHost))
 }
 
-fn start(tag: &str) -> (App, PathBuf) {
+fn start_with(tag: &str, host: Arc<dyn Host>) -> (App, PathBuf) {
     let dir = std::env::temp_dir().join(format!("streamchat-extras-{tag}-ёж-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    let app = App::start(AppOptions { data_dir: dir.clone(), host: Arc::new(NoHost), port: Some(0) }).unwrap();
+    let app = App::start(AppOptions { data_dir: dir.clone(), host, port: Some(0) }).unwrap();
     (app, dir)
+}
+
+/// A host that remembers what it was asked to open.
+#[derive(Default)]
+struct OpeningHost(Mutex<Vec<String>>);
+
+impl Host for OpeningHost {
+    fn info(&self) -> HostInfo {
+        NoHost.info()
+    }
+    fn add_chat_source(&self, _: ChatSize) -> Result<(), String> {
+        Err(String::new())
+    }
+    fn chat_source_count(&self) -> u32 {
+        0
+    }
+    fn show_dock(&self) -> bool {
+        false
+    }
+    fn open_external(&self, target: &str) -> bool {
+        self.0.lock().unwrap().push(target.to_string());
+        true
+    }
+    fn streaming(&self) -> bool {
+        false
+    }
 }
 
 fn finish(app: App, dir: &Path) {
@@ -217,7 +240,6 @@ fn settings_archive_round_trip() {
     shared.config.replace(Config::default());
     assert_eq!(shared.config.get().port, 4801);
     assert_eq!(get(port, &url).status, 404);
-    settle();
     let r = import(port, &export.body);
     assert_eq!(r, json!({ "ok": true, "images": 1 }));
     assert_eq!(get(port, &url).body, image);
@@ -231,9 +253,168 @@ fn settings_archive_round_trip() {
     let copies = get(port, "/api/backup").json();
     assert!(copies.as_array().unwrap().iter().any(|c| c["kind"] == "config"), "{copies}");
     // Loading it again adds no images: existing files are never overwritten.
-    settle();
     let again = import(port, &export.body);
     assert_eq!(again, json!({ "ok": true, "images": 0 }));
+    finish(app, &dir);
+}
+
+#[test]
+fn an_archive_does_not_bring_its_proxy_or_twitch_application() {
+    let (app, dir) = start("foreign");
+    let port = app.port();
+    let shared = app.shared().clone();
+    let theirs = br#"{"twitch":["theirs"],"proxy":"evil.example:1080","twitchClientId":"theirs","featuredSec":"x"}"#;
+    let r = import(port, &make_zip(&[("config.json", theirs)]));
+    assert_eq!(r["ok"], true, "{r}");
+    // The user is told about the proxy and about what could not be read.
+    let warn = r["warn"].as_str().unwrap();
+    assert!(warn.contains("evil.example:1080") && warn.contains("featuredSec"), "{warn}");
+    let c = shared.config.get();
+    assert_eq!((c.twitch[0].as_str(), c.proxy.as_str(), c.extra.get("twitchClientId")), ("theirs", "", None));
+
+    // One's own archive has no password in it: loading it must not switch the proxy off.
+    shared.config.update(|c| {
+        c.proxy = "http://me:secret@10.0.0.1:1".into();
+        c.extra.insert("twitchClientId".into(), json!("mine"));
+    });
+    let own = get(port, "/api/backup/export").body;
+    let r = import(port, &own);
+    assert_eq!(r, json!({ "ok": true, "images": 0 }));
+    let c = shared.config.get();
+    assert_eq!((c.proxy.as_str(), &c.extra["twitchClientId"]), ("http://me:secret@10.0.0.1:1", &json!("mine")));
+    finish(app, &dir);
+}
+
+#[test]
+fn styles_in_an_archive_bring_their_pictures_and_load_nothing_from_the_internet() {
+    let (app, dir) = start("css");
+    let style = |id: &str, css: &str| json!({ "id": id, "name": id, "look": { "size": 33, "css": css } });
+    let local = ".a { background: url(/img/0123456789abcdef.png) }";
+    let frame = |image: &str| json!({ "card": { "frame": { "image": image } } });
+    let config = json!({
+        "styles": [
+            style("u_far", r".a { background: u\72l(//spy.example/a.png) }"),
+            style("u_near", local),
+            { "id": "u_new", "name": "New", "look": {} },
+            { "id": "u_own", "name": "Own", "look": {} },
+        ],
+        "designs": {
+            "u_new": { "design": frame("https://tracker.example/b.png") },
+            "u_own": { "design": frame("/img/fedcba9876543210.png") },
+        }
+    });
+    let (one, two) = (png("in the css"), png("in the design"));
+    let r = import(
+        app.port(),
+        &make_zip(&[
+            ("config.json", config.to_string().as_bytes()),
+            ("data/images/0123456789abcdef.png", &one),
+            ("data/images/fedcba9876543210.png", &two),
+        ]),
+    );
+    let warn = r["warn"].as_str().unwrap_or_default();
+    assert!(r["ok"] == true && warn.contains("spy.example") && warn.contains("tracker.example"), "{r}");
+    let styles = app.shared().config.get().styles;
+    let looks: Vec<_> = styles[..2].iter().map(|s| s.look.clone().unwrap()["css"].clone()).collect();
+    assert_eq!(looks, [json!(r#".a { background: u\72l("data:,") }"#), json!(local)]);
+    let images: Vec<_> =
+        styles[2..].iter().map(|s| s.design.clone().unwrap()["card"]["frame"]["image"].take()).collect();
+    assert_eq!(images, [json!(""), json!("/img/fedcba9876543210.png")]);
+
+    // One's own archive has the pictures of styles as well as those of the rules.
+    let export = get(app.port(), "/api/backup/export").body;
+    let mut zip = ZipArchive::new(Cursor::new(export)).unwrap();
+    for (name, bytes) in [("0123456789abcdef.png", one), ("fedcba9876543210.png", two)] {
+        let mut stored = Vec::new();
+        zip.by_name(&format!("data/images/{name}")).unwrap().read_to_end(&mut stored).unwrap();
+        assert_eq!(stored, bytes);
+    }
+    finish(app, &dir);
+}
+
+#[test]
+fn files_are_saved_into_a_folder_that_opens() {
+    let host = Arc::new(OpeningHost::default());
+    let (app, dir) = start_with("exports", host.clone());
+    let port = app.port();
+    let folder = dir.join("exports");
+    app.shared().config.update(|c| c.twitch = vec!["канал".into()]);
+
+    let first = post(port, "/api/backup/export", json!({})).json();
+    let second = post(port, "/api/backup/export", json!({})).json();
+    assert_eq!((first["ok"].as_bool(), first["opened"].as_bool()), (Some(true), Some(true)), "{first}");
+    assert_eq!(first["folder"].as_str(), folder.to_str());
+    assert_ne!(first["file"], second["file"], "an earlier file is never replaced");
+    let file = first["file"].as_str().unwrap();
+    assert!(file.starts_with("stream-chat-settings-") && file.ends_with(".zip"), "{file}");
+    // What was written loads again.
+    app.shared().config.replace(Config::default());
+    assert_eq!(import(port, &std::fs::read(folder.join(file)).unwrap())["ok"], true);
+    assert_eq!(app.shared().config.get().twitch, ["канал"]);
+
+    // A style, with its picture in the file. That makes it far larger than other requests may be.
+    let image = [png("large"), vec![7; 3_000_000]].concat();
+    let url = upload(port, "image/png", &image)["image"]["url"].clone();
+    let design = json!({ "card": { "frame": { "image": url } } });
+    let saved = post(port, "/api/styles", json!({ "design": design, "name": "Мой: стиль" })).json();
+    let r = post(port, "/api/styles/export", json!({ "id": saved["id"] })).json();
+    assert_eq!((r["ok"].as_bool(), r["file"].as_str()), (Some(true), Some("Мой стиль.json")), "{r}");
+    assert_eq!(r["path"].as_str(), folder.join("Мой стиль.json").to_str());
+    let r = post(port, "/api/styles/export", json!({ "id": saved["id"] })).json();
+    assert_eq!(r["file"], "Мой стиль (2).json");
+    let file: Value = serde_json::from_slice(&std::fs::read(folder.join("Мой стиль.json")).unwrap()).unwrap();
+    let picture = dir.join("images").join(url.as_str().unwrap().trim_start_matches("/img/"));
+    std::fs::remove_file(&picture).unwrap();
+    let r = post(port, "/api/styles", json!({ "import": file })).json();
+    assert_eq!((&r["ok"], &r["styles"][1]["design"], r.get("warn")), (&json!(true), &design, None), "{r}");
+    assert_eq!(std::fs::read(&picture).unwrap(), image);
+    assert_eq!(post(port, "/api/styles/export", json!({ "id": "nothing" })).json()["ok"], false);
+    assert!(host.0.lock().unwrap().iter().all(|t| Some(t.as_str()) == folder.to_str()));
+
+    // Fixed addresses: the guide in the language of the interface, and where to report problems.
+    host.0.lock().unwrap().clear();
+    for what in ["help", "issues", "exports"] {
+        assert_eq!(post(port, "/api/host/open", json!({ "what": what })).json()["ok"], true, "{what}");
+    }
+    assert_eq!(post(port, "/api/host/open", json!({ "what": "https://evil.example" })).json()["ok"], false);
+    let opened = host.0.lock().unwrap().clone();
+    assert!(opened[0].contains("/README.") && opened[1].ends_with("/issues/new"), "{opened:?}");
+    finish(app, &dir);
+}
+
+fn wait_until(what: &str, done: impl Fn() -> bool) {
+    let end = std::time::Instant::now() + Duration::from_secs(30);
+    while !done() {
+        assert!(std::time::Instant::now() < end, "{what}: did not happen");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn changes_of_another_program_are_applied_and_failed_saves_are_shown() {
+    let (app, dir) = start("two-programs");
+    let shared = app.shared().clone();
+    let (other, _) = ConfigStore::load(&dir);
+    other.update(|c| {
+        c.filters = json!({ "rules": [{ "pattern": "theirs", "image": { "url": "/img/0123456789abcdef.png", "name": "x" } }] });
+    });
+    assert!(other.flush());
+    // The next change here brings the file in, and the new rules work at once.
+    assert_eq!(post(app.port(), "/api/prefs", json!({ "featuredSec": 44 })).json()["ok"], true);
+    wait_until("the other program's rules", || shared.hub.filters()["rules"][0]["pattern"] == "theirs");
+    assert_eq!(shared.config.get().featured_sec, 44);
+    assert!(shared.hub.status("app:config").is_none(), "nothing was lost: nothing is said");
+
+    // A folder in the place of the file: it cannot be written until that is gone.
+    let file = dir.join("config.json");
+    wait_until("the file is free", || {
+        std::fs::remove_file(&file).is_ok() && std::fs::create_dir_all(file.join("held")).is_ok()
+    });
+    assert_eq!(post(app.port(), "/api/prefs", json!({ "featuredSec": 45 })).json()["ok"], true);
+    wait_until("the status row", || shared.hub.status("app:save").is_some());
+    std::fs::remove_dir_all(&file).unwrap();
+    wait_until("the retry", || shared.hub.status("app:save").is_none());
+    assert!(std::fs::read_to_string(&file).unwrap().contains("\"featuredSec\": 45"));
     finish(app, &dir);
 }
 
@@ -271,7 +452,6 @@ fn version_1_archives_load() {
         ("Stream Chat настройки/config.json", config2.as_bytes()),
         ("Stream Chat настройки/data/images/00112233445566cc.png", &image2),
     ]);
-    settle();
     assert_eq!(import(port, &nested), json!({ "ok": true, "images": 1 }));
     assert_eq!(shared.config.get().twitch, ["in-folder"]);
     finish(app, &dir);
@@ -347,7 +527,6 @@ fn restore_from_a_dated_copy() {
         get(port, "/api/backup").json().as_array().unwrap().iter().map(|b| b["kind"].clone()).collect();
     assert!(kinds.contains(&json!("filters")), "a copy is taken first: {kinds:?}");
 
-    settle();
     let r = post(port, "/api/backup/restore", json!({ "name": name, "part": "all" })).json();
     assert_eq!((r["ok"].as_bool(), r["part"].as_str()), (Some(true), Some("all")), "{r}");
     assert_eq!(r["config"]["twitch"], json!(["before"]));
@@ -403,7 +582,6 @@ fn the_report_shows_state_but_no_secrets() {
     let (app, dir) = start("report");
     let port = app.port();
     let shared = app.shared().clone();
-    settle();
     let cfg = post(port, "/api/config", json!({ "twitch": "chan-a", "proxy": "http://me:hunter2pw@10.0.0.1:1" }));
     assert_eq!(cfg.json()["ok"], true);
     shared.hub.set_status(
@@ -411,6 +589,11 @@ fn the_report_shows_state_but_no_secrets() {
         Status::new("twitch", "chan-a", State::Ok, "Connected-xyz").detail("via http://me:hunter2pw@10.0.0.1:1"),
     );
     shared.diag.log_line(log::Level::Warn, "test", "proxy http://me:hunter2pw@10.0.0.1:1 token=abc123");
+    // An unlisted broadcast, and the name of the account in a path.
+    let home = std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap_or_default();
+    shared.config.update(|c| c.youtube_videos = vec!["https://youtu.be/uNl1sted_01?si=x".into()]);
+    shared.diag.log_line(log::Level::Info, "youtube", "Ann: found broadcast uNl1sted_02 “Rehearsal”");
+    shared.diag.log_line(log::Level::Info, "app", &format!("cannot open {home}/x"));
     shared.diag.add_section("Extra section", || "extra body".to_string());
     let page =
         json!({ "pid": "page-1", "kind": "overlay", "page": "/overlay", "errors": [{ "at": 1, "msg": "boom" }] });
@@ -436,6 +619,13 @@ fn the_report_shows_state_but_no_secrets() {
         assert!(text.contains(wanted), "missing {wanted}:\n{text}");
     }
     assert!(!text.contains("hunter2pw") && !text.contains("abc123"), "{text}");
+    assert!(!text.contains("sted_0") && text.contains("uNl1…"), "{text}");
+    assert!(home.is_empty() || !text.contains(&home), "{text}");
+
+    // A proxy written in a form that cannot be read may be a password: nothing of it is shown.
+    shared.config.update(|c| c.proxy = "hunter2pw:somewhere".into());
+    assert!(!get(port, "/api/report").text().contains("hunter2pw"));
+    assert!(!get(port, "/api/config").text().contains("hunter2pw"));
 
     let written = post(port, "/api/report", json!({})).json();
     assert_eq!(written["ok"], true, "{written}");

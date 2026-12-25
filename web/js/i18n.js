@@ -1,18 +1,16 @@
-// Translations. Contract: the design notes ("ui-design", kept outside this repository), "I18n".
+// Translations.
 // Dictionaries live in /locale/<lang>/<area>.json; keys are dotted and start with the area
 // ("dock.send"). A value is a string with {name} placeholders, or a plural object
 // { one, few, many, other } used through I18n.n().
 (function () {
   'use strict';
 
-  const LANGS = ['ru', 'en'];
+  const LANGS = ['en', 'ru', 'uk'];
   const PLURAL = ['zero', 'one', 'two', 'few', 'many', 'other'];
 
   function normalize(v) {
     const s = String(v || '').trim().toLowerCase();
-    if (s.startsWith('ru')) return 'ru';
-    if (s.startsWith('en')) return 'en';
-    return '';
+    return LANGS.find(l => s.startsWith(l)) || '';
   }
 
   function detect() {
@@ -22,7 +20,7 @@
     let fromUrl = '';
     try { fromUrl = normalize(new URLSearchParams(location.search).get('lang')); } catch (e) { /* ignore */ }
     if (fromUrl) return fromUrl;
-    return normalize(navigator.language) === 'ru' ? 'ru' : 'en';
+    return normalize(navigator.language) || 'en';
   }
 
   const isPlural = v => v && typeof v === 'object' && !Array.isArray(v) &&

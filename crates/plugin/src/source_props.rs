@@ -8,24 +8,29 @@ use streamchat_core::t;
 use crate::chat_source::ChatSource;
 use crate::logging::guard;
 use crate::obs::{InfoKind, Properties};
+use crate::startup::Stage;
 use crate::view::{KEY_HEIGHT, KEY_PARTS, KEY_RESIZE, KEY_STYLE, KEY_WIDTH, KEY_ZOOM, MAX_SIZE, MIN_SIZE, style_items};
 use crate::{dock, state, sys};
 
 /// Builds the sheet. `this` is `None` when OBS asks for the type's properties without a source.
 pub fn build(this: Option<&ChatSource>) -> *mut sys::obs_properties_t {
     let Some(props) = Properties::new() else { return std::ptr::null_mut() };
-    if !state::browser_available() {
-        props.add_info("no_browser", &t!("Plugin.Prop.NoBrowser"), InfoKind::Warning);
-        return props.into_raw();
-    }
     let Some(backend) = state::backend() else {
-        props.add_info("no_engine", &t!("Plugin.Prop.NoEngine"), InfoKind::Error);
+        // Built again when the start is over (`chat_source::engine_decided`).
+        if state::startup().stage() == Stage::Failed {
+            props.add_info("no_engine", &t!("Plugin.Prop.NoEngine"), InfoKind::Error);
+        } else {
+            props.add_info("starting", &t!("Plugin.Prop.Starting"), InfoKind::Note);
+        }
         return props.into_raw();
     };
     let current = this.map(ChatSource::stored_style).unwrap_or_default();
     let follow = t!("Plugin.Prop.StyleFollow");
     let items = style_items(&backend.styles(), &current, &follow, |id| t!("Plugin.Prop.StyleMissing", id = id));
     props.add_string_list(KEY_STYLE, &t!("Plugin.Prop.Style"), items.iter().map(|(l, v)| (l.as_str(), v.as_str())));
+    if this.is_some_and(ChatSource::misses_browser) {
+        props.add_info("no_browser", &t!("Plugin.Prop.NoBrowser"), InfoKind::Warning);
+    }
     let label = |p: &str| match p {
         "chat" => t!("Plugin.Prop.Parts.chat"),
         "cards" => t!("Plugin.Prop.Parts.cards"),
@@ -47,7 +52,7 @@ pub fn build(this: Option<&ChatSource>) -> *mut sys::obs_properties_t {
     props.add_int(KEY_HEIGHT, &t!("Plugin.Prop.Height"), min, max, 1);
     props.add_bool(KEY_RESIZE, &t!("Plugin.Prop.Resize"));
     props.add_button("customize_styles", &t!("Plugin.Prop.Customize"), on_customize);
-    if this.is_some_and(ChatSource::has_browser) {
+    if this.is_some() {
         props.add_button("reload", &t!("Plugin.Prop.Reload"), on_reload);
     }
     props.into_raw()
@@ -68,7 +73,7 @@ unsafe extern "C" fn on_customize(
     })
 }
 
-/// "Reload": reloads the chat page of this source.
+/// "Refresh": starts the chat of this source from the beginning.
 unsafe extern "C" fn on_reload(
     _props: *mut sys::obs_properties_t,
     _property: *mut sys::obs_property_t,
@@ -78,8 +83,9 @@ unsafe extern "C" fn on_reload(
         // SAFETY: libobs passes the source's private data (our `ChatSource`), alive while its
         // Properties window is open.
         if let Some(this) = unsafe { data.cast::<ChatSource>().as_ref() } {
-            this.reload();
+            this.begin_anew();
         }
-        false
+        // The sheet is built again: what it said about the browser may be over.
+        true
     })
 }

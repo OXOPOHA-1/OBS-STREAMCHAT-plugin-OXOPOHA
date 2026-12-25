@@ -4,6 +4,7 @@
 //! to the UI thread; libobs calls that are thread-safe run directly. Nothing here waits on the
 //! graphics or destroy threads.
 
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use streamchat_core::{ChatSize, ChatSourceInfo, ChatSourceUpdate, Host, HostInfo, t};
@@ -11,7 +12,7 @@ use streamchat_core::{ChatSize, ChatSourceInfo, ChatSourceUpdate, Host, HostInfo
 use crate::obs::{self, Data, Source, SourceRef};
 use crate::ui::{self, CallError};
 use crate::view::{self, KEY_HEIGHT, KEY_WIDTH, SOURCE_ID};
-use crate::{chat_source, dock, platform, sources, state, sys};
+use crate::{chat_source, dock, platform, sources, sys};
 
 /// The frontend's theme, cached on the UI thread (at start and on every theme change) so any
 /// thread can read it.
@@ -28,6 +29,27 @@ pub fn refresh_theme() -> bool {
     dark
 }
 
+/// The theme as [`refresh_theme`] last saw it. Any thread.
+pub fn dark_theme() -> bool {
+    DARK_THEME.load(Ordering::Acquire)
+}
+
+/// OBS's version and interface language: neither changes while it runs.
+static OBS: OnceLock<(String, String)> = OnceLock::new();
+
+/// Reads what [`Host::info`] tells about OBS. During `obs_module_load`, so that later calls ask
+/// nothing of an OBS that may be closing.
+pub fn remember_obs() {
+    // SAFETY: both return libobs-owned strings that live for the session; copied at once.
+    OBS.get_or_init(|| unsafe {
+        (obs::to_string(sys::obs_get_version_string()), obs::to_string(sys::obs_get_locale()))
+    });
+}
+
+pub fn obs_version() -> &'static str {
+    OBS.get().map_or("", |(version, _)| version)
+}
+
 pub struct ObsHost;
 
 fn call_error(e: CallError) -> String {
@@ -37,13 +59,11 @@ fn call_error(e: CallError) -> String {
     }
 }
 
-/// The "chat on top of the screen" program (`crates/overlay`).
-const OVERLAY_PROGRAM: &str = if cfg!(windows) { "stream-chat-overlay.exe" } else { "stream-chat-overlay" };
-
-/// Adds a chat source of `size` to the current scene, at its right edge. UI thread. The style
-/// is left at its default: follow the style the plugin uses.
+/// Adds a chat source of `size` to the scene being edited (in studio mode the preview, which is
+/// where the Sources list adds things too), at its right edge. UI thread. The style is left at
+/// its default: follow the style the plugin uses.
 fn add_chat_source_now(size: ChatSize) -> Result<(), String> {
-    let scene = obs::current_scene().ok_or_else(|| t!("Plugin.Error.NoScene"))?;
+    let scene = sources::edited_scene().ok_or_else(|| t!("Plugin.Error.NoScene"))?;
     let (canvas_width, canvas_height) = obs::canvas_size().unwrap_or((1920, 1080));
     let place = view::placement(size, canvas_width, canvas_height);
     let name = view::unique_name(&t!("Plugin.Source.Name"), |name| SourceRef::by_name(name).is_some());
@@ -67,28 +87,24 @@ fn add_chat_source_now(size: ChatSize) -> Result<(), String> {
 
 impl Host for ObsHost {
     fn info(&self) -> HostInfo {
-        // SAFETY: both return libobs-owned strings that live for the session; copied at once.
-        let (version, locale) =
-            unsafe { (obs::to_string(sys::obs_get_version_string()), obs::to_string(sys::obs_get_locale())) };
+        let (version, locale) = OBS.get().cloned().unwrap_or_default();
         HostInfo {
             kind: "obs",
             version,
             locale,
-            dark: DARK_THEME.load(Ordering::Acquire),
-            can_add_source: ui::frontend_alive() && state::browser_available(),
+            dark: dark_theme(),
+            can_add_source: ui::frontend_alive(),
             has_dock: dock::exists(),
         }
     }
 
     fn add_chat_source(&self, size: ChatSize) -> Result<(), String> {
-        if !state::browser_available() {
-            return Err(t!("Plugin.Error.NoBrowser"));
-        }
         ui::call(move || add_chat_source_now(size)).map_err(call_error)?
     }
 
     fn chat_source_count(&self) -> u32 {
-        chat_source::count()
+        // Once OBS is closing there is nothing left to count, and soon no list to ask for.
+        if ui::frontend_alive() { chat_source::count() } else { 0 }
     }
 
     fn chat_sources(&self) -> Result<Vec<ChatSourceInfo>, String> {
@@ -100,14 +116,13 @@ impl Host for ObsHost {
         ui::call(move || sources::update(&id, &update)).map_err(call_error)?
     }
 
-    fn show_dock(&self) -> bool {
-        dock::show()
+    fn fit_chat_source(&self, id: &str, size: Option<ChatSize>) -> Result<(), String> {
+        let id = id.to_string();
+        ui::call(move || sources::fit(&id, size)).map_err(call_error)?
     }
 
-    fn overlay_program(&self) -> Option<std::path::PathBuf> {
-        // Installed next to the plugin's own file, like obs-browser's helper program.
-        let program = platform::module_dir()?.join(OVERLAY_PROGRAM);
-        program.is_file().then_some(program)
+    fn show_dock(&self) -> bool {
+        dock::show()
     }
 
     fn open_external(&self, target: &str) -> bool {

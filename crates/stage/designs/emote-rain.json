@@ -1,0 +1,380 @@
+{
+ "id": "emote-rain",
+ "group": "fun",
+ "order": 60,
+ "name": {
+  "en": "Emote jar",
+  "ru": "Банка эмоутов",
+  "uk": "Банка емоутів"
+ },
+ "about": {
+  "en": "Only the emotes: they drop into an open jar and pile up, messages stay hidden",
+  "ru": "Только эмоуты: падают в открытую банку и копятся в ней, сообщения не видны",
+  "uk": "Лише емоути: падають у відкриту банку й накопичуються в ній, повідомлень не видно"
+ },
+ "size": [
+  420,
+  460
+ ],
+ "design": {
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name"
+   ],
+   "bodyGap": 0,
+   "reply": false,
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 24,
+     "weight": 600
+    }
+   },
+   "name": {
+    "face": {
+     "size": 17,
+     "weight": 700,
+     "paint": "text",
+     "alpha": 62
+    }
+   },
+   "frame": {
+    "fit": "hug",
+    "paint": "base",
+    "alpha": 100,
+    "radius": 24,
+    "padX": 22,
+    "padY": 13
+   }
+  },
+  "scene": {
+   "emotes": {
+    "kind": "pile",
+    "alone": true,
+    "size": 96,
+    "secs": 60,
+    "max": 80,
+    "turn": true
+   },
+   "layers": [
+    {
+     "id": "back",
+     "kind": "frame",
+     "x": 50,
+     "y": 50,
+     "w": 100,
+     "h": 100,
+     "frame": {
+      "on": true,
+      "paint": {
+       "fade": [
+        "#ffffff00",
+        "#ffffff00",
+        "#ffffff33"
+       ],
+       "angle": 90
+      },
+      "alpha": 100,
+      "radius": 30,
+      "sharp": [
+       "topLeft",
+       "topRight"
+      ],
+      "sharpRadius": 0
+     }
+    },
+    {
+     "id": "rim",
+     "kind": "frame",
+     "x": 50,
+     "y": 50,
+     "w": 100,
+     "h": 100,
+     "above": true,
+     "frame": {
+      "on": true,
+      "alpha": 0,
+      "radius": 30,
+      "sharp": [
+       "topLeft",
+       "topRight"
+      ],
+      "sharpRadius": 0,
+      "border": 4,
+      "borderPaint": {
+       "fade": [
+        "#ffffff00",
+        "#ffffffcc",
+        "#ffffff"
+       ],
+       "angle": 90
+      },
+      "borderAlpha": 100
+     }
+    }
+   ]
+  },
+  "spot": {
+   "room": "over",
+   "size": 110,
+   "card": {
+    "frame": {
+     "fit": "hug"
+    }
+   }
+  },
+  "combo": {
+   "at": "top",
+   "room": "over",
+   "size": 115,
+   "tiers": false,
+   "count": {
+    "size": 32,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "radius": 200,
+     "padX": 26,
+     "padY": 8
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "glass",
+   "name": {
+    "en": "Clear glass",
+    "ru": "Прозрачное стекло",
+    "uk": "Прозоре скло"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#8b7bff",
+    "base": "#111114",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "violet",
+   "name": {
+    "en": "Violet",
+    "ru": "Фиолетовая",
+    "uk": "Фіолетова"
+   },
+   "colors": {
+    "accent": "#ffd23f",
+    "second": "#ffffff",
+    "base": "#3d00bc",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "scene": {
+     "layers": [
+      {
+       "id": "back",
+       "kind": "frame",
+       "x": 50,
+       "y": 50,
+       "w": 100,
+       "h": 100,
+       "frame": {
+        "on": true,
+        "paint": {
+         "fade": [
+          "#6a48ff00",
+          "#6a48ff1a",
+          "#6a48ffa6"
+         ],
+         "angle": 90
+        },
+        "alpha": 100,
+        "radius": 30,
+        "sharp": [
+         "topLeft",
+         "topRight"
+        ],
+        "sharpRadius": 0
+       }
+      },
+      {
+       "id": "rim",
+       "kind": "frame",
+       "x": 50,
+       "y": 50,
+       "w": 100,
+       "h": 100,
+       "above": true,
+       "frame": {
+        "on": true,
+        "alpha": 0,
+        "radius": 30,
+        "sharp": [
+         "topLeft",
+         "topRight"
+        ],
+        "sharpRadius": 0,
+        "border": 4,
+        "borderPaint": {
+         "fade": [
+          "#b8a8ff00",
+          "#b8a8ff",
+          "#b8a8ff"
+         ],
+         "angle": 90
+        },
+        "borderAlpha": 100
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "dark",
+   "name": {
+    "en": "Dark glass",
+    "ru": "Тёмное стекло",
+    "uk": "Темне скло"
+   },
+   "colors": {
+    "accent": "#ff8f5a",
+    "second": "#5aa9ff",
+    "base": "#111114",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "scene": {
+     "layers": [
+      {
+       "id": "back",
+       "kind": "frame",
+       "x": 50,
+       "y": 50,
+       "w": 100,
+       "h": 100,
+       "frame": {
+        "on": true,
+        "paint": {
+         "fade": [
+          "#11111400",
+          "#1111141a",
+          "#1111149e"
+         ],
+         "angle": 90
+        },
+        "alpha": 100,
+        "radius": 30,
+        "sharp": [
+         "topLeft",
+         "topRight"
+        ],
+        "sharpRadius": 0
+       }
+      },
+      {
+       "id": "rim",
+       "kind": "frame",
+       "x": 50,
+       "y": 50,
+       "w": 100,
+       "h": 100,
+       "above": true,
+       "frame": {
+        "on": true,
+        "alpha": 0,
+        "radius": 30,
+        "sharp": [
+         "topLeft",
+         "topRight"
+        ],
+        "sharpRadius": 0,
+        "border": 4,
+        "borderPaint": {
+         "fade": [
+          "#ffffff00",
+          "#ffffffb0",
+          "#ffffff"
+         ],
+         "angle": 90
+        },
+        "borderAlpha": 100
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "bounce",
+   "name": {
+    "en": "Closed box",
+    "ru": "Закрытая коробка",
+    "uk": "Закрита коробка"
+   },
+   "colors": {
+    "accent": "#7ef0c0",
+    "second": "#ff7ac8",
+    "base": "#111114",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "scene": {
+     "emotes": {
+      "kind": "bounce",
+      "secs": 20,
+      "turn": false
+     },
+     "layers": [
+      {
+       "id": "back",
+       "kind": "frame",
+       "x": 50,
+       "y": 50,
+       "w": 100,
+       "h": 100,
+       "frame": {
+        "on": true,
+        "paint": "#ffffff",
+        "alpha": 9,
+        "radius": 30,
+        "border": 4,
+        "borderPaint": "#ffffff",
+        "borderAlpha": 100
+       }
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "rise",
+   "name": {
+    "en": "Float up, no jar",
+    "ru": "Всплывают, без банки",
+    "uk": "Спливають, без банки"
+   },
+   "colors": {
+    "accent": "#ff9fd0",
+    "second": "#7fb4ff",
+    "base": "#111114",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "scene": {
+     "layers": [],
+     "emotes": {
+      "kind": "rise",
+      "size": 112,
+      "secs": 9,
+      "turn": false
+     }
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+name: Idea / Идея
+description: A chat look, a setting, anything that is missing / Стиль чата, настройка, всё, чего не хватает
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to do? / Что вы хотите сделать?
+      description: Better the goal than the button. A picture of a chat you like helps. / Лучше цель, чем кнопка. Поможет картинка чата, который вам нравится.
+    validations:
+      required: true

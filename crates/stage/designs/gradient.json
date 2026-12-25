@@ -1,0 +1,266 @@
+{
+ "id": "gradient",
+ "group": "cards",
+ "order": 90,
+ "name": {
+  "en": "Gradient",
+  "ru": "Градиент",
+  "uk": "Градієнт"
+ },
+ "about": {
+  "en": "Every viewer's name runs from one colour to another",
+  "ru": "Ник каждого зрителя переливается из цвета в цвет",
+  "uk": "Нік кожного глядача переливається з кольору в колір"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 9,
+   "pad": 14
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 1,
+   "frame": {
+    "fit": "hug",
+    "alpha": 92,
+    "radius": 18,
+    "padX": 18,
+    "padY": 11,
+    "drop": 1,
+    "border": 1,
+    "borderAlpha": 9
+   },
+   "badge": {
+    "size": 88
+   },
+   "name": {
+    "face": {
+     "size": 22,
+     "weight": 800,
+     "paint": {
+      "fade": [
+       "soft",
+       "soft~70"
+      ],
+      "angle": 0
+     },
+     "line": 128
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 500,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 600,
+     "paint": "text",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 22,
+     "weight": 800,
+     "paint": "text",
+     "line": 128
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text",
+     "frame": {
+      "border": 2,
+      "borderAlpha": 100,
+      "borderPaint": {
+       "fade": [
+        "second",
+        "second~50"
+       ],
+       "angle": 0
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": {
+       "fade": [
+        "accent",
+        "accent~330"
+       ],
+       "angle": 0
+      },
+      "alpha": 100,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 160
+   },
+   "shift": 220
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": {
+     "fade": [
+      "accent",
+      "accent~330"
+     ],
+     "angle": 0
+    }
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#ffb03a",
+    "second": "#8f5bff",
+    "base": "#0c0c12",
+    "text": "#eef0f5"
+   }
+  },
+  {
+   "id": "milk",
+   "name": {
+    "en": "Milk",
+    "ru": "Молоко",
+    "uk": "Молоко"
+   },
+   "colors": {
+    "accent": "#ffb52e",
+    "second": "#8456ff",
+    "base": "#ffffff",
+    "text": "#1b1c22"
+   },
+   "changes": {
+    "card": {
+     "frame": {
+      "alpha": 97,
+      "borderPaint": "#000000"
+     }
+    }
+   }
+  },
+  {
+   "id": "deep",
+   "name": {
+    "en": "Deep",
+    "ru": "Глубина",
+    "uk": "Глибина"
+   },
+   "colors": {
+    "accent": "#5cf2c8",
+    "second": "#3f7bff",
+    "base": "#0a1a3c",
+    "text": "#e6eefc"
+   }
+  },
+  {
+   "id": "plum",
+   "name": {
+    "en": "Plum",
+    "ru": "Слива",
+    "uk": "Слива"
+   },
+   "colors": {
+    "accent": "#ff8fb8",
+    "second": "#b04dff",
+    "base": "#2a0e3a",
+    "text": "#f6e9fb"
+   }
+  }
+ ]
+}

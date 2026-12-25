@@ -1,0 +1,441 @@
+{
+ "id": "frost-panel",
+ "group": "glass",
+ "order": 40,
+ "name": {
+  "en": "Glass panel",
+  "ru": "Стеклянная панель",
+  "uk": "Скляна панель"
+ },
+ "about": {
+  "en": "The whole chat on one tall pane of frosted glass",
+  "ru": "Весь чат на одном высоком листе матового стекла",
+  "uk": "Увесь чат на одному високому листі матового скла"
+ },
+ "size": [
+  530,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 5,
+   "pad": 12
+  },
+  "card": {
+   "plan": "line",
+   "parts": [
+    "icon",
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "frame": {
+    "alpha": 0,
+    "radius": 17,
+    "padX": 14,
+    "out": 14,
+    "padY": 5
+   },
+   "icon": {
+    "size": 80
+   },
+   "sign": {
+    "size": 90,
+    "paint": "text"
+   },
+   "name": {
+    "face": {
+     "size": 21,
+     "weight": 700,
+     "paint": "soft"
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 21,
+     "weight": 500,
+     "line": 138
+    }
+   },
+   "title": {
+    "before": "",
+    "face": {
+     "size": 19,
+     "weight": 500,
+     "paint": "text",
+     "alpha": 78
+    }
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "text"
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "plan": "stack",
+     "parts": [
+      "sign",
+      "name",
+      "title",
+      "space",
+      "value"
+     ],
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "frame": {
+      "paint": "text",
+      "alpha": 9,
+      "padY": 9
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "plan": "stack",
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "bodyGap": 3,
+     "name": {
+      "face": {
+       "paint": "text"
+      }
+     },
+     "frame": {
+      "paint": "#ffffff",
+      "alpha": 21,
+      "padY": 11,
+      "border": 1,
+      "borderPaint": {
+       "fade": [
+        "#ffffffb3",
+        "#ffffff33"
+       ],
+       "angle": 90
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      },
+      "tag": {
+       "on": true,
+       "paint": "accent",
+       "alpha": 100,
+       "radius": 15,
+       "padX": 11,
+       "padY": 2
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "paint": "accent",
+      "alpha": 18,
+      "padY": 8
+     }
+    }
+   }
+  ],
+  "scene": {
+   "panel": {
+    "on": true,
+    "fit": "hug",
+    "alpha": 62,
+    "frost": 28,
+    "radius": 30,
+    "padX": 27,
+    "padY": 14,
+    "wash": {
+     "fade": [
+      "#ffffff",
+      "#ffffff33",
+      "#ffffff14"
+     ],
+     "angle": 80
+    },
+    "washAlpha": 12,
+    "border": 1,
+    "borderPaint": {
+     "fade": [
+      "#ffffff99",
+      "#ffffff24",
+      "#ffffff4d"
+     ],
+     "angle": 70
+    },
+    "shadow": {
+     "y": 0,
+     "blur": 2,
+     "spread": 1,
+     "alpha": 45
+    }
+   }
+  },
+  "spot": {
+   "size": 125,
+   "card": {
+    "plan": "stack",
+    "frame": {
+     "paint": "base",
+     "alpha": 74,
+     "padX": 22,
+     "padY": 13,
+     "border": 1,
+     "borderPaint": {
+      "fade": [
+       "#ffffff99",
+       "#ffffff24",
+       "#ffffff4d"
+      ],
+      "angle": 70
+     },
+     "frost": 28,
+     "wash": {
+      "fade": [
+       "#ffffff",
+       "#ffffff33",
+       "#ffffff14"
+      ],
+      "angle": 80
+     },
+     "washAlpha": 12,
+     "radius": 24
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 300,
+     "scale": 94,
+     "ease": "soft"
+    }
+   }
+  },
+  "combo": {
+   "at": "bottomLeft",
+   "size": 120,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 22,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "fit": "hug",
+     "paint": "base",
+     "alpha": 74,
+     "padX": 18,
+     "frost": 28,
+     "wash": {
+      "fade": [
+       "#ffffff",
+       "#ffffff33",
+       "#ffffff14"
+      ],
+      "angle": 80
+     },
+     "washAlpha": 12,
+     "border": 1,
+     "borderPaint": {
+      "fade": [
+       "#ffffff99",
+       "#ffffff24",
+       "#ffffff4d"
+      ],
+      "angle": 70
+     },
+     "radius": 20,
+     "padY": 9
+    },
+    "text": {
+     "face": {
+      "weight": 700
+     }
+    }
+   },
+   "motion": {
+    "arrive": {
+     "ms": 260,
+     "scale": 92,
+     "ease": "soft"
+    }
+   }
+  },
+  "motion": {
+   "arrive": {
+    "ms": 200,
+    "y": 10,
+    "ease": "soft"
+   },
+   "leave": {
+    "ms": 160
+   },
+   "shift": 200
+  }
+ },
+ "themes": [
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночь",
+    "uk": "Ніч"
+   },
+   "colors": {
+    "accent": "#ffcf5c",
+    "second": "#8a5bff",
+    "base": "#101218",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "day",
+   "name": {
+    "en": "Day",
+    "ru": "День",
+    "uk": "День"
+   },
+   "colors": {
+    "accent": "#1f6bff",
+    "second": "#7a4dff",
+    "base": "#ffffff",
+    "text": "#14161b"
+   },
+   "changes": {
+    "scene": {
+     "panel": {
+      "alpha": 76,
+      "washAlpha": 30,
+      "borderPaint": {
+       "fade": [
+        "#ffffff",
+        "#ffffff99"
+       ],
+       "angle": 70
+      },
+      "shadow": {
+       "alpha": 18
+      }
+     }
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": {
+        "any": [
+         "#1a56c4",
+         "#a3241c",
+         "#0a6b50",
+         "#6b35d8",
+         "#8f4300",
+         "#a01657",
+         "#0a6072"
+        ],
+        "by": "person"
+       }
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "indigo",
+   "name": {
+    "en": "Indigo",
+    "ru": "Индиго",
+    "uk": "Індиго"
+   },
+   "colors": {
+    "accent": "#ffd27a",
+    "second": "#7f8cff",
+    "base": "#131b7a",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "scene": {
+     "panel": {
+      "alpha": 70
+     }
+    }
+   }
+  },
+  {
+   "id": "forest",
+   "name": {
+    "en": "Forest",
+    "ru": "Лес",
+    "uk": "Ліс"
+   },
+   "colors": {
+    "accent": "#dcf07a",
+    "second": "#3fbf83",
+    "base": "#053d25",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "scene": {
+     "panel": {
+      "alpha": 70
+     }
+    }
+   }
+  },
+  {
+   "id": "cherry",
+   "name": {
+    "en": "Cherry",
+    "ru": "Вишня",
+    "uk": "Вишня"
+   },
+   "colors": {
+    "accent": "#ffc9a3",
+    "second": "#ff6f91",
+    "base": "#5c0a26",
+    "text": "#ffffff"
+   },
+   "changes": {
+    "scene": {
+     "panel": {
+      "alpha": 70
+     }
+    }
+   }
+  }
+ ]
+}

@@ -220,27 +220,27 @@ fn usernotices() {
         (
             "subgift",
             "@id=u3;msg-id=subgift;msg-param-recipient-display-name=Zed;display-name=Ann;user-id=1",
-            json!({"id":"tw:u3","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит подписку → Zed"}}),
+            json!({"id":"tw:u3","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит подписку → Zed","gift":true}}),
         ),
         (
             "subgift without a recipient",
             "@id=u3b;msg-id=subgift;display-name=Ann;user-id=1",
-            json!({"id":"tw:u3b","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит подписку"}}),
+            json!({"id":"tw:u3b","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит подписку","gift":true}}),
         ),
         (
             "submysterygift, many",
             "@id=u4;msg-id=submysterygift;msg-param-mass-gift-count=5;display-name=Ann;user-id=1",
-            json!({"id":"tw:u4","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит 5 подписок"}}),
+            json!({"id":"tw:u4","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит 5 подписок","gift":true}}),
         ),
         (
             "submysterygift, one",
             "@id=u4b;msg-id=submysterygift;msg-param-mass-gift-count=1;display-name=Ann;user-id=1",
-            json!({"id":"tw:u4b","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит 1 подписку"}}),
+            json!({"id":"tw:u4b","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит 1 подписку","gift":true}}),
         ),
         (
             "submysterygift, few",
             "@id=u4c;msg-id=submysterygift;msg-param-mass-gift-count=22;display-name=Ann;user-id=1",
-            json!({"id":"tw:u4c","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит 22 подписки"}}),
+            json!({"id":"tw:u4c","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"sub","label":"Дарит 22 подписки","gift":true}}),
         ),
         (
             "giftpaidupgrade",
@@ -272,7 +272,18 @@ fn usernotices() {
             "any other kind shows the system message",
             r"@id=u9;msg-id=ritual;system-msg=Ann\sis\snew\shere;display-name=Ann :tmi.twitch.tv USERNOTICE #somechan :hello",
             json!({"id":"tw:u9","user":user(None,"Ann",json!([])),"parts":[{"t":"text","v":"hello"}],
-                "event":{"type":"sub","label":"Ann is new here"}}),
+                "event":{"type":"notice","label":"Ann is new here"}}),
+        ),
+        (
+            "a watch streak",
+            r"@id=u11;msg-id=viewermilestone;msg-param-category=watch-streak;msg-param-value=5;system-msg=Ann\swatched\s5\sconsecutive\sstreams!;display-name=Ann;user-id=1 :tmi.twitch.tv USERNOTICE #somechan :still here",
+            json!({"id":"tw:u11","user":user(Some("1"),"Ann",json!([])),"parts":[{"t":"text","v":"still here"}],
+                "event":{"type":"notice","label":"Смотрит подряд · 5 стримов"}}),
+        ),
+        (
+            "another milestone shows the system message",
+            r"@id=u12;msg-id=viewermilestone;msg-param-category=other;msg-param-value=5;system-msg=Ann\sdid\sit;display-name=Ann;user-id=1",
+            json!({"id":"tw:u12","user":user(Some("1"),"Ann",json!([])),"parts":[],"event":{"type":"notice","label":"Ann did it"}}),
         ),
     ];
     for (name, tags, mut want) in cases {
@@ -290,6 +301,20 @@ fn usernotices() {
         event_of(&format!("@id=u10;msg-id=ritual;display-name=Ann {SERVER} USERNOTICE #somechan :hello")).is_none()
     );
     assert!(event_of(&format!("@msg-id=sub;display-name=Ann {SERVER} USERNOTICE #somechan")).is_none());
+}
+
+#[test]
+fn the_last_emote_of_a_gigantified_message_is_big() {
+    let line = |id: &str| {
+        format!(
+            "@id=g1;msg-id={id};emotes=25:0-4,9-13;display-name=Ann;user-id=1 {ANN} PRIVMSG #somechan :Kappa hi Kappa!"
+        )
+    };
+    let kappa = json!({"t":"emote","name":"Kappa","url":KAPPA});
+    let big = json!({"t":"emote","name":"Kappa","url":KAPPA,"big":true});
+    let text = |v: &str| json!({"t":"text","v":v});
+    assert_eq!(wire(&line("gigantified-emote-message"))["parts"], json!([kappa, text(" hi "), big, text("!")]));
+    assert_eq!(wire(&line("highlighted-message"))["parts"], json!([kappa, text(" hi "), kappa, text("!")]));
 }
 
 #[test]

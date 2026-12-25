@@ -1,0 +1,293 @@
+{
+ "id": "sakura",
+ "group": "season",
+ "order": 20,
+ "name": {
+  "en": "Sakura",
+  "ru": "Сакура",
+  "uk": "Сакура"
+ },
+ "about": {
+  "en": "Petals drift on the wind, and the cards look like them",
+  "ru": "Лепестки летят по ветру, и карточки похожи на них",
+  "uk": "Пелюстки летять за вітром, і картки схожі на них"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 10,
+   "pad": 16
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "badges"
+   ],
+   "titleAt": "none",
+   "partGap": 8,
+   "bodyGap": 0,
+   "frame": {
+    "fit": "hug",
+    "alpha": 96,
+    "radius": 24,
+    "sharp": [
+     "topLeft",
+     "bottomRight"
+    ],
+    "sharpRadius": 5,
+    "padX": 20,
+    "padY": 12,
+    "border": 1.5,
+    "borderPaint": "accent",
+    "borderAlpha": 38
+   },
+   "badge": {
+    "size": 92
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "soft",
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 22,
+     "weight": 500,
+     "line": 132
+    }
+   },
+   "title": {
+    "face": {
+     "size": 22,
+     "weight": 600,
+     "paint": "text",
+     "line": 132
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 800,
+     "paint": "text",
+     "line": 130
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text",
+     "frame": {
+      "paint": "second",
+      "alpha": 100
+     },
+     "name": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onSecond"
+      }
+     },
+     "title": {
+      "face": {
+       "paint": "onSecond"
+      }
+     }
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "space",
+      "value"
+     ],
+     "frame": {
+      "paint": "accent",
+      "alpha": 100,
+      "washAlpha": 0,
+      "borderAlpha": 0
+     },
+     "name": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "onAccent"
+      }
+     },
+     "value": {
+      "face": {
+       "paint": "onAccent"
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "frame": {
+      "border": 2,
+      "borderPaint": "accent",
+      "borderAlpha": 100
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 260,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 160
+   },
+   "shift": 240
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   }
+  },
+  "scene": {
+   "air": {
+    "kind": "petals",
+    "count": 34,
+    "size": 21,
+    "speed": 55,
+    "wind": 40,
+    "paint": {
+     "any": [
+      "#ffb7cf",
+      "#ffd3e0",
+      "#ff9dbf"
+     ],
+     "by": "message"
+    },
+    "alpha": 95
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "white",
+   "name": {
+    "en": "White",
+    "ru": "Белая",
+    "uk": "Біла"
+   },
+   "colors": {
+    "accent": "#ff6f9f",
+    "second": "#ffd9e5",
+    "base": "#fffafc",
+    "text": "#4a2136"
+   },
+   "changes": {
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  },
+  {
+   "id": "pink",
+   "name": {
+    "en": "Pink",
+    "ru": "Розовая",
+    "uk": "Рожева"
+   },
+   "colors": {
+    "accent": "#ffffff",
+    "second": "#cb3d74",
+    "base": "#ff9cbd",
+    "text": "#3f0f26"
+   },
+   "changes": {
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  },
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночная",
+    "uk": "Нічна"
+   },
+   "colors": {
+    "accent": "#ff8fb5",
+    "second": "#6b3fa0",
+    "base": "#241236",
+    "text": "#fbeaf2"
+   }
+  },
+  {
+   "id": "mint",
+   "name": {
+    "en": "Mint",
+    "ru": "Мятная",
+    "uk": "М’ятна"
+   },
+   "colors": {
+    "accent": "#ff7fa8",
+    "second": "#bfe8d4",
+    "base": "#f2fffa",
+    "text": "#173d33"
+   },
+   "changes": {
+    "combo": {
+     "count": {
+      "paint": "text"
+     }
+    }
+   }
+  }
+ ]
+}

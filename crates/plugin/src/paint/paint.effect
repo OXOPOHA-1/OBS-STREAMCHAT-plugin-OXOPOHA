@@ -1,0 +1,634 @@
+// Draws the pictures `streamchat-draw` describes; the rules for renderers there are the ones
+// followed here. This is libobs' own dialect of HLSL, which it turns into GLSL by replacing words:
+//  * a number is never taken for a vector, and there are no casts, no `static const`, no `clip`;
+//  * the name of a struct member must not be the beginning of another one's;
+//  * a texture is read with one sampler only, and inside of branches with `SampleLevel`.
+
+uniform float4x4 ViewProj;
+uniform texture2d mask;
+uniform texture2d image;
+uniform texture2d ramps;
+// The size of the picture in pixels.
+uniform float2 size;
+// How far things fade out from the top, bottom, left and right edge of the window.
+uniform float4 fade;
+// Left, top, right, bottom, and how round it is: top left, top right, bottom left, bottom right.
+uniform float4 window;
+uniform float4 corners;
+
+sampler_state smooth_clamp {
+	Filter   = Linear;
+	AddressU = Clamp;
+	AddressV = Clamp;
+};
+
+// A gradient goes on with its first colour after its last one.
+sampler_state smooth_wrap {
+	Filter   = Linear;
+	AddressU = Wrap;
+	AddressV = Clamp;
+};
+
+struct QuadIn {
+	// x, y; how far a gradient is from being even (see `mesh.rs`), or the base of a pointer; w
+	float4 pos  : POSITION;
+	float4 tint : COLOR;
+	// The place in the texture, or the tip of a pointer; the place on the shape.
+	float4 spot : TEXCOORD0;
+	// Half the size of the shape, bend, line.
+	float4 form : TEXCOORD1;
+	// Kind, shape, fade and light in one number; the place on the gradient and its row; and what
+	// belongs together with z.
+	float4 sort : TEXCOORD2;
+	// The box a shadow belongs to: its middle, how much less it reaches to every side, its bend.
+	float4 hole : TEXCOORD3;
+};
+
+struct QuadOut {
+	float4 pos  : POSITION;
+	float4 tint : TEXCOORD0;
+	float4 spot : TEXCOORD1;
+	float4 form : TEXCOORD2;
+	// The place on the gradient, its row, and the two numbers that share their place.
+	float4 dye  : TEXCOORD3;
+	// Kind, shape, fade, light.
+	float4 sort : TEXCOORD4;
+	float4 hole : TEXCOORD5;
+	float  deep : TEXCOORD6;
+};
+
+QuadOut VSQuad(QuadIn q)
+{
+	QuadOut o;
+	o.pos = mul(float4(q.pos.xy, 0.0, 1.0), ViewProj) * q.pos.w;
+	o.tint = q.tint;
+	o.spot = q.spot;
+	o.form = q.form;
+	o.dye = float4(q.sort.yz, q.sort.w, q.pos.z);
+	float rest = q.sort.x;
+	float light = floor(rest / 128.0);
+	rest -= light * 128.0;
+	float faded = floor(rest / 64.0);
+	rest -= faded * 64.0;
+	float shape = floor(rest / 8.0);
+	o.sort = float4(rest - shape * 8.0, shape, faded, light / 255.0);
+	o.hole = q.hole;
+	o.deep = q.pos.w;
+	return o;
+}
+
+// The shapes. Each function gives the distance to the edge, negative inside, and the direction in
+// which it grows fastest.
+
+float2 side_of(float2 p)
+{
+	return float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+}
+
+float3 box_gap(float2 p, float2 h, float r)
+{
+	float2 q = abs(p) - h + float2(r, r);
+	if (q.x > 0.0 && q.y > 0.0) {
+		float far = length(q);
+		return float3(far - r, side_of(p) * q / far);
+	}
+	if (q.x > q.y)
+		return float3(q.x - r, 1.0, 0.0);
+	return float3(q.y - r, 0.0, 1.0);
+}
+
+// For shapes with straight sides: the largest distance to the lines the sides lie on, which is
+// the answer inside, ...
+float3 inner(float3 best, float2 p, float2 a, float2 normal)
+{
+	float d = dot(p - a, normal);
+	if (d > best.x)
+		return float3(d, normal);
+	return best;
+}
+
+// ... and the shortest way to one of the sides (squared), which is the answer outside.
+float3 outer(float3 best, float2 p, float2 a, float2 b)
+{
+	float2 along = b - a;
+	float2 way = p - a;
+	way -= along * saturate(dot(way, along) / max(dot(along, along), 0.00000001));
+	float d = dot(way, way);
+	if (d < best.x)
+		return float3(d, way);
+	return best;
+}
+
+float3 joined(float3 inside, float3 outside)
+{
+	if (inside.x <= 0.0)
+		return inside;
+	float far = sqrt(outside.x);
+	if (far < 0.000001)
+		return float3(0.0, inside.yz);
+	return float3(far, outside.yz / far);
+}
+
+float3 cut_gap(float2 p, float2 h, float cut)
+{
+	// The four quarters are alike.
+	float2 q = abs(p);
+	float2 a = float2(h.x - cut, h.y);
+	float2 b = float2(h.x, h.y - cut);
+	float3 inside = inner(float3(-1000000.0, 0.0, 1.0), q, a, float2(0.0, 1.0));
+	inside = inner(inside, q, b, float2(1.0, 0.0));
+	inside = inner(inside, q, a, float2(0.70710678, 0.70710678));
+	float3 outside = outer(float3(1000000000000.0, 0.0, 1.0), q, float2(0.0, h.y), a);
+	outside = outer(outside, q, a, b);
+	outside = outer(outside, q, b, float2(h.x, 0.0));
+	float3 gap = joined(inside, outside);
+	return float3(gap.x, gap.yz * side_of(p));
+}
+
+float3 slant_gap(float2 p, float2 h, float bend)
+{
+	float lean = clamp(bend * 0.5, -h.x, h.x);
+	float wide = h.x - abs(lean);
+	float2 normal = normalize(float2(max(h.y, 0.0001), lean));
+	// Turned by half a turn it is the same: only what is to the right matters.
+	if (dot(p, normal) < 0.0)
+		p = -p;
+	float2 a = float2(lean + wide, -h.y);
+	float2 b = float2(wide - lean, h.y);
+	float3 inside = inner(float3(-1000000.0, 0.0, 1.0), p, a, normal);
+	inside = inner(inside, p, a, float2(0.0, -1.0));
+	inside = inner(inside, p, b, float2(0.0, 1.0));
+	float3 outside = outer(float3(1000000000000.0, 0.0, 1.0), p, a, b);
+	outside = outer(outside, p, float2(lean - wide, -h.y), a);
+	outside = outer(outside, p, float2(-wide - lean, h.y), b);
+	return joined(inside, outside);
+}
+
+float3 hexagon_gap(float2 p, float2 h, float r)
+{
+	float2 q = abs(p);
+	float2 normal = normalize(float2(h.y * 0.5, max(h.x, 0.0001)));
+	// Everything within `r` of a smaller hexagon.
+	float far = normal.y * h.y - r;
+	float2 a = float2(0.0, far / normal.y);
+	float2 b = float2(h.x - r, (far - normal.x * (h.x - r)) / normal.y);
+	float3 inside = inner(float3(-1000000.0, 0.0, 1.0), q, a, normal);
+	inside = inner(inside, q, b, float2(1.0, 0.0));
+	float3 outside = outer(float3(1000000000000.0, 0.0, 1.0), q, a, b);
+	outside = outer(outside, q, b, float2(b.x, 0.0));
+	float3 gap = joined(inside, outside);
+	return float3(gap.x - r, gap.yz * side_of(p));
+}
+
+// The pointer goes on into the body: two shapes that only touch would show a line where they meet.
+float3 pointer_gap(float2 p, float2 tip, float2 base, float into)
+{
+	float2 along = tip - base;
+	float reach = length(along);
+	along /= reach;
+	float2 across = float2(-along.y, along.x);
+	float2 q = float2(dot(p - base, along), dot(p - base, across));
+	float turn = q.y < 0.0 ? -1.0 : 1.0;
+	q.y *= turn;
+	float wide = reach * 0.55;
+	float2 a = float2(reach, 0.0);
+	float2 b = float2(0.0, wide);
+	float2 c = float2(-into, wide);
+	float3 inside = inner(float3(-1000000.0, 0.0, 1.0), q, a, float2(0.48191874, 0.87621590));
+	inside = inner(inside, q, b, float2(0.0, 1.0));
+	inside = inner(inside, q, c, float2(-1.0, 0.0));
+	float3 outside = outer(float3(1000000000000.0, 0.0, 1.0), q, a, b);
+	outside = outer(outside, q, b, c);
+	outside = outer(outside, q, c, float2(-into, 0.0));
+	float3 gap = joined(inside, outside);
+	return float3(gap.x, along * gap.y + across * (gap.z * turn));
+}
+
+// `h` is half the size of the shape.
+float3 shape_gap(QuadOut v, float2 p, float2 h, float bend)
+{
+	if (v.sort.y < 0.5)
+		return box_gap(p, h, bend);
+	if (v.sort.y < 1.5)
+		return cut_gap(p, h, bend);
+	if (v.sort.y < 2.5)
+		return slant_gap(p, h, bend);
+	if (v.sort.y < 3.5)
+		return hexagon_gap(p, h, bend);
+	float3 body = box_gap(p, h, bend);
+	float3 pointer = pointer_gap(p, v.spot.xy, v.dye.zw, min(h.x, h.y));
+	if (pointer.x < body.x)
+		return pointer;
+	return body;
+}
+
+float faded(float2 at)
+{
+	float4 from = float4(at.y - window.y, window.w - at.y, at.x - window.x, window.z - at.x);
+	float4 v = saturate(from / max(fade, float4(0.0001, 0.0001, 0.0001, 0.0001)));
+	v = v * v * (float4(3.0, 3.0, 3.0, 3.0) - 2.0 * v);
+	float2 h = (window.zw - window.xy) * 0.5;
+	float2 p = at - window.xy - h;
+	float bend = p.y < 0.0 ? (p.x < 0.0 ? corners.x : corners.y) : (p.x < 0.0 ? corners.z : corners.w);
+	return v.x * v.y * v.z * v.w * saturate(0.5 - box_gap(p, h, bend).x);
+}
+
+// One pixel, measured across the edge. `right` and `down` are the ways to the pixels next to it.
+float across(float3 gap, float2 right, float2 down)
+{
+	return max(length(float2(dot(right, gap.yz), dot(down, gap.yz))), 0.000001);
+}
+
+float4 PSQuad(QuadOut v) : TARGET
+{
+	float kind = v.sort.x;
+	float2 p = v.spot.zw;
+	// How the place on the shape changes to the next pixel. Graphics cards only compare neighbours,
+	// which is not exact for tilted quads; divided by the depth everything changes evenly.
+	float3 even = float3(p, 1.0) / v.deep;
+	float3 right = ddx(even);
+	float3 down = ddy(even);
+	right.xy = (right.xy - p * right.z) * v.deep;
+	down.xy = (down.xy - p * down.z) * v.deep;
+	float cover;
+	if (kind > 2.5 && kind < 3.5) {
+		cover = mask.SampleLevel(smooth_clamp, v.spot.xy, 0.0).r;
+	} else {
+		float3 gap = shape_gap(v, p, v.form.xy, v.form.z);
+		float px = across(gap, right.xy, down.xy);
+		if (kind < 0.5 || (kind > 3.5 && kind < 4.5))
+			cover = saturate(0.5 - gap.x / px);
+		else if (kind < 1.5)
+			cover = saturate(0.5 - gap.x / px) - saturate(0.5 - (gap.x + v.form.w) / px);
+		else
+			cover = 1.0 / (1.0 + exp(clamp(1.7 * gap.x / v.form.w, -40.0, 40.0)));
+		if (kind > 4.5) {
+			// A shadow ends where its box begins, or the other way round.
+			gap = shape_gap(v, p - v.hole.xy, max(v.form.xy - v.hole.zz, float2(0.0, 0.0)), v.hole.w);
+			float inside = saturate(0.5 - gap.x / across(gap, right.xy, down.xy));
+			if (kind < 5.5)
+				cover *= 1.0 - inside;
+			else
+				cover = (1.0 - cover) * inside;
+		}
+	}
+	float4 c = v.tint;
+	if (v.dye.y >= 0.0) {
+		float at = v.dye.x;
+		if (v.sort.y < 3.5)
+			at += v.dye.z * v.dye.w;
+		c *= ramps.SampleLevel(smooth_wrap, float2(at, v.dye.y), 0.0);
+	}
+	c = float4(c.rgb * c.a, c.a);
+	if (kind > 3.5 && kind < 4.5)
+		c *= image.SampleLevel(smooth_clamp, v.spot.xy, 0.0);
+	if (v.sort.z > 0.5)
+		cover *= faded(v.pos.xy);
+	c *= cover;
+	c.a *= 1.0 - v.sort.w;
+	return c;
+}
+
+technique Quads
+{
+	pass
+	{
+		vertex_shader = VSQuad(q);
+		pixel_shader  = PSQuad(v);
+	}
+}
+
+// The lens. Every pixel of the result looks for the place in the picture it shows.
+
+// From pixels of the screen to pixels of the picture.
+uniform float4 tilt_x;
+uniform float4 tilt_y;
+uniform float4 tilt_w;
+uniform float curve;
+// How far, how tight, where it is.
+uniform float4 wave;
+// How often a strip is torn off, how far at the most, how high a strip is.
+uniform float4 torn;
+uniform int torn_beat;
+uniform float blocks;
+uniform float split;
+// Hue and grey in one matrix.
+uniform float4 turn_r;
+uniform float4 turn_g;
+uniform float4 turn_b;
+// What is left of the dark lines, how strong the grain is, what is left of everything.
+uniform float4 finish;
+uniform int grain_beat;
+
+struct FullIn {
+	float4 pos : POSITION;
+};
+
+struct FullOut {
+	float4 pos : POSITION;
+};
+
+FullOut VSFull(FullIn f)
+{
+	FullOut o;
+	o.pos = mul(float4(f.pos.xyz, 1.0), ViewProj);
+	return o;
+}
+
+// `streamchat_draw::chance`.
+float chance(uint x, uint y)
+{
+	uint n = (x * uint(0x9E3779B1u)) ^ (y * uint(0x85EBCA77u));
+	n = n ^ (n >> 15u);
+	n = n * uint(0x2C1B3C6Du);
+	n = n ^ (n >> 12u);
+	n = n * uint(0x297A2D39u);
+	n = n ^ (n >> 15u);
+	return float(n >> 8u) / 16777216.0;
+}
+
+// How far the line `y` is moved to the right.
+float moved(float y)
+{
+	// Few graphics cards are exact about the sine of a large number.
+	float far = wave.x * sin(frac((y * wave.y + wave.z) / 6.28318531) * 6.28318531);
+	if (torn.x > 0.0) {
+		uint strip = uint(max(y / torn.z, 0.0));
+		uint beat = uint(torn_beat);
+		if (chance(strip, beat) < torn.x)
+			far += (chance(strip, beat + 91u) - 0.5) * torn.y;
+	}
+	return far;
+}
+
+// The picture seen at a place of the screen, both in pixels. Half a pixel around it, it fades to
+// nothing.
+float4 seen(float2 at)
+{
+	// The little extra is for places exactly between two blocks.
+	if (blocks > 0.0)
+		at = (floor(at / blocks + float2(0.00001, 0.00001)) + float2(0.5, 0.5)) * blocks;
+	at.x -= moved(at.y);
+	if (curve != 0.0) {
+		float2 c = at * 2.0 / size - float2(1.0, 1.0);
+		c *= 1.0 + curve * 0.25 * dot(c, c);
+		at = (c + float2(1.0, 1.0)) * 0.5 * size;
+	}
+	float3 from = float3(at, 1.0);
+	float w = dot(tilt_w.xyz, from);
+	if (w <= 0.0)
+		return float4(0.0, 0.0, 0.0, 0.0);
+	at = float2(dot(tilt_x.xyz, from), dot(tilt_y.xyz, from)) / w;
+	float2 rim = saturate(at + float2(0.5, 0.5)) * saturate(size - at + float2(0.5, 0.5));
+	return image.SampleLevel(smooth_clamp, at / size, 0.0) * (rim.x * rim.y);
+}
+
+float4 seen_split(float2 at)
+{
+	float4 c = seen(at);
+	if (split != 0.0) {
+		c.r = seen(at - float2(split, 0.0)).r;
+		c.b = seen(at + float2(split, 0.0)).b;
+	}
+	return c;
+}
+
+float4 finished(float4 c, float2 at)
+{
+	float3 rgb = saturate(float3(dot(turn_r.xyz, c.rgb), dot(turn_g.xyz, c.rgb), dot(turn_b.xyz, c.rgb)));
+	if (frac(floor(at.y * 0.5) * 0.5) > 0.25)
+		rgb *= finish.x;
+	if (finish.y > 0.0) {
+		uint beat = uint(grain_beat);
+		float grain = chance(uint(at.x) + beat * 1013u, uint(at.y) + beat * 1619u) - 0.5;
+		grain *= finish.y * c.a;
+		rgb = saturate(rgb + float3(grain, grain, grain));
+	}
+	return float4(rgb, c.a) * finish.z;
+}
+
+// Everything at once, when nothing glows.
+float4 PSLens(FullOut v) : TARGET
+{
+	return finished(seen_split(v.pos.xy), v.pos.xy);
+}
+
+technique Lens
+{
+	pass
+	{
+		vertex_shader = VSFull(f);
+		pixel_shader  = PSLens(v);
+	}
+}
+
+// With a glow the steps are apart: what is seen, a small copy of it, that one out of focus, and
+// all of it together.
+float4 PSSeen(FullOut v) : TARGET
+{
+	return seen_split(v.pos.xy);
+}
+
+technique Seen
+{
+	pass
+	{
+		vertex_shader = VSFull(f);
+		pixel_shader  = PSSeen(v);
+	}
+}
+
+// A picture is made smaller and put out of focus in steps, each of which adds up pixels that lie
+// next to each other: from `sum_first` on, `sum_scale` pixels further for every pixel of the
+// result, `sum_step` for every one that is added.
+uniform float2 sum_scale;
+uniform float2 sum_first;
+uniform float2 sum_step;
+uniform int sum_count;
+// From where to where there is a picture, along the way, and the size of the texture it is in.
+uniform float2 sum_within;
+uniform float2 sum_room;
+// How much they count: how fast it falls, where the middle is, and a factor. With a factor there
+// is nothing around the picture, without one nobody knows what there is: then the others count
+// more.
+uniform float4 sum_bell;
+// 1 for a canvas, which is black where it is transparent. 0 for what is put in front of something
+// else later.
+uniform float solid;
+
+float to_light(float v)
+{
+	return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4);
+}
+
+float to_number(float v)
+{
+	return v <= 0.0031308 ? v * 12.92 : 1.055 * pow(v, 1.0 / 2.4) - 0.055;
+}
+
+// OBS multiplies colours with their alpha as light. For a blur that has to be done with the
+// numbers of sRGB, as everything else.
+float4 taken(float4 c)
+{
+	c.a = max(c.a, solid);
+	if (c.a > 0.0 && c.a < 1.0) {
+		float3 v = min(float3(to_light(c.r), to_light(c.g), to_light(c.b)) / c.a, float3(1.0, 1.0, 1.0));
+		c.rgb = float3(to_number(v.r), to_number(v.g), to_number(v.b)) * c.a;
+	}
+	return c;
+}
+
+float4 given(float4 c)
+{
+	if (c.a > 0.0 && c.a < 1.0) {
+		float3 v = c.rgb / c.a;
+		v = float3(to_light(v.r), to_light(v.g), to_light(v.b)) * c.a;
+		c.rgb = float3(to_number(v.r), to_number(v.g), to_number(v.b));
+	}
+	return c;
+}
+
+// How much the pixel number `i` counts. The outermost ones may be there only in part.
+float counted(int i, float2 at)
+{
+	float far = float(i) - sum_bell.y;
+	float along = dot(at, sum_step);
+	return exp(sum_bell.x * far * far) * saturate(min(along - sum_within.x, sum_within.y - along) + 0.5);
+}
+
+float4 added(float2 at_pixel, bool scenery)
+{
+	float2 first = floor(at_pixel) * sum_scale + sum_first + float2(0.5, 0.5);
+	float4 sum = float4(0.0, 0.0, 0.0, 0.0);
+	float total = 0.0;
+	// Two pixels at a time: read at the right place between them, they are mixed already. Only
+	// colours that have to be changed before that are read one by one.
+	int stride = (scenery && solid < 0.5) ? 1 : 2;
+	for (int i = 0; i < sum_count; i += stride) {
+		float2 at = first + sum_step * float(i);
+		float one = counted(i, at);
+		float other = (stride > 1 && i + 1 < sum_count) ? counted(i + 1, at + sum_step) : 0.0;
+		float both = one + other;
+		at += sum_step * (other / max(both, 0.000001));
+		float4 c = image.SampleLevel(smooth_clamp, at / sum_room, 0.0);
+		if (scenery)
+			c = taken(c);
+		sum += c * both;
+		total += both;
+	}
+	return sum * (sum_bell.z > 0.0 ? sum_bell.z : 1.0 / max(total, 0.000001));
+}
+
+float4 PSSum(FullOut v) : TARGET
+{
+	return added(v.pos.xy, false);
+}
+
+technique Sum
+{
+	pass
+	{
+		vertex_shader = VSFull(f);
+		pixel_shader  = PSSum(v);
+	}
+}
+
+// The first step, when the picture is what is behind the chat.
+float4 PSBehind(FullOut v) : TARGET
+{
+	return added(v.pos.xy, true);
+}
+
+technique Behind
+{
+	pass
+	{
+		vertex_shader = VSFull(f);
+		pixel_shader  = PSBehind(v);
+	}
+}
+
+// Pixels of the picture per pixel of the small one, which has one empty pixel more on each side,
+// and the size of its texture.
+uniform float glow_side;
+uniform float2 glow_size;
+uniform float glow;
+
+// `mask` is the small picture here.
+float4 PSGlow(FullOut v) : TARGET
+{
+	float2 at = v.pos.xy;
+	float4 c = image.SampleLevel(smooth_clamp, at / size, 0.0);
+	float2 small_at = (at / glow_side + float2(1.0, 1.0)) / glow_size;
+	float3 light = mask.SampleLevel(smooth_clamp, small_at, 0.0).rgb * glow;
+	return finished(float4(saturate(c.rgb + light), c.a), at);
+}
+
+technique Glow
+{
+	pass
+	{
+		vertex_shader = VSFull(f);
+		pixel_shader  = PSGlow(v);
+	}
+}
+
+// Frosted glass, drawn where the source is: `image` is a copy of the scene there, `mask` the panes.
+// The copy out of focus:
+uniform texture2d blurred;
+// The part of the source that is drawn: left, top, width, height, all of it being 1.
+uniform float4 part;
+// Where the copy begins in the scene and its size; `sum_room` is the size of its texture.
+uniform float4 scene;
+// Where the copy begins in the small picture and the size of its texture; pixels of the scene per
+// pixel of it.
+uniform float4 small;
+uniform float small_side;
+uniform float vivid;
+
+struct PaneIn {
+	float4 pos   : POSITION;
+	float2 place : TEXCOORD0;
+};
+
+struct PaneOut {
+	float4 pos   : POSITION;
+	float2 place : TEXCOORD0;
+};
+
+PaneOut VSPane(PaneIn p)
+{
+	PaneOut o;
+	o.pos = mul(float4(p.pos.xyz, 1.0), ViewProj);
+	o.place = part.xy + p.place * part.zw;
+	return o;
+}
+
+float4 PSFrost(PaneOut v) : TARGET
+{
+	float2 at = v.pos.xy - scene.xy;
+	float pane = mask.SampleLevel(smooth_clamp, v.place, 0.0).a;
+	// Everything else stays as it is.
+	if (pane <= 0.0 || at.x < 0.0 || at.y < 0.0 || at.x > scene.z || at.y > scene.w)
+		discard;
+	float4 raw = image.SampleLevel(smooth_clamp, at / sum_room, 0.0);
+	float4 sharp = taken(raw);
+	float4 soft = blurred.SampleLevel(smooth_clamp, (at / small_side + small.xy) / small.zw, 0.0);
+	float3 c = soft.rgb / max(soft.a, 0.0001);
+	float grey = dot(c, float3(0.2126, 0.7152, 0.0722));
+	c = saturate(float3(grey, grey, grey) + (c - float3(grey, grey, grey)) * vivid);
+	float4 seen_through = given(lerp(sharp, float4(c * soft.a, soft.a), pane));
+	// Nothing changes the transparency of a canvas: nobody sees it.
+	if (solid > 0.5)
+		seen_through.a = raw.a;
+	return seen_through;
+}
+
+technique Frost
+{
+	pass
+	{
+		vertex_shader = VSPane(p);
+		pixel_shader  = PSFrost(v);
+	}
+}

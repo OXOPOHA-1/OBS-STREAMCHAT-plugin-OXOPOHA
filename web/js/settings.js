@@ -1,46 +1,44 @@
-// Settings page shell. Contract: the design notes ("ui-design", kept outside this repository), "Settings sections".
+// Settings page shell: one event stream for the whole page (released while the page is hidden), live copies of the
+// engine's state handed to the pages as `ctx`, navigation by #<page>, a quiet "Saved" tick, an offline banner that clears
+// itself, and the first steps.
 //
-// One event stream for the whole page (released while the page is hidden), live copies of the
-// engine state handed to sections as `ctx`, navigation by #<section>, a sidebar at 720 px and
-// wider and a compact section picker below that (the page also lives inside a 300-420 px dock),
-// a quiet "Saved" tick, an offline banner that clears itself, and the first-run flow.
+// Six areas. From 720 px on they stand in a sidebar; in a narrower window (the dock is 300-420 px wide) the start page
+// "home" leads to them and every page has a way back. The area "order" has pages of its own.
 //
-// Sections are js/settings/<id>.js files loaded in SECTIONS order; a missing file is skipped.
-// A section file calls:
-//   Settings.register({ id, order?, icon?, titleKey?, descKey?, keywordsKey?, areas?: [...],
-//                       css?: false, mount(el, ctx), unmount?() })
+// Pages are js/settings/<id>.js files; a missing file is skipped. A file calls, for each page in it:
+//   Settings.register({ id, icon?, titleKey?, descKey?, keywordsKey?, areas?: [...], css?: false, quiet?: true, mount(el, ctx), unmount?(), visit?(place) })
 //   - areas: extra dictionary areas (locale/<lang>/<area>.json) loaded before the first mount.
 //   - css: css/settings-<id>.css is linked unless `css: false`.
+//   - quiet: true = the description is for lists of pages only and does not stand on the page itself.
 // ctx (a fresh one per mount; its subscriptions end with the mount):
 //   app, prefs, filters, config, accounts, styles, appInfo, statuses (array),
-//   chatSources (array of {id, name, scenes, width, height, style, selected})  -- live getters
+//   chatSources (array of {id, name, scenes, width, height, style, selected}, null = not known yet)  -- live getters
 //   on(name, fn)       name: app | prefs | dock | filters | config | accounts | styles | status |
-//                      sources | clients | modlog | me | online | offline | lang | init ; fn(value, raw)
+//                      sources | clients | modlog | me | desk | online | offline | lang | init ; fn(value, raw)
 //   setFilters(patch, ruleOps?) setPrefs(patch) setConfig(patch) setApp(patch) -> Promise<result>
 //                      (they show the "Saved" tick on success and an error toast on failure)
 //                      setConfig(patch, {quiet:true}) leaves showing an error to the caller
 //   refresh()          re-read config, prefs and /api/app (e.g. after restoring a backup)
+//   loadSources()      re-read the chats in OBS
 //   saved()            show the tick yourself (e.g. after a call the shell does not wrap)
-//   dirty(bool)        the section holds unsaved input: navigation asks first
 //   ask({title, text, buttons:[{label, value, kind:'primary'|'danger'|''}]}) -> Promise<value|null>
 //   confirm({title, text, ok, danger}) -> Promise<bool>
-//   go(id)  has(id)  h(tag, attrs?, children?)  icon(name, size?)  embedded  pid  online
+//   go(id, place?)     opens another page, whose "back" then returns here
+//   at                 the place on the page that was asked for: '' or a name the page knows; asked for later: visit(place)
+//   has(id)  h(tag, attrs?, children?)  icon(name, size?)  embedded  pid  online
 (function () {
   'use strict';
 
-  const SECTIONS = ['channels', 'accounts', 'stream', 'styles', 'filters', 'replacements', 'antispam',
-    'commands', 'mentions', 'dockprefs', 'advanced', 'about'];
-  const GROUPS = [
-    { key: 'settings.group.connect', ids: ['channels', 'accounts'] },
-    { key: 'settings.group.stream', ids: ['stream', 'styles'] },
-    { key: 'settings.group.filters', ids: ['filters', 'replacements', 'antispam', 'commands', 'mentions'] },
-    { key: 'settings.group.app', ids: ['dockprefs', 'advanced', 'about'] },
-  ];
-  const ALIAS = { dock: 'dockprefs' };
-  const ICON = { channels: 'link', accounts: 'user', stream: 'screen', styles: 'palette', filters: 'filter',
-    replacements: 'image', antispam: 'shield', commands: 'hash', mentions: 'at', dockprefs: 'message',
-    advanced: 'sliders', about: 'info' };
-  const WIDE = 720;
+  const AREAS = ['channels', 'look', 'order', 'dockprefs', 'desk', 'program'];
+  const UNDER = { order: ['filters', 'replacements', 'antispam', 'commands', 'mentions', 'people'] };
+  // The files, in the order in which they run.
+  const FILES = ['home', 'channels', 'look', 'filters', 'replacements', 'antispam', 'commands', 'mentions', 'people',
+    'dockprefs', 'desk', 'program'];
+  // Pages of earlier versions, and other names for a page.
+  const ALIAS = { dock: 'dockprefs', accounts: 'channels', stream: 'look/obs', styles: 'look', advanced: 'program', about: 'program' };
+  const ICON = { channels: 'link', look: 'palette', order: 'shield', filters: 'filter', replacements: 'image', antispam: 'layers',
+    commands: 'hash', mentions: 'at', people: 'eye-off', dockprefs: 'message', desk: 'screen', program: 'gear' };
+  const wide = window.matchMedia('(min-width: 720px)');
 
   const params = new URLSearchParams(location.search);
   const embedded = params.get('embedded') === '1';
@@ -102,7 +100,7 @@
 
   // ---------- registry ----------
   const defs = new Map();
-  let current = null; // { id, def, el, ctx, dirty }
+  let current = null; // { id, def, el, ctx }
 
   function register(def) {
     if (!def || typeof def.id !== 'string' || typeof def.mount !== 'function') {
@@ -128,8 +126,17 @@
     const name = def && def.icon && Icons.has(def.icon) ? def.icon : ICON[id] || 'gear';
     return name;
   }
-  function available() {
-    return SECTIONS.filter(id => defs.has(id));
+  const parentOf = id => Object.keys(UNDER).find(p => UNDER[p].includes(id)) || null;
+  const areas = () => AREAS.filter(id => defs.has(id));
+  const under = id => (UNDER[id] || []).filter(x => defs.has(x));
+  // Pages a word leads to: by their names, descriptions and keywords.
+  function find(query) {
+    const hay = id => {
+      const def = defs.get(id);
+      const words = (def && def.keywordsKey) || 'settings.keywords.' + id;
+      return (titleOf(id) + ' ' + descOf(id) + ' ' + (I18n.has(words) ? I18n.t(words) : '')).toLowerCase();
+    };
+    return [].concat(...areas().map(id => (UNDER[id] ? under(id) : [id]))).filter(id => hay(id).includes(query));
   }
 
   // ---------- saving, with the quiet tick ----------
@@ -156,6 +163,7 @@
       state.filters = r.filters;
       emit('filters', state.filters, { origin: PID });
       showSaved();
+      if (r.warn) Api.toast(r.warn, { kind: 'info', duration: 9000 }); // a picture could not be downloaded
     } else reportFailure(r);
     return r;
   }
@@ -173,14 +181,34 @@
 
   // Sends only what changed: the engine keeps every list that is not in the request, so a stale
   // copy of the channels in this page can never overwrite newer ones.
+  let configRev = 0; // grows around every save, so that a slower read cannot bring back old values
   async function setConfig(patch, opts) {
+    configRev++;
     const r = await Api.post('/api/config', Object.assign({}, patch));
+    configRev++;
     if (r && r.ok !== false && r.config) {
       state.config = r.config;
       emit('config', state.config, r);
       showSaved();
     } else if (!(opts && opts.quiet && r && r.error && !r.offline)) reportFailure(r);
     return r;
+  }
+
+  async function loadConfig() {
+    const rev = configRev;
+    const cfg = await Api.get('/api/config');
+    if (rev !== configRev || !cfg || cfg.offline || cfg.ok === false) return;
+    // Mostly nothing moved: forms are left alone then.
+    const same = JSON.stringify(cfg) === JSON.stringify(state.config);
+    state.config = cfg;
+    if (!same) emit('config', cfg);
+  }
+  // The event stream does not carry the channel lists, only their traces (names, statuses).
+  // Another page may have changed them: read them again.
+  let configTimer = 0;
+  function configMoved() {
+    clearTimeout(configTimer);
+    configTimer = setTimeout(loadConfig, 400);
   }
 
   async function setApp(patch) {
@@ -190,6 +218,23 @@
       showSaved();
     } else reportFailure(r);
     return r;
+  }
+
+  // ---------- channels ----------
+  const PLATFORMS = ['youtube', 'twitch', 'kick'];
+  const ADDRESS = /^(@|https?:\/\/|[\w-]+(\.[\w-]+)+\/)/i;
+
+  // Channels typed into one field: separated by commas or line breaks. Spaces separate only
+  // addresses ("@one @two"). "Red Cat" stays one entry, which is then reported as wrong; cut in
+  // two it could name the channels of two strangers.
+  function splitChannels(text) {
+    const out = [];
+    for (const piece of String(text || '').split(/[,\r\n]+/)) {
+      const words = piece.split(/\s+/).filter(Boolean);
+      if (words.length > 1 && words.every(w => ADDRESS.test(w))) out.push(...words);
+      else if (words.length) out.push(words.join(' '));
+    }
+    return out;
   }
 
   // ---------- dialogs ----------
@@ -232,7 +277,7 @@
   }
 
   // ---------- ctx ----------
-  function makeCtx(id) {
+  function makeCtx(id, at) {
     const offs = [];
     const ctx = {
       get app() { return state.app; },
@@ -250,10 +295,12 @@
       on(name, fn) { const off = listen(name, fn); offs.push(off); return off; },
       setFilters, setPrefs, setConfig, setApp,
       refresh: fetchState,
+      loadSources,
       saved: showSaved,
-      dirty(flag) { if (current && current.id === id) current.dirty = !!flag; },
       ask, confirm,
-      go,
+      at,
+      // `back`: the place of this page that "back" returns to.
+      go(to, place, back) { leading = id + (back ? '/' + back : ''); go(to, place); },
       has: sid => defs.has(sid),
       h, icon,
       toast: Api.toast,
@@ -263,61 +310,35 @@
   }
 
   // ---------- navigation ----------
+  // The address: #<page>, or #<page>/<place on it>.
+  function address() {
+    const raw = (location.hash || '').replace(/^#/, '').trim();
+    const [id, at] = (ALIAS[raw] || raw).split('/');
+    return { id, at: at || '' };
+  }
   function wanted() {
-    const raw = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim();
-    const id = ALIAS[raw] || raw;
-    const list = available();
-    return list.includes(id) ? id : list[0];
+    const { id } = address();
+    if (defs.has(id) && !(id === 'home' && wide.matches)) return id;
+    if (!wide.matches) return 'home';
+    const c = state.config || {};
+    return PLATFORMS.concat('youtubeVideos').some(k => (c[k] || []).length) ? 'look' : 'channels';
   }
 
-  function go(id) {
-    const target = ALIAS[id] || id;
+  function go(id, at) {
+    const target = (ALIAS[id] || id) + (at ? '/' + at : '');
     if (('#' + target) === location.hash) route();
     else location.hash = target;
   }
 
-  let routing = false;
-  async function route() {
-    if (routing || !ready()) return;
+  let cameFrom = ''; // the page whose own link led here: "back" returns to it
+  let leading = ''; // the same for the page that is about to open
+  function route() {
+    if (steps || !ready()) return; // the first steps cover the page: nothing opens behind them
     const id = wanted();
     if (!id) return;
-    if (current && current.id === id) return;
-    if (current && current.dirty) {
-      routing = true;
-      const ok = await leaveDirty();
-      routing = false;
-      if (!ok) {
-        history.replaceState(null, '', '#' + current.id);
-        renderNav();
-        return;
-      }
-    }
-    mount(id);
-  }
-
-  // Asks what to do with unsaved input. Resolves true when it is fine to leave.
-  async function leaveDirty() {
-    const def = current && current.def;
-    const v = await ask({
-      title: I18n.t('settings.unsaved.title'),
-      text: I18n.t('settings.unsaved.text'),
-      buttons: [
-        { label: I18n.t('settings.unsaved.discard'), value: 'discard', kind: 'ghost' },
-        { label: I18n.t('common.cancel'), value: null, kind: '' },
-        { label: I18n.t('common.save'), value: 'save', kind: 'primary', focus: true },
-      ],
-    });
-    if (v === 'discard') {
-      current.dirty = false;
-      try { if (def && def.discard) def.discard(); } catch (e) { console.error(e); }
-      return true;
-    }
-    if (v === 'save' && def && typeof def.save === 'function') {
-      const ok = await def.save();
-      if (ok) current.dirty = false;
-      return !!ok;
-    }
-    return false;
+    const { at } = address();
+    if (!current || current.id !== id) mount(id, at);
+    else if (at && current.def.visit) current.def.visit(at);
   }
 
   function unmountCurrent() {
@@ -327,19 +348,20 @@
     current = null;
   }
 
-  function mount(id) {
+  function mount(id, at) {
     unmountCurrent();
+    [cameFrom, leading] = [leading, ''];
     const def = defs.get(id);
     const content = $('content');
     content.textContent = '';
     const head = h('div.st-head', [h('h1.st-h1', { text: titleOf(id) })]);
-    const desc = descOf(id);
+    const desc = def.quiet ? '' : descOf(id); // quiet: the page needs no line about itself
     if (desc) head.appendChild(h('p.st-desc', { text: desc }));
     else head.classList.add('nodesc');
     const el = h('section.st-section', { dataset: { section: id } });
     content.append(head, el);
-    const ctx = makeCtx(id);
-    current = { id, def, el, ctx, dirty: false };
+    const ctx = makeCtx(id, at || '');
+    current = { id, def, el, ctx };
     try {
       def.mount(el, ctx);
     } catch (e) {
@@ -348,10 +370,9 @@
       el.appendChild(h('div.empty', [icon('alert', 24), h('p', { i18n: 'settings.sectionFailed' }),
         h('button.btn', { type: 'button', i18n: 'common.retry', on: { click: () => mount(id) } })]));
     }
-    $('title').textContent = titleOf(id);
     document.title = titleOf(id) + ' · ' + I18n.t('common.app.name');
     renderNav();
-    renderPicker();
+    renderTop();
     if (content.scrollTop) content.scrollTop = 0;
     window.scrollTo(0, 0);
   }
@@ -363,66 +384,37 @@
     mount(id);
   }
 
-  // ---------- sidebar, picker, search ----------
+  // ---------- sidebar, the bar on top, search ----------
   let query = '';
-  function matches(id) {
-    if (!query) return true;
-    const def = defs.get(id);
-    let hay = titleOf(id) + ' ' + descOf(id);
-    const kk = (def && def.keywordsKey) || 'settings.keywords.' + id;
-    if (I18n.has(kk)) hay += ' ' + I18n.t(kk);
-    return hay.toLowerCase().includes(query);
+  function navItem(id, sub) {
+    const a = h('a.st-nav-item' + (sub ? '.sub' : ''), { href: '#' + id }, [sub ? null : icon(iconOf(id), 18), h('span', { text: titleOf(id) })]);
+    if ((current ? current.id : wanted()) === id) a.setAttribute('aria-current', 'page');
+    return a;
   }
-
   function renderNav() {
     const nav = $('nav');
     nav.textContent = '';
-    let shown = 0;
-    for (const g of GROUPS) {
-      const ids = g.ids.filter(id => defs.has(id) && matches(id));
-      if (!ids.length) continue;
-      const list = h('div.st-nav-group', { role: 'group', 'aria-label': I18n.t(g.key) },
-        [h('div.st-nav-label', { text: I18n.t(g.key), 'aria-hidden': 'true' })]);
-      for (const id of ids) {
-        const a = h('a.st-nav-item', { href: '#' + id }, [icon(iconOf(id), 18), h('span', { text: titleOf(id) })]);
-        if ((current ? current.id : wanted()) === id) a.setAttribute('aria-current', 'page');
-        list.appendChild(a);
-        shown++;
-      }
-      nav.appendChild(list);
+    if (query) {
+      const found = find(query);
+      nav.append(...(found.length ? found.map(id => navItem(id)) : [h('p.st-nav-empty.hint', { i18n: 'common.empty.noResults' })]));
+      return;
     }
-    if (!shown) nav.appendChild(h('p.st-nav-empty.hint', { i18n: 'common.empty.noResults' }));
+    for (const id of areas()) {
+      nav.appendChild(navItem(id));
+      const pages = under(id);
+      if (pages.length) nav.appendChild(h('div.st-nav-sub', { role: 'group', 'aria-label': titleOf(id) }, pages.map(x => navItem(x, true))));
+    }
   }
 
-  function renderPicker() {
-    const p = $('picker');
-    p.textContent = '';
+  // In a narrow window every page has a way back; inside the dock there is also the way to the chat.
+  function renderTop() {
     const id = current ? current.id : wanted();
-    p.hidden = !id;
-    if (!id) return;
-    p.append(icon(iconOf(id), 18), h('span.st-picker-text', { text: titleOf(id) }), icon('chevron-down', 16));
-    p.setAttribute('aria-label', I18n.t('settings.picker', { section: titleOf(id) }));
+    $('back').hidden = wide.matches || id === 'home';
+    $('title').textContent = titleOf(id);
   }
-
-  function openPicker() {
-    const items = [];
-    for (const g of GROUPS) {
-      const ids = g.ids.filter(id => defs.has(id));
-      if (!ids.length) continue;
-      items.push({ heading: I18n.t(g.key) });
-      for (const id of ids) {
-        items.push({ label: titleOf(id), icon: iconOf(id), run: () => go(id) });
-      }
-    }
-    const m = Api.menu($('picker'), items, { align: 'start', label: I18n.t('settings.sections'), focus: false });
-    // Mark and focus the open section.
-    const cur = current ? titleOf(current.id) : '';
-    let focusEl = null;
-    for (const b of m.el.querySelectorAll('.menu-item')) {
-      if (b.textContent === cur) { b.classList.add('st-current'); b.setAttribute('aria-current', 'page'); focusEl = b; }
-    }
-    const f = focusEl || m.el.querySelector('.menu-item');
-    if (f) f.focus();
+  function goBack() {
+    const [id, at] = (cameFrom || parentOf(current && current.id) || 'home').split('/');
+    go(id, at);
   }
 
   function wireChrome() {
@@ -438,47 +430,46 @@
         if (first) { e.preventDefault(); location.hash = first.getAttribute('href'); }
       }
     });
-    $('picker').addEventListener('click', openPicker);
-    if (embedded) {
-      const back = $('back');
-      back.hidden = false;
-      document.body.classList.add('st-embedded');
-      back.addEventListener('click', closeEmbedded);
+    $('back').addEventListener('click', goBack);
+    for (const b of document.querySelectorAll('.st-close')) {
+      b.hidden = !embedded;
+      b.addEventListener('click', toChat);
     }
-    window.addEventListener('hashchange', route);
-    window.addEventListener('beforeunload', e => {
-      if (current && current.dirty) { e.preventDefault(); e.returnValue = ''; }
+    if (embedded) document.body.classList.add('st-embedded');
+    wide.addEventListener('change', () => {
+      renderNav();
+      renderTop();
+      if (current && current.id === 'home' && wide.matches) { history.replaceState(null, '', location.pathname + location.search); route(); }
     });
+    window.addEventListener('hashchange', route);
   }
 
   function renderChrome() {
     const back = $('back');
     back.textContent = '';
-    back.append(icon('chevron-left', 18), h('span', { i18n: 'settings.backToChat' }));
+    back.appendChild(icon('chevron-left', 20));
+    back.title = I18n.t('common.back');
+    back.setAttribute('aria-label', I18n.t('common.back'));
+    for (const b of document.querySelectorAll('.st-close')) {
+      b.textContent = '';
+      b.appendChild(icon('close', 18));
+      b.title = I18n.t('settings.backToChat');
+      b.setAttribute('aria-label', I18n.t('settings.backToChat'));
+    }
     $('side').setAttribute('aria-label', I18n.t('settings.sections'));
     const v = state.app && state.app.version;
     $('ver').textContent = v ? 'v' + v : '';
     I18n.apply(document.body);
   }
 
-  async function closeEmbedded() {
-    if (current && current.dirty && !(await leaveDirty())) return;
+  function toChat() {
     try { window.parent.postMessage({ type: 'close-settings' }, location.origin); } catch (e) { /* not framed */ }
-  }
-
-  // ---------- theme ----------
-  function applyTheme() {
-    const host = state.app && state.app.host;
-    let light;
-    if (host && host.kind === 'obs' && typeof host.dark === 'boolean') light = !host.dark;
-    else if (!host && /OBS\//.test(navigator.userAgent)) light = false; // inside OBS: dark until told
-    else light = !!(window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
-    if (light) document.documentElement.setAttribute('data-theme', 'light');
-    else document.documentElement.removeAttribute('data-theme');
   }
 
   // ---------- offline banner ----------
   let bannerTimer = 0;
+  const PATIENCE = 6000; // next to a game everything starts slowly: a late first answer is no bad news yet
+  const begunAt = Date.now();
   function setOnline(on) {
     state.online = on;
     clearTimeout(bannerTimer);
@@ -487,10 +478,7 @@
       emit('online', true);
     } else {
       // A short reconnect (e.g. OBS busy for a second) does not deserve a banner.
-      if (!state.initSeen) {
-        document.body.classList.remove('st-booting');
-        showBanner('offline');
-      } else bannerTimer = setTimeout(() => showBanner('offline'), 1500);
+      bannerTimer = setTimeout(() => showBanner('offline'), state.initSeen ? 1500 : Math.max(0, begunAt + PATIENCE - Date.now()));
       emit('offline', false);
     }
   }
@@ -507,15 +495,31 @@
     } else if (kind === 'update') {
       b.append(h('div.notice.info', [icon('info', 18), h('div.grow', h('span', { i18n: 'common.newVersion' })),
         h('button.btn.small', { type: 'button', i18n: 'common.reload', on: { click: () => location.reload() } })]));
+    } else if (kind === 'release') {
+      const version = state.app.update;
+      b.append(h('div.notice.info', { role: 'status' }, [icon('info', 18), h('div.grow', h('span', { text: I18n.t('settings.release', { version }) })),
+        h('button.btn.small', { type: 'button', i18n: 'settings.release.open', on: { click: openReleases } }),
+        h('button.btn.small.ghost.icon', { type: 'button', 'aria-label': I18n.t('common.close'), title: I18n.t('common.close'), on: { click: () => { Api.release.hide(version); hideBanner('release'); } } }, icon('close', 16))]));
     }
     b.hidden = false;
     if (!ready()) renderWaiting();
+  }
+  async function openReleases() {
+    const r = await Api.post('/api/host/open', { what: 'releases' });
+    if (!r || r.ok === false) Api.toast((r && r.error) || I18n.t('common.error.generic'), { kind: 'error' });
+  }
+  // A newer version is out. What says that something is wrong comes first.
+  function releaseNews() {
+    const news = state.app && Api.release.fresh(state.app.update);
+    if (news && (!bannerKind || bannerKind === 'release')) showBanner('release');
+    else if (!news) hideBanner('release');
   }
   function hideBanner(kind) {
     if (bannerKind !== kind) return;
     bannerKind = '';
     $('banner').hidden = true;
     $('banner').textContent = '';
+    if (kind !== 'release') releaseNews();
   }
 
   // ---------- loading ----------
@@ -523,7 +527,7 @@
     return new Promise(resolve => {
       const s = document.createElement('script');
       s.src = src;
-      s.async = false; // keep SECTIONS order of execution
+      s.async = false; // they run in the order of FILES
       s.onload = () => resolve(true);
       s.onerror = () => { s.remove(); resolve(false); };
       document.body.appendChild(s);
@@ -538,27 +542,31 @@
   }
 
   async function loadSections() {
-    await Promise.all(SECTIONS.map(id => loadScript('/js/settings/' + id + '.js')));
-    const areas = new Set();
-    for (const id of SECTIONS) {
-      const def = defs.get(id);
-      if (!def) continue;
-      (def.areas || []).forEach(a => areas.add(a));
-      if (def.css !== false && !['channels', 'accounts', 'stream', 'dockprefs', 'advanced', 'about'].includes(id)) {
-        loadCss('/css/settings-' + id + '.css');
-      }
+    await Promise.all(FILES.map(id => loadScript('/js/settings/' + id + '.js')));
+    const words = new Set();
+    for (const [id, def] of defs) {
+      (def.areas || []).forEach(a => words.add(a));
+      if (def.css !== false) loadCss('/css/settings-' + id + '.css');
     }
-    if (areas.size) await I18n.load(Array.from(areas));
+    if (words.size) await I18n.load(Array.from(words));
+    pagesIn = true;
   }
 
   async function fetchState() {
-    const [cfg, prefs, info] = await Promise.all([Api.get('/api/config'), Api.get('/api/prefs'), Api.get('/api/app')]);
-    if (cfg && !cfg.offline && cfg.ok !== false) { state.config = cfg; emit('config', cfg); }
+    const [prefs, info] = await Promise.all([Api.get('/api/prefs'), Api.get('/api/app'), loadConfig()]);
     if (prefs && !prefs.offline && prefs.ok !== false) { state.prefs = prefs; emit('prefs', prefs); }
     if (info && !info.offline && info.ok !== false) { state.appInfo = info; emit('appInfo', info); }
   }
 
-  const ready = () => !!(state.initSeen && state.config && state.prefs);
+  async function loadSources() {
+    const r = await Api.get('/api/chat-sources');
+    if (!r || !Array.isArray(r.sources)) return;
+    state.chatSources = r.sources;
+    emit('sources', r.sources, r);
+  }
+
+  let pagesIn = false; // the files of the pages have run
+  const ready = () => !!(pagesIn && state.initSeen && state.config && state.prefs);
 
   function renderWaiting() {
     if (current) return;
@@ -582,11 +590,13 @@
     if (d.styles) state.styles = d.styles;
     if (Array.isArray(d.chatSources)) state.chatSources = d.chatSources;
     if (d.dock && state.prefs) state.prefs.dock = d.dock;
+    Theme.set(d.dock);
     state.statuses = new Map((d.statuses || []).map(s => [s.key, s]));
     state.initSeen = true;
-    applyTheme();
+    Theme.host(state.app.host);
     checkBuild(d.build);
     if (!first && state.app.lang && state.app.lang !== I18n.lang) I18n.setLang(state.app.lang);
+    releaseNews();
     if (first) {
       start();
     } else {
@@ -611,9 +621,10 @@
     init: onInit,
     app(d) {
       state.app = Object.assign({}, state.app, d);
-      if (d.host) applyTheme();
+      if (d.host) Theme.host(state.app.host);
       if (d.lang && d.lang !== I18n.lang) I18n.setLang(d.lang);
-      if (d.firstRun === false) closeFirstRun();
+      if (d.firstRun === false) closeFirstSteps(); // done in another window
+      if ('update' in d) releaseNews();
       emit('app', state.app, d);
     },
     accounts(d) { state.accounts = d; emit('accounts', d); },
@@ -633,7 +644,8 @@
     dock(d) {
       if (!state.prefs) return;
       state.prefs.dock = d.dock || {};
-      if (d.origin !== PID) { emit('dock', state.prefs.dock, d); emit('prefs', state.prefs, d); }
+      // What this page has changed it shows already ("Your chat panel" does, while a colour is still being chosen).
+      if (d.origin !== PID) { Theme.set(state.prefs.dock); emit('dock', state.prefs.dock, d); emit('prefs', state.prefs, d); }
     },
     settings(d) {
       const s = d && d.settings;
@@ -651,14 +663,18 @@
       }
       if (changed) emit('prefs', state.prefs, d);
     },
-    status(d) { state.statuses.set(d.key, d); emit('status', Array.from(state.statuses.values()), d); },
-    'status-drop'(d) { state.statuses.delete(d.key); emit('status', Array.from(state.statuses.values()), d); },
+    status(d) {
+      if (!state.statuses.has(d.key) && d.platform !== 'app') configMoved();
+      state.statuses.set(d.key, d);
+      emit('status', Array.from(state.statuses.values()), d);
+    },
+    'status-drop'(d) { configMoved(); state.statuses.delete(d.key); emit('status', Array.from(state.statuses.values()), d); },
     clients(d) { state.clients = d; emit('clients', d); },
-    me(d) { state.me = d.me || []; emit('me', state.me); },
+    me(d) { configMoved(); state.me = d.me || []; emit('me', state.me); },
     modlog(d) { emit('modlog', d); },
     nav(d) {
       const to = String((d && d.to) || '');
-      const m = /^settings#([\w-]+)$/.exec(to);
+      const m = /^settings#([\w/-]+)$/.exec(to);
       if (m) go(m[1]);
     },
     $open() { setOnline(true); },
@@ -668,8 +684,8 @@
   // ---------- start ----------
   let started = false;
   async function start() {
+    await begun; // the first event may be here before the pages and the settings are
     if (!ready()) {
-      // init arrived before /api/config answered (or the engine went away): wait a bit.
       await fetchState();
       if (!ready()) { renderWaiting(); return; }
     }
@@ -678,47 +694,69 @@
     renderChrome();
     renderNav();
     document.body.classList.remove('st-booting');
-    if (state.app && state.app.firstRun && !embeddedSkipFirstRun()) openFirstRun();
+    if (state.app && state.app.firstRun && !embeddedSkipFirstRun()) openFirstSteps();
     route();
   }
   // The dock shows the first run itself when it embeds the page with firstrun=0.
   const embeddedSkipFirstRun = () => params.get('firstrun') === '0';
 
+  let begun = null;
   async function boot() {
-    applyTheme();
-    try { await I18n.load(['common', 'settings']); } catch (e) { console.error(e); }
+    // What does not need each other is asked for at once: next to a game and a stream every wait counts.
+    const texts = I18n.load(['common', 'settings']).catch(e => console.error(e));
+    begun = Promise.all([texts, loadSections(), fetchState()]);
+    await texts;
     wireChrome();
     renderChrome();
     renderWaiting();
-    await loadSections();
-    renderNav();
-    renderPicker();
-    await fetchState();
     Api.events({ kind: 'panel', history: 0, releaseWhenHidden: true }, handlers);
     // Without the engine the page still shows itself, with the banner.
-    setTimeout(() => {
-      document.body.classList.remove('st-booting');
-      if (!state.online && !bannerKind) showBanner('offline');
-    }, 2500);
+    setTimeout(() => document.body.classList.remove('st-booting'), 2500);
+    setTimeout(() => { if (!state.online && !bannerKind) showBanner('offline'); }, PATIENCE);
+    await begun;
+    renderNav();
+    renderTop();
     I18n.onchange(() => {
       renderChrome();
       renderNav();
-      renderPicker();
+      renderTop();
       if (bannerKind) showBanner(bannerKind);
       if (current) {
-        $('title').textContent = titleOf(current.id);
-        // Keep typed input: the channels section keeps its draft across remounts.
         remount();
       }
-      if (frState) renderFirstRun();
       emit('lang', I18n.lang);
     });
   }
 
-  // =====================================================================================
-  // First run: three steps before anything else. Skip or Done ends it for good.
-  // =====================================================================================
-  let frState = null; // { step, inputs: {youtube, twitch, kick}, saving }
+  // ---------- the first steps (js/first-steps.js): before anything else, until they are done or skipped ----------
+  let steps = null; // { stop, ctx } while they cover the page
+  function openFirstSteps() {
+    const host = $('firstrun');
+    host.hidden = false;
+    $('app').setAttribute('aria-hidden', 'true');
+    $('app').inert = true;
+    const ctx = makeCtx('firstrun');
+    steps = { ctx, stop: () => {} };
+    steps.stop = window.FirstSteps.create({ ctx, host, finish }).stop;
+    // Ends in the chat. With a channel that cannot be read: on the page that says why.
+    function finish(wrong) {
+      if (state.app) state.app.firstRun = false;
+      closeFirstSteps();
+      if (wrong) go('channels');
+      else if (embedded) toChat();
+    }
+  }
+  function closeFirstSteps() {
+    if (!steps) return;
+    steps.stop();
+    steps.ctx._dispose();
+    steps = null;
+    $('firstrun').hidden = true;
+    $('app').removeAttribute('aria-hidden');
+    $('app').inert = false;
+    route();
+    $('content').focus({ preventScroll: true });
+  }
 
   // Ready sizes of a chat source, in pixels of a 1920×1080 scene (the engine scales them to the scene in use).
   const CHAT_SIZES = [
@@ -727,261 +765,6 @@
     { v: 'tall', w: 500, h: 950, key: 'settings.stream.size.tall' },
     { v: 'wide', w: 800, h: 300, key: 'settings.stream.size.wide' },
   ];
-  const frSize = () => CHAT_SIZES.find(x => x.v === frState.size) || CHAT_SIZES[1];
-
-  // Size tiles of step 2. Before the chat is added they choose its size; with one chat in OBS
-  // they resize it, so the person sees the difference on the scene at once.
-  function frSizes(n) {
-    const box = h('div.st-layouts.st-fr-sizes', { role: 'radiogroup', 'aria-labelledby': 'frSizeT' });
-    for (const it of CHAT_SIZES) {
-      const input = h('input', { type: 'radio', name: 'frSize', value: it.v, checked: (!n || frState.added) && it.v === frState.size });
-      input.addEventListener('change', () => { frState.size = it.v; if (n) frResize(it); });
-      const scale = 34 / Math.max(it.w, it.h);
-      const shape = h('span.st-size-shape', { 'aria-hidden': 'true' });
-      shape.style.width = Math.round(it.w * scale) + 'px';
-      shape.style.height = Math.round(it.h * scale) + 'px';
-      box.appendChild(h('label.st-layout', [input, h('span.st-layout-tile', [
-        h('span.st-size-frame', shape),
-        h('span.st-layout-name', { i18n: it.key }),
-        h('span.st-size-px', { text: it.w + '×' + it.h }),
-      ])]));
-    }
-    return h('div.st-fr-size', [h('p.st-layout-title#frSizeT', { i18n: 'settings.stream.size.title' }), box]);
-  }
-
-  async function frResize(it) {
-    const list = await Api.get('/api/chat-sources');
-    const all = list && Array.isArray(list.sources) ? list.sources : [];
-    if (all.length !== 1) return;
-    const r = await Api.post('/api/chat-sources', { id: all[0].id, width: it.w, height: it.h });
-    if (r && r.ok !== false) Api.toast(I18n.t('settings.stream.chats.sized', { name: all[0].name, w: it.w, h: it.h }), { kind: 'ok' });
-    else Api.toast((r && r.error) || I18n.t('common.error.generic'), { kind: 'error' });
-  }
-
-  function openFirstRun() {
-    frState = { step: 0, draft: null, saving: false, added: false, size: 'standard' };
-    const cfg = state.config || {};
-    frState.draft = {
-      youtube: (cfg.youtube || []).join(', '),
-      twitch: (cfg.twitch || []).join(', '),
-      kick: (cfg.kick || []).join(', '),
-    };
-    $('firstrun').hidden = false;
-    $('app').setAttribute('aria-hidden', 'true');
-    $('app').inert = true;
-    renderFirstRun();
-    frOffs.push(listen('status', () => { if (frState && frState.step === 0) renderFrStatuses(); }));
-    frOffs.push(listen('app', () => { if (frState && frState.step === 1) renderFirstRun(); }));
-    frOffs.push(listen('filters', () => { if (frState && frState.step === 2) syncFrToggles(); }));
-  }
-  const frOffs = [];
-
-  function closeFirstRun() {
-    if (!frState) return;
-    frState = null;
-    frOffs.forEach(f => f());
-    frOffs.length = 0;
-    const fr = $('firstrun');
-    fr.hidden = true;
-    fr.textContent = '';
-    $('app').removeAttribute('aria-hidden');
-    $('app').inert = false;
-    if (current) remount();
-    const c = $('content');
-    if (c) c.focus({ preventScroll: true });
-  }
-
-  async function finishFirstRun() {
-    const r = await Api.post('/api/app', { firstRunDone: true });
-    if (r && r.ok === false) { Api.toast(r.error || I18n.t('common.error.save'), { kind: 'error' }); return; }
-    if (state.app) state.app.firstRun = false;
-    closeFirstRun();
-  }
-
-  const splitList = s => String(s || '').split(/[\s,]+/).map(x => x.trim()).filter(Boolean);
-
-  function frDraftFromInputs() {
-    const fr = $('firstrun');
-    for (const p of ['youtube', 'twitch', 'kick']) {
-      const inp = fr.querySelector('input[name="' + p + '"]');
-      if (inp) frState.draft[p] = inp.value;
-    }
-  }
-
-  function frChanged() {
-    const cfg = state.config || {};
-    return ['youtube', 'twitch', 'kick'].some(p => splitList(frState.draft[p]).join('\n') !== (cfg[p] || []).join('\n'));
-  }
-
-  async function frNext() {
-    if (!frState || frState.saving) return;
-    if (frState.step === 0) {
-      frDraftFromInputs();
-      if (frChanged()) {
-        frState.saving = true;
-        renderFirstRun();
-        const r = await setConfig({
-          youtube: splitList(frState.draft.youtube), twitch: splitList(frState.draft.twitch), kick: splitList(frState.draft.kick),
-        });
-        if (!frState) return;
-        frState.saving = false;
-        if (!r || r.ok === false) { renderFirstRun(); return; }
-        // "Save and next" does both: one press, no second one on the same step.
-      }
-    }
-    if (frState.step < 2) { frState.step++; renderFirstRun(); }
-    else finishFirstRun();
-  }
-
-  function frBack() {
-    if (!frState || frState.step === 0) return;
-    frState.step--;
-    renderFirstRun();
-  }
-
-  function renderFrStatuses() {
-    const box = document.getElementById('frStatuses');
-    if (!box) return;
-    box.textContent = '';
-    const list = Array.from(state.statuses.values()).filter(s => s.platform !== 'app');
-    for (const s of list) {
-      const st = s.state === 'ok' ? 'ok' : s.state === 'error' ? 'danger' : 'warn';
-      box.appendChild(h('li.st-status', [
-        h('span.st-dot.' + st, { 'aria-hidden': 'true' }),
-        Icons.platform(s.platform, { size: 16 }),
-        h('span.st-status-name.ellipsis', { text: s.channel || Icons.platformName(s.platform) }),
-        h('span.st-status-text', { text: s.text || '' }),
-      ]));
-    }
-    box.hidden = !list.length;
-  }
-
-  function syncFrToggles() {
-    const f = state.filters || {};
-    const a = document.getElementById('frCensor');
-    const b = document.getElementById('frCombo');
-    if (a) a.checked = !!(f.censor && f.censor.enabled);
-    if (b) b.checked = !!(f.antispam && f.antispam.combo && f.antispam.combo !== 'off');
-  }
-
-  function renderFirstRun() {
-    const fr = $('firstrun');
-    if (!frState) return;
-    if (frState.step === 0 && fr.querySelector('input[name="youtube"]')) frDraftFromInputs();
-    fr.textContent = '';
-    const step = frState.step;
-    const dots = h('ol.st-fr-dots', { 'aria-hidden': 'true' },
-      [0, 1, 2].map(i => h('li', { class: i < step ? 'done' : i === step ? 'on' : '' })));
-    const counter = h('span.st-fr-step', { text: I18n.t('settings.firstRun.step', { n: step + 1, total: 3 }) });
-    const skip = h('button.btn.ghost.small', { type: 'button', i18n: 'settings.firstRun.skip', on: { click: finishFirstRun } });
-    const top = h('div.st-fr-top', [h('div.st-fr-progress', [dots, counter]), skip]);
-    const body = h('div.st-fr-body');
-    const app = state.app || {};
-    const host = app.host || {};
-
-    if (step === 0) {
-      body.append(h('h1#frTitle', { i18n: 'settings.firstRun.s1.title' }), h('p.st-fr-lead', { i18n: 'settings.firstRun.s1.text' }));
-      const fields = h('div.st-fr-fields');
-      const ph = { youtube: 'settings.channels.ph.youtube', twitch: 'settings.channels.ph.twitch', kick: 'settings.channels.ph.kick' };
-      for (const p of ['youtube', 'twitch', 'kick']) {
-        const id = 'fr-' + p;
-        const input = h('input.input', { id, name: p, type: 'text', autocomplete: 'off', spellcheck: 'false',
-          placeholder: I18n.t(ph[p]), value: frState.draft[p] || '',
-          on: { keydown: e => { if (e.key === 'Enter') { e.preventDefault(); frNext(); } } } });
-        fields.appendChild(h('div.field', [
-          h('label.st-plat-label', { for: id }, [Icons.platform(p, { size: 16, label: false }), h('span', { text: Icons.platformName(p) })]),
-          input]));
-      }
-      body.appendChild(fields);
-      body.appendChild(h('p.hint', { i18n: 'settings.channels.ytAuto' }));
-      body.appendChild(h('ul#frStatuses.st-status-list', { hidden: true }));
-    } else if (step === 1) {
-      body.append(h('h1#frTitle', { i18n: 'settings.firstRun.s2.title' }), h('p.st-fr-lead', { i18n: 'settings.firstRun.s2.text' }));
-      const n = Number(app.sources) || 0;
-      if (host.can_add_source) {
-        if (n <= 1) body.appendChild(frSizes(n));
-        // One primary button: "Add" while there is no chat source yet, "Next" afterwards.
-        const add = h('button.btn.block.st-fr-add' + (n ? '' : '.primary'), { type: 'button' }, [icon('plus', 18), h('span', { i18n: 'settings.stream.add' })]);
-        add.addEventListener('click', async () => {
-          add.disabled = true;
-          const sz = frSize();
-          const r = await Api.post('/api/host/add-source', { width: sz.w, height: sz.h });
-          add.disabled = false;
-          if (r && r.ok !== false) { frState.added = true; Api.toast(I18n.t('settings.stream.added'), { kind: 'ok' }); renderFirstRun(); }
-          else Api.toast((r && r.error) || I18n.t('common.error.generic'), { kind: 'error' });
-        });
-        body.appendChild(add);
-      } else {
-        body.appendChild(h('div.notice', [icon('info', 18), h('div.grow', h('span', { i18n: 'settings.stream.manualAdd' }))]));
-      }
-      body.appendChild(h('p.st-fr-count', [icon(n ? 'check' : 'screen', 16),
-        h('span', { text: n ? I18n.n('settings.stream.sources', n) : I18n.t('settings.stream.noSources') })]));
-      if (n) body.lastChild.classList.add('ok');
-      const test = h('button.btn.ghost.small', { type: 'button' }, [icon('test', 16), h('span', { i18n: 'settings.stream.test' })]);
-      test.addEventListener('click', async () => {
-        const r = await Api.post('/api/test', {});
-        if (r && r.ok !== false) Api.toast(I18n.t('settings.stream.testSent'), { kind: 'ok' });
-        else Api.toast((r && r.error) || I18n.t('common.error.generic'), { kind: 'error' });
-      });
-      body.appendChild(h('div.st-fr-row', [test, h('span.hint', { i18n: 'settings.firstRun.s2.testHint' })]));
-    } else {
-      body.append(h('h1#frTitle', { i18n: 'settings.firstRun.s3.title' }), h('p.st-fr-lead', { i18n: 'settings.firstRun.s3.text' }));
-      const tour = h('ul.st-fr-tour', [
-        h('li', [icon('message', 18), h('span', { i18n: 'settings.firstRun.s3.read' })]),
-        h('li', [icon('more', 18), h('span', { i18n: 'settings.firstRun.s3.menu' })]),
-        h('li', [icon('gear', 18), h('span', { i18n: 'settings.firstRun.s3.gear' })]),
-      ]);
-      body.appendChild(tour);
-      const toggles = h('div.card.tight.st-fr-toggles');
-      const mk = (id, titleKey, hintKey, onChange) => {
-        const input = h('input.switch', { type: 'checkbox', id });
-        input.addEventListener('change', () => onChange(input));
-        return h('div.row.st-sw', [h('label.row-label', { for: id }, [h('span.title', { i18n: titleKey }), h('span.hint', { i18n: hintKey })]),
-          h('div.row-control', input)]);
-      };
-      toggles.append(
-        mk('frCensor', 'settings.firstRun.censor', 'settings.firstRun.censorHint', async input => {
-          const r = await setFilters({ censor: { enabled: input.checked } });
-          if (!r || r.ok === false) syncFrToggles();
-        }),
-        mk('frCombo', 'settings.firstRun.combo', 'settings.firstRun.comboHint', async input => {
-          const r = await setFilters({ antispam: { combo: input.checked ? 'count' : 'off' } });
-          if (!r || r.ok === false) syncFrToggles();
-        }));
-      body.appendChild(toggles);
-    }
-
-    const foot = h('div.st-fr-foot');
-    if (step > 0) foot.appendChild(h('button.btn.ghost', { type: 'button', i18n: 'common.back', on: { click: frBack } }));
-    foot.appendChild(h('span.grow'));
-    let nextKey = step === 2 ? 'common.done' : 'common.next';
-    if (step === 0 && frChanged()) nextKey = 'settings.firstRun.saveNext';
-    const addFirst = step === 1 && host.can_add_source && !(Number(app.sources) > 0);
-    const next = h('button.btn' + (addFirst ? '' : '.primary'), { type: 'button', on: { click: frNext } });
-    if (frState.saving) { next.classList.add('busy'); next.append(h('span.spinner'), h('span', { i18n: 'common.saving' })); }
-    else append(next, [h('span', { i18n: nextKey }), step < 2 ? icon('chevron-right', 16) : null]);
-    foot.appendChild(next);
-
-    const card = h('div.st-fr-card', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'frTitle' }, [top, body, foot]);
-    fr.appendChild(card);
-    if (step === 0) {
-      renderFrStatuses();
-      // The button label follows the inputs: "Save and continue" once something changed.
-      for (const inp of fr.querySelectorAll('input[name]')) {
-        inp.addEventListener('input', () => {
-          frDraftFromInputs();
-          const label = next.querySelector('span');
-          if (label && !frState.saving) label.textContent = I18n.t(frChanged() ? 'settings.firstRun.saveNext' : 'common.next');
-        });
-      }
-    }
-    if (step === 2) syncFrToggles();
-    // Focus moves to the step's heading (a screen reader reads it; no ring on a button).
-    const title = fr.querySelector('#frTitle');
-    if (title) title.tabIndex = -1;
-    const focus = step === 0 ? fr.querySelector('input[name="youtube"]') : title;
-    if (focus && !frState.saving) setTimeout(() => focus.focus({ preventScroll: true }), 0);
-  }
 
   // ---------- public ----------
   window.Settings = {
@@ -990,8 +773,10 @@
     h,
     icon,
     go,
+    splitChannels,
+    // What the start page and the page "order" are made of.
+    nav: { areas, under, parent: parentOf, find, title: titleOf, desc: descOf, icon: iconOf },
     get embedded() { return embedded; },
-    sections: SECTIONS.slice(),
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

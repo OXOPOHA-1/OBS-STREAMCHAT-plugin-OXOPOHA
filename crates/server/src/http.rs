@@ -1,19 +1,19 @@
-//! The local web server: pages, the event stream and the JSON API (see the design notes ("api-v2", kept outside this repository)).
+//! The local web server: pages, the event stream and the JSON API.
 //!
 //! It listens on the loopback interface only. Every request must name this server in its `Host`
 //! header (which defeats DNS rebinding), and requests that change something must look like they
 //! come from our own pages (which defeats cross-site form posts): a JSON content type, and an
-//! `Origin`, when present, that is this server.
+//! `Origin`, when present, that is this server. WebSockets get the same `Origin` check, because the
+//! browser lets any page open one. No reply may be shown inside a frame of another site.
 
-use std::convert::Infallible;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
 use axum::Router;
-use axum::body::{Body, Bytes};
-use axum::extract::{DefaultBodyLimit, Query, Request, State};
+use axum::body::Bytes;
+use axum::extract::{DefaultBodyLimit, Request, State};
 use axum::http::header::{
-    CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_TYPE, ETAG, HOST, IF_NONE_MATCH, ORIGIN, USER_AGENT,
-    X_CONTENT_TYPE_OPTIONS,
+    CACHE_CONTROL, CONTENT_DISPOSITION, CONTENT_SECURITY_POLICY, CONTENT_TYPE, ETAG, HOST, IF_NONE_MATCH, ORIGIN,
+    X_CONTENT_TYPE_OPTIONS, X_FRAME_OPTIONS,
 };
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
@@ -21,15 +21,15 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use serde_json::{Map, Value, json};
 use streamchat_core::ChatSize;
-use streamchat_core::hub::{ClientInfo, ClientKind, FeatureError, HideSel};
+use streamchat_core::hub::{FeatureError, HideSel};
 use streamchat_core::i18n::{self, Lang};
 use streamchat_core::look;
 use streamchat_core::{t, tn};
 
 use crate::app::Shared;
 use crate::assets;
-use crate::config::{channel_list, clean_dock};
-use crate::styles::{Styles, style_view};
+use crate::config::{FIRST_KEYS, HIDDEN_MAX, channel_list, clean_dock};
+use crate::proxy;
 
 type App = State<Arc<Shared>>;
 
@@ -38,11 +38,11 @@ const SMALL: usize = 200_000;
 
 pub fn router(shared: Arc<Shared>) -> Router {
     Router::new()
-        .route("/events", get(events))
+        .route("/events", get(crate::wire::events))
         .route("/api/app", get(app_get).post(app_post))
         .route("/api/prefs", get(prefs_get).post(prefs_post))
-        .route("/api/styles", get(styles_get).post(styles_post))
         .route("/api/overlay", get(overlay_get))
+        .route("/api/fonts", get(fonts_get))
         .route("/api/config", get(config_get).post(config_post))
         .route("/api/clear", post(clear))
         .route("/api/hide", post(hide))
@@ -53,6 +53,10 @@ pub fn router(shared: Arc<Shared>) -> Router {
         .merge(crate::http_engine::routes())
         .merge(crate::chat_sources::routes())
         .merge(crate::desk::routes())
+        .merge(crate::samples::routes())
+        .merge(crate::stage_socket::routes())
+        .merge(crate::stills::routes())
+        .merge(crate::styles::api::routes())
         .merge(crate::uploads::routes())
         .merge(crate::backup::routes())
         .merge(crate::diag::routes())
@@ -69,26 +73,55 @@ fn is_this_server(authority: &str, port: u16) -> bool {
     p.parse() == Ok(port) && matches!(host, "127.0.0.1" | "localhost" | "[::1]")
 }
 
-async fn guard(State(shared): App, req: Request, next: Next) -> Response {
+/// Whether the request comes from one of our own pages, or from something that is not a page.
+fn own_origin(headers: &HeaderMap, port: u16) -> bool {
+    match headers.get(ORIGIN) {
+        None => true,
+        Some(o) => {
+            o.to_str().ok().and_then(|o| o.strip_prefix("http://")).is_some_and(|rest| is_this_server(rest, port))
+        }
+    }
+}
+
+/// Another site cannot read the answers, but it could take a place among the docks or make the engine work. It may only
+/// link to our pages. Not every program that asks says where it comes from.
+fn is_from_elsewhere(headers: &HeaderMap, path: &str) -> bool {
+    let said = |name| headers.get(name).and_then(|v| v.to_str().ok());
+    let link = said("sec-fetch-mode") == Some("navigate");
+    let page = !["/api/", "/events", "/stage"].iter().any(|not| path.starts_with(not));
+    said("sec-fetch-site").is_some_and(|site| !matches!(site, "same-origin" | "none")) && !(link && page)
+}
+
+async fn guard(state: App, req: Request, next: Next) -> Response {
+    let mut res = admit(state, req, next).await;
+    // A page of another site must not lay ours under the pointer and collect the clicks. The pages
+    // that frame each other (previews, the settings inside the dock) are all from this server.
+    let h = res.headers_mut();
+    h.append(CONTENT_SECURITY_POLICY, HeaderValue::from_static("frame-ancestors 'self'"));
+    h.insert(X_FRAME_OPTIONS, HeaderValue::from_static("SAMEORIGIN"));
+    res
+}
+
+async fn admit(State(shared): App, req: Request, next: Next) -> Response {
     let headers = req.headers();
     let host_ok = headers.get(HOST).and_then(|v| v.to_str().ok()).is_some_and(|h| is_this_server(h, shared.port));
     if !host_ok {
         return (StatusCode::FORBIDDEN, "Forbidden").into_response();
     }
     match *req.method() {
-        Method::GET | Method::HEAD => {}
+        Method::GET | Method::HEAD => {
+            if !own_origin(headers, shared.port) || is_from_elsewhere(headers, req.uri().path()) {
+                return (StatusCode::FORBIDDEN, "Forbidden").into_response();
+            }
+        }
         Method::POST => {
-            let origin_ok = match headers.get(ORIGIN).and_then(|v| v.to_str().ok()) {
-                None => true,
-                Some(o) => o.strip_prefix("http://").is_some_and(|rest| is_this_server(rest, shared.port)),
-            };
             // A content type that browsers cannot send cross-site without asking first.
             let ctype = headers.get(CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_ascii_lowercase();
             let type_ok = ctype.starts_with("application/json")
                 || ctype.starts_with("application/zip")
                 || ctype.starts_with("application/x-zip-compressed")
                 || ctype.starts_with("image/");
-            if !origin_ok || !type_ok {
+            if !own_origin(headers, shared.port) || !type_ok {
                 return (StatusCode::FORBIDDEN, "Forbidden").into_response();
             }
         }
@@ -118,7 +151,7 @@ pub(crate) fn body_object(bytes: &Bytes) -> Map<String, Value> {
     }
 }
 
-fn origin_of(body: &Map<String, Value>) -> Option<String> {
+pub(crate) fn origin_of(body: &Map<String, Value>) -> Option<String> {
     body.get("origin").and_then(Value::as_str).map(|s| s.chars().take(64).collect())
 }
 
@@ -131,8 +164,10 @@ async fn static_file(State(shared): App, req: Request) -> Response {
     let Some(file) = assets::resolve(req.uri().path()) else {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     };
-    let lang = i18n::lang().code();
-    let Some(asset) = assets::load(&file, &shared.build, lang) else {
+    let theme = assets::is_themed(&file).then(|| theme_of(&shared).to_string());
+    let mut metas = vec![("build", shared.build.as_str()), ("lang", i18n::lang().code())];
+    metas.extend(theme.as_deref().map(|theme| ("theme", theme)));
+    let Some(asset) = assets::load(&file, &metas) else {
         return (StatusCode::NOT_FOUND, "Not found").into_response();
     };
     let etag = format!("\"{}\"", asset.tag);
@@ -149,33 +184,13 @@ async fn static_file(State(shared): App, req: Request) -> Response {
     res
 }
 
-// ---- event stream
-
-async fn events(State(shared): App, Query(q): Query<Map<String, Value>>, headers: HeaderMap) -> Response {
-    let param = |k: &str| q.get(k).and_then(Value::as_str).filter(|s| !s.is_empty());
-    let kind = match param("kind") {
-        Some(k) => ClientKind::parse(k),
-        None if param("preview") == Some("1") => ClientKind::Preview,
-        None => ClientKind::Legacy,
-    };
-    // A page may name an OBS source ("view") or a style; a style is published as its own view.
-    let view = param("view").map(str::to_string).or_else(|| param("style").map(style_view));
-    let info = ClientInfo {
-        kind,
-        pid: param("pid").map(str::to_string),
-        view,
-        history: param("history") != Some("0"),
-        user_agent: headers.get(USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("").to_string(),
-    };
-    let mut sub = shared.hub.subscribe(info);
-    let stream = futures_util::stream::poll_fn(move |cx| {
-        sub.poll_recv(cx).map(|frame| frame.map(|f| Ok::<_, Infallible>(Bytes::copy_from_slice(f.as_bytes()))))
+/// What decides about the colours of the interface: a page that asked for it would show itself in others first.
+fn theme_of(shared: &Shared) -> Value {
+    let chosen = shared.config.read(|c| {
+        let kept = FIRST_KEYS.iter().filter_map(|key| Some((key.to_string(), c.dock.get(*key)?.clone())));
+        kept.collect::<Map<String, Value>>()
     });
-    let mut res = Body::from_stream(stream).into_response();
-    let h = res.headers_mut();
-    h.insert(CONTENT_TYPE, HeaderValue::from_static("text/event-stream; charset=utf-8"));
-    h.insert(CACHE_CONTROL, HeaderValue::from_static("no-cache, no-transform"));
-    res
+    json!({ "host": shared.app_info()["host"], "dock": chosen })
 }
 
 // ---- app
@@ -192,7 +207,7 @@ async fn app_get(State(shared): App) -> Response {
 async fn app_post(State(shared): App, bytes: Bytes) -> Response {
     let body = body_object(&bytes);
     let mut changed = Map::new();
-    if let Some(lang) = body.get("lang").and_then(Value::as_str).filter(|l| matches!(*l, "auto" | "ru" | "en")) {
+    if let Some(lang) = body.get("lang").and_then(Value::as_str).filter(|l| *l == "auto" || Lang::parse(l).is_some()) {
         shared.config.update(|c| c.lang = lang.to_string());
         shared.apply_language();
         changed.insert("lang".into(), json!(i18n::lang().code()));
@@ -200,6 +215,12 @@ async fn app_post(State(shared): App, bytes: Bytes) -> Response {
     if body.get("firstRunDone") == Some(&json!(true)) {
         shared.config.update(|c| c.first_run_done = true);
         changed.insert("firstRun".into(), json!(false));
+    }
+    if let Some(on) = body.get("updateNews").and_then(Value::as_bool) {
+        shared.config.update(|c| c.update_news = on);
+        changed.insert("updateNews".into(), json!(on));
+        changed.insert("update".into(), json!(shared.update()));
+        shared.news.poke.notify_one();
     }
     if !changed.is_empty() {
         shared.refresh_app_info(Some(Value::Object(changed)));
@@ -217,7 +238,7 @@ fn prefs_of(shared: &Shared) -> Value {
             "hiddenUsers": c.hidden_users,
             "featuredSec": c.featured_sec,
             "featuredOn": c.featured_on,
-            "chat": c.chat,
+            "chat": look::chat_settings(&Value::Object(c.chat.clone()), None),
             "dock": c.dock,
         })
     })
@@ -233,7 +254,7 @@ async fn prefs_post(State(shared): App, bytes: Bytes) -> Response {
     let (mut look_changed, mut dock_changed) = (false, false);
     shared.config.update(|c| {
         if let Some(s) = body.get("hiddenUsers").and_then(Value::as_str) {
-            let s: String = s.chars().filter(|ch| !ch.is_control()).take(1000).collect();
+            let s: String = s.chars().filter(|ch| !ch.is_control()).take(HIDDEN_MAX).collect();
             look_changed |= c.hidden_users != s;
             c.hidden_users = s;
         }
@@ -251,9 +272,10 @@ async fn prefs_post(State(shared): App, bytes: Bytes) -> Response {
             let current = Value::Object(c.chat.clone());
             let mut wanted = c.chat.clone();
             wanted.extend(patch.iter().map(|(k, v)| (k.clone(), v.clone())));
-            let next = look::chat_settings(&Value::Object(wanted), Some(&current));
-            look_changed |= next != c.chat;
-            c.chat = next;
+            for (key, value) in look::chat_settings(&Value::Object(wanted), Some(&current)) {
+                look_changed |= current.get(&key) != Some(&value);
+                c.chat.insert(key, value);
+            }
         }
         if let Some(Value::Object(patch)) = body.get("dock") {
             let mut merged = c.dock.clone();
@@ -278,37 +300,13 @@ async fn prefs_post(State(shared): App, bytes: Bytes) -> Response {
     ok(out)
 }
 
-// ---- styles
-
-async fn styles_get(State(shared): App) -> Response {
-    let mut listing = shared.config.read(Styles::listing);
-    listing["schema"] = look::schema();
-    axum::Json(listing).into_response()
-}
-
-async fn styles_post(State(shared): App, bytes: Bytes) -> Response {
-    let body = body_object(&bytes);
-    let origin = origin_of(&body);
-    let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).map(str::to_string);
-    let result = if let Some(save) = body.get("save").filter(|v| v.is_object()) {
-        let name = text(save, "name").unwrap_or_default();
-        let look_in = save.get("look").cloned().unwrap_or_else(|| json!({}));
-        Styles::save(&shared.config, text(save, "id").as_deref(), &name, &look_in)
-            .map(|style| json!({ "style": style }))
-    } else if let Some(id) = body.get("remove").and_then(Value::as_str) {
-        Styles::remove(&shared.config, id).map(|()| json!({}))
-    } else if let Some(id) = body.get("defaultStyle").and_then(Value::as_str) {
-        Styles::set_default(&shared.config, id).map(|()| json!({}))
-    } else {
-        return fail(t!("Api.Err.BadRequest"));
-    };
-    match result {
-        Ok(reply) => {
-            shared.publish_styles(origin.as_deref());
-            ok(reply)
-        }
-        Err(e) => fail(e.0),
-    }
+/// `{fonts}`: the names of all fonts that a style can ask for on this computer. They are those the
+/// chats are written with. Whoever is the first to need them waits a moment.
+async fn fonts_get(State(shared): App) -> Response {
+    let world = shared.world.clone();
+    let names =
+        tokio::task::spawn_blocking(move || world.fonts().lock().unwrap_or_else(PoisonError::into_inner).families());
+    ok(json!({ "fonts": names.await.unwrap_or_default() }))
 }
 
 async fn overlay_get(State(shared): App) -> Response {
@@ -317,23 +315,11 @@ async fn overlay_get(State(shared): App) -> Response {
 
 // ---- channels
 
-fn mask_proxy(proxy: &str) -> String {
-    match proxy.rsplit_once('@') {
-        Some((creds, host)) => {
-            let (scheme, creds) = creds.split_once("://").map_or(("", creds), |(s, c)| (s, c));
-            let user = creds.split(':').next().unwrap_or("");
-            let scheme = if scheme.is_empty() { String::new() } else { format!("{scheme}://") };
-            format!("{scheme}{user}:***@{host}")
-        }
-        None => proxy.to_string(),
-    }
-}
-
 fn public_config(shared: &Shared) -> Value {
     shared.config.read(|c| {
         json!({
             "youtube": c.youtube, "youtubeVideos": c.youtube_videos, "twitch": c.twitch, "kick": c.kick,
-            "proxy": mask_proxy(&c.proxy), "seventvSet": c.seventv_set, "seventvYoutube": c.seventv_youtube,
+            "proxy": proxy::mask(&c.proxy), "seventvSet": c.seventv_set, "seventvYoutube": c.seventv_youtube,
         })
     })
 }
@@ -347,6 +333,16 @@ const SAVE_WAIT: std::time::Duration = std::time::Duration::from_millis(120);
 
 async fn config_post(State(shared): App, bytes: Bytes) -> Response {
     let body = body_object(&bytes);
+    let mut new_proxy = None;
+    if let Some(typed) = body.get("proxy").and_then(Value::as_str) {
+        let typed: String = typed.trim().chars().filter(|ch| !ch.is_control()).take(300).collect();
+        // The page shows credentials masked; sending the mask back means "unchanged".
+        if typed != shared.config.read(|c| proxy::mask(&c.proxy)) {
+            let Some(setting) = proxy::normalize(&typed) else { return fail(t!("Proxy.Err.Bad")) };
+            new_proxy = Some(setting);
+        }
+    }
+    let previous = shared.config.get();
     shared.config.update(|c| {
         // Only the lists that were sent change: a page that saves one setting (with an older
         // copy of the channels, or none) must never wipe the channels.
@@ -360,12 +356,8 @@ async fn config_post(State(shared): App, bytes: Bytes) -> Response {
                 *list = channel_list(v);
             }
         }
-        if let Some(p) = body.get("proxy").and_then(Value::as_str) {
-            let p: String = p.trim().chars().filter(|ch| !ch.is_control()).take(300).collect();
-            // The page shows credentials masked; sending the mask back means "unchanged".
-            if p != mask_proxy(&c.proxy) {
-                c.proxy = p;
-            }
+        if let Some(setting) = new_proxy {
+            c.proxy = setting;
         }
         if let Some(s) = body.get("seventvSet").and_then(Value::as_str) {
             c.seventv_set = s.trim().chars().filter(|ch| !ch.is_control()).take(300).collect();
@@ -377,8 +369,8 @@ async fn config_post(State(shared): App, bytes: Bytes) -> Response {
     });
     // Channels are the one thing saved at once: losing them to a crash would silence the chat.
     // The write waits for the disk, which takes a second on a slow or busy one; the page is not
-    // kept waiting for that. A failure that shows quickly is reported; a late one is logged and
-    // the change stays pending for the next save.
+    // kept waiting for that. A failure that shows quickly is reported and the change taken back; a
+    // late one is tried again in the background, which tells the user if it keeps failing.
     let config = shared.config.clone();
     let write = tokio::task::spawn_blocking(move || config.save_now());
     let saved = match tokio::time::timeout(SAVE_WAIT, write).await {
@@ -386,6 +378,16 @@ async fn config_post(State(shared): App, bytes: Bytes) -> Response {
         Err(_still_writing) => true,
     };
     if !saved {
+        // The page is told that nothing changed, so nothing may be written later either.
+        shared.config.update(|c| {
+            c.youtube = previous.youtube;
+            c.youtube_videos = previous.youtube_videos;
+            c.twitch = previous.twitch;
+            c.kick = previous.kick;
+            c.proxy = previous.proxy;
+            c.seventv_set = previous.seventv_set;
+            c.seventv_youtube = previous.seventv_youtube;
+        });
         return fail(t!("Api.Err.Save"));
     }
     shared.engine.apply_proxy(&shared.config.read(|c| c.proxy.clone()));
@@ -405,6 +407,7 @@ async fn hide(State(shared): App, bytes: Bytes) -> Response {
     let Some(sel) = HideSel::from_json(&body) else { return fail(t!("Api.Err.BadRequest")) };
     let undo = body.get("undo") == Some(&json!(true));
     let outcome = if undo { shared.hub.unhide(&sel) } else { shared.hub.hide(&sel) };
+    let mut full = false;
     // "Always" also puts the name on the list of users never shown on stream.
     if let HideSel::User { name: Some(name), forever: true, .. } = &sel {
         let name = name.trim().trim_start_matches('@').to_lowercase();
@@ -418,8 +421,8 @@ async fn hide(State(shared): App, bytes: Bytes) -> Response {
                 names.push(name.clone());
             }
             let joined = names.join(",");
-            let fits = joined.chars().count() <= 1000;
-            if fits && joined != c.hidden_users {
+            full = !undo && !had && joined.chars().count() > HIDDEN_MAX;
+            if !full && joined != c.hidden_users {
                 c.hidden_users = joined;
                 true
             } else {
@@ -432,6 +435,10 @@ async fn hide(State(shared): App, bytes: Bytes) -> Response {
     }
     let mut reply = outcome.event;
     reply["count"] = json!(outcome.count);
+    if full {
+        // Hidden for this session, but not remembered.
+        reply["warn"] = json!(t!("Hide.Warn.Full"));
+    }
     ok(reply)
 }
 
@@ -509,14 +516,18 @@ async fn host_open(State(shared): App, bytes: Bytes) -> Response {
         Some("data") => shared.paths.root.display().to_string(),
         Some("logs") => shared.paths.logs.display().to_string(),
         Some("reports") => shared.paths.reports.display().to_string(),
-        Some("help") => crate::app::HELP_URL.to_string(),
+        Some("exports") => shared.paths.exports.display().to_string(),
+        Some("help") => crate::app::help_url().to_string(),
+        Some("issues") => crate::app::ISSUES_URL.to_string(),
         Some("releases") => crate::app::RELEASES_URL.to_string(),
         // The plain page, never an address with the code in it: the default browser is not always
         // the one the person uses for Twitch, and the code would be shown there.
         Some("twitch-activate") => "https://www.twitch.tv/activate".to_string(),
         _ => return fail(t!("Api.Err.BadRequest")),
     };
-    if shared.host.open_external(&target) { ok(json!({})) } else { fail(t!("Api.Err.NoHost")) }
+    // It may take seconds until a program has started, and every page would wait for that.
+    let done = tokio::task::spawn_blocking(move || shared.host.open_external(&target)).await;
+    if done.unwrap_or(false) { ok(json!({})) } else { fail(t!("Api.Err.NoHost")) }
 }
 
 /// A download reply with a file name.
@@ -540,15 +551,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn host_and_proxy_helpers() {
+    fn host_and_language_helpers() {
         assert!(is_this_server("127.0.0.1:4790", 4790));
         assert!(is_this_server("localhost:4790", 4790));
         assert!(!is_this_server("127.0.0.1:4791", 4790));
         assert!(!is_this_server("evil.example:4790", 4790));
         assert!(!is_this_server("127.0.0.1", 4790));
-        assert_eq!(mask_proxy("http://bob:secret@10.0.0.1:8080"), "http://bob:***@10.0.0.1:8080");
-        assert_eq!(mask_proxy("bob:secret@host:1"), "bob:***@host:1");
-        assert_eq!(mask_proxy("127.0.0.1:1080"), "127.0.0.1:1080");
         assert_eq!(resolve_lang("auto", "ru-RU"), Lang::Ru);
         assert_eq!(resolve_lang("en", "ru-RU"), Lang::En);
     }

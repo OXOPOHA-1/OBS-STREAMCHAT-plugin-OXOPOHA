@@ -1,0 +1,282 @@
+{
+ "id": "lyrics",
+ "group": "show",
+ "order": 50,
+ "name": {
+  "en": "Lyrics",
+  "ru": "Текст песни",
+  "uk": "Текст пісні"
+ },
+ "about": {
+  "en": "Large lines light up word by word, as in a music app",
+  "ru": "Крупные строки загораются по словам, как в музыкальном приложении",
+  "uk": "Великі рядки спалахують слово за словом, як у музичному застосунку"
+ },
+ "size": [
+  520,
+  560
+ ],
+ "design": {
+  "flow": {
+   "gap": 18,
+   "pad": 14,
+   "max": 8
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name"
+   ],
+   "titleAt": "none",
+   "partGap": 10,
+   "bodyGap": -2,
+   "reply": false,
+   "frame": {
+    "on": false
+   },
+   "name": {
+    "face": {
+     "size": 18,
+     "weight": 600,
+     "paint": "text",
+     "alpha": 80,
+     "line": 130
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Display",
+     "size": 37,
+     "weight": 800,
+     "line": 114,
+     "spacing": -0.6
+    }
+   },
+   "title": {
+    "face": {
+     "size": 18,
+     "weight": 700,
+     "paint": "accent",
+     "line": 130
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 18,
+     "weight": 800,
+     "paint": "accent",
+     "line": 130
+    }
+   },
+   "emote": {
+    "size": 118,
+    "alone": 190
+   }
+  },
+  "special": [
+   {
+    "id": "mention",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": "accent",
+       "alpha": 100
+      }
+     }
+    }
+   },
+   {
+    "id": "subs",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "title"
+     ]
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name",
+      "value"
+     ],
+     "name": {
+      "face": {
+       "alpha": 100
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "accent"
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "unit": "word",
+    "what": "text",
+    "ms": 340,
+    "each": 110,
+    "x": 0,
+    "y": 0,
+    "alpha": "36*clamp(t*7-0.6,0,1)",
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 200
+   },
+   "shift": 240
+  },
+  "scene": {
+   "fadeTop": 46,
+   "panel": {
+    "on": true,
+    "fit": "hug",
+    "paint": "base",
+    "alpha": 100,
+    "radius": 28,
+    "padX": 28,
+    "padY": 24,
+    "drop": 4
+   }
+  },
+  "spot": {
+   "size": 100,
+   "card": {
+    "frame": {
+     "on": true,
+     "fit": "wide",
+     "paint": "text",
+     "alpha": 100,
+     "radius": 28,
+     "padX": 28,
+     "padY": 20
+    },
+    "name": {
+     "face": {
+      "paint": "base",
+      "alpha": 80
+     }
+    },
+    "text": {
+     "face": {
+      "paint": "base"
+     }
+    },
+    "title": {
+     "face": {
+      "paint": "base"
+     }
+    },
+    "value": {
+     "face": {
+      "paint": "base"
+     }
+    }
+   }
+  },
+  "combo": {
+   "size": 100,
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 37,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "on": true,
+     "fit": "hug",
+     "paint": "base",
+     "alpha": 100,
+     "radius": 22,
+     "padX": 22,
+     "padY": 10,
+     "out": 0
+    }
+   },
+   "at": "bottomLeft"
+  }
+ },
+ "themes": [
+  {
+   "id": "berry",
+   "name": {
+    "en": "Berry",
+    "ru": "Ягодный",
+    "uk": "Ягідний"
+   },
+   "colors": {
+    "accent": "#ffd84d",
+    "second": "#ffffff",
+    "base": "#a31d4e",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "sea",
+   "name": {
+    "en": "Sea",
+    "ru": "Морской",
+    "uk": "Морський"
+   },
+   "colors": {
+    "accent": "#ffd84d",
+    "second": "#ffffff",
+    "base": "#005f6b",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "rust",
+   "name": {
+    "en": "Orange",
+    "ru": "Оранжевый",
+    "uk": "Помаранчевий"
+   },
+   "colors": {
+    "accent": "#ffd9a8",
+    "second": "#ffffff",
+    "base": "#a53102",
+    "text": "#ffffff"
+   }
+  },
+  {
+   "id": "night",
+   "name": {
+    "en": "Night",
+    "ru": "Ночной",
+    "uk": "Нічний"
+   },
+   "colors": {
+    "accent": "#8ef0c0",
+    "second": "#ffffff",
+    "base": "#16171c",
+    "text": "#ffffff"
+   }
+  }
+ ]
+}

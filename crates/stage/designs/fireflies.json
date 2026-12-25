@@ -1,0 +1,288 @@
+{
+ "id": "fireflies",
+ "group": "season",
+ "order": 50,
+ "name": {
+  "en": "Fireflies",
+  "ru": "Светлячки",
+  "uk": "Світлячки"
+ },
+ "about": {
+  "en": "Text without boxes, small lights wander about",
+  "ru": "Текст без плашек, вокруг летают огоньки",
+  "uk": "Текст без плашок, навколо літають вогники"
+ },
+ "size": [
+  460,
+  640
+ ],
+ "design": {
+  "flow": {
+   "gap": 14,
+   "pad": 24,
+   "width": 96
+  },
+  "card": {
+   "plan": "stack",
+   "parts": [
+    "name",
+    "value"
+   ],
+   "titleAt": "none",
+   "partGap": 9,
+   "bodyGap": 0,
+   "frame": {
+    "on": false
+   },
+   "name": {
+    "face": {
+     "size": 19,
+     "weight": 700,
+     "paint": "soft",
+     "line": 130,
+     "shadow": {
+      "y": 1,
+      "blur": 4,
+      "alpha": 60
+     }
+    }
+   },
+   "text": {
+    "face": {
+     "font": "Onest, Segoe UI Variable Text",
+     "size": 26,
+     "weight": 600,
+     "line": 128,
+     "shadow": {
+      "y": 1,
+      "blur": 4,
+      "spread": 1,
+      "alpha": 66
+     },
+     "haze": {
+      "blur": 18,
+      "spread": 4,
+      "alpha": 46
+     }
+    }
+   },
+   "title": {
+    "face": {
+     "size": 26,
+     "weight": 600,
+     "paint": "second",
+     "line": 128,
+     "shadow": {
+      "y": 1,
+      "blur": 4,
+      "spread": 1,
+      "alpha": 66
+     }
+    },
+    "before": ""
+   },
+   "value": {
+    "face": {
+     "size": 19,
+     "weight": 800,
+     "paint": "accent",
+     "line": 130,
+     "shadow": {
+      "y": 1,
+      "blur": 4,
+      "alpha": 60
+     }
+    }
+   }
+  },
+  "special": [
+   {
+    "id": "events",
+    "when": {
+     "events": [
+      "subs",
+      "gifts",
+      "raids",
+      "rewards",
+      "notices"
+     ]
+    },
+    "card": {
+     "parts": [
+      "name"
+     ],
+     "titleAt": "text"
+    }
+   },
+   {
+    "id": "paid",
+    "when": {
+     "events": [
+      "paid"
+     ]
+    },
+    "card": {
+     "name": {
+      "face": {
+       "paint": "accent"
+      }
+     },
+     "text": {
+      "face": {
+       "paint": "accent",
+       "glow": {
+        "size": 14,
+        "paint": "accent",
+        "power": 45
+       }
+      }
+     }
+    }
+   },
+   {
+    "id": "mentions",
+    "when": {
+     "mention": true
+    },
+    "card": {
+     "text": {
+      "face": {
+       "paint": "second"
+      }
+     }
+    }
+   }
+  ],
+  "motion": {
+   "arrive": {
+    "ms": 420,
+    "y": 0,
+    "alpha": 0,
+    "ease": "smooth"
+   },
+   "leave": {
+    "ms": 220
+   },
+   "shift": 280
+  },
+  "spot": {
+   "card": {
+    "frame": {
+     "on": true,
+     "paint": "base",
+     "alpha": 78,
+     "radius": 24,
+     "padX": 22,
+     "padY": 14
+    }
+   }
+  },
+  "combo": {
+   "tiers": false,
+   "bar": false,
+   "count": {
+    "size": 26,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent"
+   },
+   "card": {
+    "frame": {
+     "on": true,
+     "fit": "hug",
+     "paint": "base",
+     "alpha": 78,
+     "radius": 200,
+     "padX": 24,
+     "padY": 8
+    }
+   }
+  },
+  "scene": {
+   "fadeTop": 14,
+   "layers": [
+    {
+     "id": "shade",
+     "kind": "frame",
+     "x": 42,
+     "y": 62,
+     "w": 118,
+     "h": 116,
+     "withChat": true,
+     "frame": {
+      "on": true,
+      "paint": "base",
+      "alpha": 74,
+      "radius": 0,
+      "soft": 120
+     }
+    }
+   ],
+   "air": {
+    "kind": "fireflies",
+    "count": 34,
+    "size": 10,
+    "speed": 70,
+    "paint": "accent"
+   }
+  }
+ },
+ "themes": [
+  {
+   "id": "forest",
+   "name": {
+    "en": "Forest",
+    "ru": "Лес",
+    "uk": "Ліс"
+   },
+   "colors": {
+    "accent": "#ffe27a",
+    "second": "#a6e86b",
+    "base": "#06170f",
+    "text": "#f2f7ee"
+   }
+  },
+  {
+   "id": "lake",
+   "name": {
+    "en": "Lake",
+    "ru": "Озеро",
+    "uk": "Озеро"
+   },
+   "colors": {
+    "accent": "#8ff3ff",
+    "second": "#7ab8ff",
+    "base": "#061427",
+    "text": "#edf6ff"
+   }
+  },
+  {
+   "id": "campfire",
+   "name": {
+    "en": "Campfire",
+    "ru": "Костёр",
+    "uk": "Багаття"
+   },
+   "colors": {
+    "accent": "#ffb14a",
+    "second": "#ff7d5c",
+    "base": "#1a0c06",
+    "text": "#fff2e6"
+   }
+  },
+  {
+   "id": "violet",
+   "name": {
+    "en": "Dusk",
+    "ru": "Сумерки",
+    "uk": "Сутінки"
+   },
+   "colors": {
+    "accent": "#ff9fe0",
+    "second": "#b79bff",
+    "base": "#140a26",
+    "text": "#f7f0ff"
+   }
+  }
+ ]
+}

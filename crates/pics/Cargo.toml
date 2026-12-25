@@ -9,6 +9,11 @@ publish.workspace = true
 
 [dependencies]
 streamchat-core.workspace = true
+gif.workspace = true
+image-webp.workspace = true
+imagesize.workspace = true
+png.workspace = true
+zune-jpeg.workspace = true
 log.workspace = true
 parking_lot.workspace = true
 serde.workspace = true

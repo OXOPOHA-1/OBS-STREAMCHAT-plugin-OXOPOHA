@@ -84,7 +84,9 @@ impl Chat {
             title: String::new(),
             upcoming: false,
             since,
+            unconfirmed: false,
             channel_label: "Канал".into(),
+            source: "youtube:UCfixture0001xxxxxxxxxxx".into(),
             on_change: Box::new(|| {}),
             on_end: Box::new(|_| {}),
         };
