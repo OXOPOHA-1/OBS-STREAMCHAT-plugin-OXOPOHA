@@ -22,12 +22,13 @@ jobs:
       RUSTFLAGS: -D warnings
     steps:
       - uses: actions/checkout@v4
+      # Every version of clippy has advice of its own: the one the code is written with is asked.
+      - run: rustup toolchain install 1.99 --profile minimal --component clippy --component rustfmt
+      - run: cargo +1.99 fmt --all --check
+      - run: cargo +1.99 clippy --locked --workspace --all-targets
       # The oldest version that is promised in Cargo.toml.
-      - run: rustup toolchain install 1.96 --profile minimal --component clippy --component rustfmt
-      - run: rustup default 1.96
-      - run: cargo fmt --all --check
-      - run: cargo clippy --locked --workspace --all-targets
-      - run: cargo test --locked --workspace
+      - run: rustup toolchain install 1.96 --profile minimal
+      - run: cargo +1.96 test --locked --workspace
       - run: node tools/third-party.mjs --check
 
   pages:

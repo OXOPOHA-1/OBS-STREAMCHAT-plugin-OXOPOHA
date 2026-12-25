@@ -428,14 +428,19 @@ function fuzz(count, start) {
 
 // ---------------------------------------------------------------- run
 
+const unicodeOf = text => /\(Unicode ([\d.]+)\)/.exec(text)?.[1];
+const withoutUnicode = text => text.replace(/\(Unicode [\d.]+\)/, '').split('/// Sorted, inclusive code point ranges')[0];
+
 const [mode, ...rest] = process.argv.slice(2);
 if (mode === '--fuzz') {
   fs.writeFileSync(rest[2], fuzz(Number(rest[0]), Number(rest[1])));
 } else {
   let stale = false;
   for (const [file, text] of [[TABLES, tables()], [CASES, cases()]]) {
-    const same = fs.existsSync(file) && fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') === text;
-    if (same) continue;
+    const there = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') : '';
+    if (there === text) continue;
+    // A Node with another Unicode knows more characters. That does not make the word tables old.
+    if (mode === '--check' && file === TABLES && unicodeOf(there) !== unicodeOf(text) && withoutUnicode(there) === withoutUnicode(text)) continue;
     stale = true;
     if (mode === '--check') console.error('out of date: ' + path.relative(ROOT, file));
     else { fs.writeFileSync(file, text); console.log('written: ' + path.relative(ROOT, file)); }
