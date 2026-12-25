@@ -152,7 +152,7 @@ impl Bench {
         // Nothing moves by itself.
         let still = json!({ "design": { "motion": { "arrive": { "ms": 0 }, "leave": { "ms": 0 }, "shift": 0 } } });
         hub.set_view("still", still);
-        let world = World::new(hub.clone(), rt().handle().clone(), Arc::new(Nothing), || 0);
+        let world = World::new(hub.clone(), rt().handle().clone(), Arc::new(Nothing), || 0, Vec::new);
         let dir = std::env::temp_dir().join(format!("stream-chat-desk-окно-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         if let Some(place) = place {
@@ -635,7 +635,7 @@ fn painted_in_parts_it_looks_the_same() {
     let hub = Hub::new(rt().handle().clone(), Arc::new(SystemClock));
     let quick = json!({ "ms": 150 });
     hub.set_view("moves", json!({ "design": { "motion": { "arrive": quick, "leave": quick, "shift": 150 } } }));
-    let world = World::new(hub.clone(), rt().handle().clone(), Arc::new(Moving), || 0);
+    let world = World::new(hub.clone(), rt().handle().clone(), Arc::new(Moving), || 0, Vec::new);
     let seen = Arc::new(Mutex::new(Seen::default()));
     let twice = Twice { painter: Painter::new(Arc::default()), whole: Soft::new(), seen: seen.clone() };
     let setup = Setup { view: Some("moves".into()), size: [360, 420], ..Setup::default() };

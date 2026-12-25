@@ -32,6 +32,10 @@
     sign.setAttribute('role', 'status');
     sign.hidden = true;
     canvas.replaceWith(chat, sign);
+    const fonts = document.createElement('link');
+    fonts.rel = 'stylesheet';
+    fonts.href = '/css/fonts.css';
+    document.head.appendChild(fonts);
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = '/css/chat.css';

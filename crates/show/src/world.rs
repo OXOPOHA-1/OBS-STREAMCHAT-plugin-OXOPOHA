@@ -1,5 +1,6 @@
 //! What all shows have in common.
 
+use std::borrow::Cow;
 use std::pin::Pin;
 use std::sync::{Arc, OnceLock, Weak};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
@@ -59,14 +60,22 @@ pub struct World {
     pub(crate) films: Films,
     pub(crate) decoders: Semaphore,
     pub(crate) zone: fn() -> i32,
+    own_fonts: fn() -> Vec<Cow<'static, [u8]>>,
     fonts: OnceLock<Arc<std::sync::Mutex<Fonts>>>,
     clock: Clock,
     shows: Mutex<Vec<Weak<Stats>>>,
 }
 
 impl World {
-    /// `zone`: how many minutes the local time is ahead of UTC right now.
-    pub fn new(hub: Arc<Hub>, rt: Handle, gallery: Arc<dyn Gallery>, zone: fn() -> i32) -> Arc<World> {
+    /// `zone`: how many minutes the local time is ahead of UTC right now. `own_fonts`: the font files
+    /// the plugin brings along.
+    pub fn new(
+        hub: Arc<Hub>,
+        rt: Handle,
+        gallery: Arc<dyn Gallery>,
+        zone: fn() -> i32,
+        own_fonts: fn() -> Vec<Cow<'static, [u8]>>,
+    ) -> Arc<World> {
         Arc::new(World {
             hub,
             rt,
@@ -74,6 +83,7 @@ impl World {
             films: Films::default(),
             decoders: Semaphore::new(DECODERS),
             zone,
+            own_fonts,
             fonts: OnceLock::new(),
             clock: Clock::new(),
             shows: Mutex::new(Vec::new()),
@@ -88,7 +98,13 @@ impl World {
 
     /// The fonts of the computer and the plugin's own. The first call takes a tenth of a second.
     pub fn fonts(&self) -> &Arc<std::sync::Mutex<Fonts>> {
-        self.fonts.get_or_init(|| Arc::new(std::sync::Mutex::new(Fonts::new())))
+        self.fonts.get_or_init(|| {
+            let mut fonts = Fonts::new();
+            for file in (self.own_fonts)() {
+                fonts.add(file);
+            }
+            Arc::new(std::sync::Mutex::new(fonts))
+        })
     }
 
     pub(crate) fn enter(&self, stats: &Arc<Stats>) {

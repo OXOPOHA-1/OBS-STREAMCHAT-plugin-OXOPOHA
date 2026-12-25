@@ -1,0 +1,87 @@
+/* The fonts that come with the plugin, for the pages. The chat on stream gets the same files from crates/server/src/assets.rs.
+   A file is only loaded when something on the page is written with it. */
+
+@font-face {
+  font-family: "Caveat";
+  src: url("../fonts/Caveat.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  src: url("../fonts/GeistMono.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Geologica";
+  src: url("../fonts/Geologica.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Golos Text";
+  src: url("../fonts/GolosText.ttf") format("truetype");
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Lora";
+  src: url("../fonts/Lora.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Monocraft";
+  src: url("../fonts/Monocraft.ttf") format("truetype");
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("../fonts/Nunito.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Onest";
+  src: url("../fonts/Onest.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rubik";
+  src: url("../fonts/Rubik.ttf") format("truetype");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  src: url("../fonts/SofiaSansExtraCondensed.ttf") format("truetype");
+  font-weight: 1 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Tektur";
+  src: url("../fonts/Tektur.ttf") format("truetype");
+  font-weight: 400 900;
+  font-stretch: 75% 100%;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TikTok Sans";
+  src: url("../fonts/TikTokSans.ttf") format("truetype");
+  font-weight: 300 900;
+  font-stretch: 75% 150%;
+  font-display: swap;
+}

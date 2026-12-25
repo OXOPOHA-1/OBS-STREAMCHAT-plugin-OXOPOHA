@@ -300,13 +300,16 @@ async fn prefs_post(State(shared): App, bytes: Bytes) -> Response {
     ok(out)
 }
 
-/// `{fonts}`: the names of all fonts that a style can ask for on this computer. They are those the
-/// chats are written with. Whoever is the first to need them waits a moment.
+/// `{fonts, own}`: the names of all fonts that a style can ask for on this computer, and which of them
+/// the plugin brings along. Whoever is the first to need them waits a moment.
 async fn fonts_get(State(shared): App) -> Response {
     let world = shared.world.clone();
-    let names =
-        tokio::task::spawn_blocking(move || world.fonts().lock().unwrap_or_else(PoisonError::into_inner).families());
-    ok(json!({ "fonts": names.await.unwrap_or_default() }))
+    let names = tokio::task::spawn_blocking(move || {
+        let mut fonts = world.fonts().lock().unwrap_or_else(PoisonError::into_inner);
+        (fonts.families(), fonts.own().to_vec())
+    });
+    let (fonts, own) = names.await.unwrap_or_default();
+    ok(json!({ "fonts": fonts, "own": own }))
 }
 
 async fn overlay_get(State(shared): App) -> Response {

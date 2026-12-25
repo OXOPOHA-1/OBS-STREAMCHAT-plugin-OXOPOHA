@@ -54,7 +54,8 @@ impl Silence {
         known.upgrade().unwrap_or_else(|| {
             let hub = Hub::new(Handle::current(), Arc::new(SystemClock));
             let pictures = ChatPictures::new(&shared.engine.pics, &shared.engine.avatars, &shared.paths.images);
-            let world = World::new(hub.clone(), Handle::current(), Arc::new(pictures), crate::when::zone);
+            let world =
+                World::new(hub.clone(), Handle::current(), Arc::new(pictures), crate::when::zone, crate::assets::fonts);
             let quiet = Arc::new(Quiet { hub, world });
             *known = Arc::downgrade(&quiet);
             quiet

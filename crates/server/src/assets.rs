@@ -3,6 +3,8 @@
 //! Release builds embed everything under `web/` (except `web/dev`); debug builds read the files
 //! from disk on every request, so a page can be edited and reloaded without rebuilding.
 
+use std::borrow::Cow;
+
 use rust_embed::RustEmbed;
 use sha2::{Digest, Sha256};
 
@@ -32,7 +34,7 @@ fn mime(path: &str) -> &'static str {
         "gif" => "image/gif",
         "webp" => "image/webp",
         "ico" => "image/x-icon",
-        "woff2" => "font/woff2",
+        "ttf" => "font/ttf",
         "txt" => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
     }
@@ -81,6 +83,13 @@ pub fn load(file: &str, metas: &[(&str, &str)]) -> Option<Asset> {
         tag = format!("{tag}-{}", &hex(&Sha256::digest(&head))[..16]);
     }
     Some(Asset { bytes, mime, tag })
+}
+
+/// The font files the plugin brings along: the chat on stream is written with them, and the pages too (`web/css/fonts.css`).
+pub fn fonts() -> Vec<Cow<'static, [u8]>> {
+    let mut names: Vec<_> = Web::iter().filter(|name| name.ends_with(".ttf")).collect();
+    names.sort();
+    names.iter().filter_map(|name| Web::get(name)).map(|file| file.data).collect()
 }
 
 /// For between two double quotes in a page.

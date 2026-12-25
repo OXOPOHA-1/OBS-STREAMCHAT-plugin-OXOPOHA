@@ -1028,7 +1028,11 @@ async function api(req, res, url, ctx) {
   }
   // Which settings a design can have, whether one is right, and what it looks like.
   if (['/api/styles/schema', '/api/styles/guide', '/api/styles/check', '/api/styles/picture'].includes(p)) return askEngine(req, res, L);
-  if (p === '/api/fonts' && GET) return ok({ fonts: ['Arial', 'Bahnschrift', 'Comic Sans MS', 'Consolas', 'Georgia', 'Impact', 'Segoe UI', 'Segoe UI Variable', 'Tahoma', 'Verdana'] });
+  if (p === '/api/fonts' && GET) {
+    const own = ['Caveat', 'Geist Mono', 'Geologica', 'Golos Text', 'Lora', 'Monocraft', 'Nunito', 'Onest', 'Rubik', 'Sofia Sans Extra Condensed', 'Tektur', 'TikTok Sans'];
+    const theirs = ['Arial', 'Bahnschrift', 'Comic Sans MS', 'Consolas', 'Georgia', 'Impact', 'Segoe UI', 'Segoe UI Variable', 'Tahoma', 'Verdana'];
+    return ok({ fonts: own.concat(theirs).sort((a, b) => a.localeCompare(b)), own });
+  }
 
   // --- config, filters ---
   if (p === '/api/config' && GET) return json(res, 200, publicConfig(cfg));

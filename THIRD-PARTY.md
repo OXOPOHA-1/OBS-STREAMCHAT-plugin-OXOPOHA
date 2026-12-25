@@ -9,7 +9,18 @@ following third-party work, each under its own licence. The texts of all these l
 
 | Component | Version | Licence | Source |
 |---|---|---|---|
-| Monocraft (pixel font) | 4.2.1 | SIL Open Font License 1.1 ([text](web/fonts/Monocraft-LICENSE.txt)) | https://github.com/IdreesInc/Monocraft |
+| Caveat | 2.000 | SIL Open Font License 1.1 ([text](web/fonts/Caveat-LICENSE.txt)) | https://github.com/googlefonts/caveat |
+| Geist Mono | 1.701 | SIL Open Font License 1.1 ([text](web/fonts/GeistMono-LICENSE.txt)) | https://github.com/vercel/geist-font |
+| Geologica | 1.010 | SIL Open Font License 1.1 ([text](web/fonts/Geologica-LICENSE.txt)) | https://github.com/monokromskriftforlag/geologisk |
+| Golos Text | 2.005 | SIL Open Font License 1.1 ([text](web/fonts/GolosText-LICENSE.txt)) | https://github.com/googlefonts/golos-text |
+| Lora | 3.008 | SIL Open Font License 1.1 ([text](web/fonts/Lora-LICENSE.txt)) | https://github.com/cyrealtype/Lora-Cyrillic |
+| Monocraft | 4.2.1 | SIL Open Font License 1.1 ([text](web/fonts/Monocraft-LICENSE.txt)) | https://github.com/IdreesInc/Monocraft |
+| Nunito | 3.602 | SIL Open Font License 1.1 ([text](web/fonts/Nunito-LICENSE.txt)) | https://github.com/googlefonts/nunito |
+| Onest | 2.001 | SIL Open Font License 1.1 ([text](web/fonts/Onest-LICENSE.txt)) | https://github.com/googlefonts/onest |
+| Rubik | 2.300 | SIL Open Font License 1.1 ([text](web/fonts/Rubik-LICENSE.txt)) | https://github.com/googlefonts/rubik |
+| Sofia Sans Extra Condensed (Cyrillic changed to the Russian shapes) | 4.101 | SIL Open Font License 1.1 ([text](web/fonts/SofiaSansExtraCondensed-LICENSE.txt)) | https://github.com/lettersoup/Sofia-Sans |
+| Tektur | 1.005 | SIL Open Font License 1.1 ([text](web/fonts/Tektur-LICENSE.txt)) | https://github.com/hyvyys/Tektur |
+| TikTok Sans | 4.000 | SIL Open Font License 1.1 ([text](web/fonts/TikTokSans-LICENSE.txt)) | https://github.com/tiktok/TikTokSans |
 
 ## Emoji pictures
 

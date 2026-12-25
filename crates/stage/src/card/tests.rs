@@ -13,10 +13,22 @@ use crate::design::{Card, EventClass, Node};
 use crate::glyphs::Glyphs;
 use crate::pictures::Pictures;
 
-/// The fonts of this computer, looked for once.
+/// The fonts of this computer and those that come with the plugin.
+pub(crate) fn all_fonts() -> Fonts {
+    let mut fonts = Fonts::new();
+    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../web/fonts");
+    for file in std::fs::read_dir(folder).unwrap().map(|f| f.unwrap().path()) {
+        if file.extension().is_some_and(|e| e == "ttf") {
+            assert!(!fonts.add(std::fs::read(&file).unwrap()).is_empty(), "{file:?}");
+        }
+    }
+    fonts
+}
+
+/// All of them, looked for once.
 pub(crate) fn fonts() -> Arc<Mutex<Fonts>> {
     static FONTS: OnceLock<Arc<Mutex<Fonts>>> = OnceLock::new();
-    FONTS.get_or_init(|| Arc::new(Mutex::new(Fonts::new()))).clone()
+    FONTS.get_or_init(|| Arc::new(Mutex::new(all_fonts()))).clone()
 }
 
 pub(crate) fn line(name: &str, text: &str) -> Line {
@@ -1021,4 +1033,36 @@ fn a_style_can_have_heads_of_its_own() {
     let more: HashSet<String> = (8..40).filter_map(|person| head(person, None, &own)).collect();
     assert!(own.iter().all(|url| *url == first || more.contains(*url)), "all of them are used: {more:?}");
     assert_eq!(head(7, Some("/avatar/ann"), &[]).as_deref(), Some("/avatar/ann"));
+}
+
+/// The styles name the fonts of the plugin first and one of Windows behind them. A wrong name would
+/// only show as other letters.
+#[test]
+fn the_fonts_of_the_styles_come_with_the_plugin() {
+    const WINDOWS: [&str; 4] = ["Segoe UI", "Segoe UI Symbol", "Nirmala UI", "Consolas"];
+    fn look(node: &Value, found: &mut Vec<String>) {
+        match node {
+            Value::Object(all) => {
+                found.extend(all.get("font").and_then(Value::as_str).filter(|f| !f.is_empty()).map(String::from));
+                all.values().for_each(|v| look(v, found));
+            }
+            Value::Array(all) => all.iter().for_each(|v| look(v, found)),
+            _ => {}
+        }
+    }
+    let own = all_fonts().own().to_vec();
+    let mut used = Vec::new();
+    for preset in crate::presets::all() {
+        let themes = preset.themes.iter().map(|t| format!("{}/{}", preset.id, t.id));
+        for reference in std::iter::once(preset.id.to_string()).chain(themes) {
+            let mut found = Vec::new();
+            look(&crate::presets::find(&reference).unwrap().design(), &mut found);
+            for names in found {
+                let first = names.split(',').next().unwrap().trim().to_string();
+                assert!(own.contains(&first) || WINDOWS.contains(&first.as_str()), "{reference}: {names}");
+                used.push(first);
+            }
+        }
+    }
+    assert!(used.iter().any(|f| f == "Monocraft") && used.iter().any(|f| f == "Onest"));
 }

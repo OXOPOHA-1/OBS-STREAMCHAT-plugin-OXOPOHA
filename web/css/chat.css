@@ -23,12 +23,6 @@
      .platform-youtube .platform-twitch .platform-kick       .action (Twitch /me)   .hl (mention)
      Per message: --uc (the name colour) --pc (the platform colour) --sc (the event's own colour). */
 
-@font-face {
-  font-family: "Monocraft";
-  src: url("../fonts/Monocraft.ttf") format("truetype");
-  font-display: block;
-}
-
 /* ---------- the page around the overlay ---------- */
 html.overlay-page, html.overlay-page body {
   margin: 0;

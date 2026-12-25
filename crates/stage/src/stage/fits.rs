@@ -3,7 +3,6 @@
 
 use serde::Deserialize;
 use serde_json::json;
-use streamchat_text::Fonts;
 
 use super::*;
 use crate::design::Frame as Box;
@@ -237,7 +236,7 @@ fn every_style_fits_into_sources_of_all_shapes() {
     let kinds = kinds();
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get().clamp(2, 12));
     let some = |nth: usize| {
-        let fonts = Arc::new(Mutex::new(Fonts::new()));
+        let fonts = Arc::new(Mutex::new(crate::card::tests::all_fonts()));
         let mut wrong = Vec::new();
         for (reference, design) in designs.iter().skip(nth).step_by(threads) {
             // One for all sizes: it knows the letters already.

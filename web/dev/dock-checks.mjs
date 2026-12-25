@@ -4,17 +4,20 @@
 //   node web/dev/mock-server.mjs --port 8100 --scenario empty --ignore-stdin
 //   msedge --headless=new --remote-debugging-port=9333 --user-data-dir=<empty dir> --inprivate about:blank
 //   node web/dev/dock-checks.mjs [--url http://127.0.0.1:8100] [--debug 9333] [--only <part of a name>]
+//     [--part 1/3]     every third check, to run the rest side by side (each with a mock engine and a browser of its own)
 //     [--style <id>]   everything once more with messages in that style, as on stream
 // Messages are fed through window.DockDebug (?debug=1), requests are recorded instead of sent.
 const opt = (name, def) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : def; };
 const URL0 = opt('--url', 'http://127.0.0.1:8100');
 const DEBUG = 'http://127.0.0.1:' + opt('--debug', '9333');
 const ONLY = opt('--only', '');
+const [PART, PARTS] = opt('--part', '1/1').split('/').map(Number);
 const STYLE = opt('--style', '');
 const DOCK = JSON.stringify(Object.assign({ showFeatured: false }, STYLE ? { look: 'stream' } : null));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const failed = [];
 let passed = 0;
+let count = 0;
 const check = (name, ok, detail) => { if (ok) passed++; else failed.push(name + (detail === undefined ? '' : ' :: ' + detail)); };
 
 // Runs in the page: helpers for the checks.
@@ -117,6 +120,7 @@ async function page(o) {
 }
 async function test(name, o, fn) {
   if (ONLY && !name.includes(ONLY)) return;
+  if (count++ % PARTS !== PART - 1) return;
   const p = await page(o);
   try { await fn(p, (what, ok, detail) => check(name + ': ' + what, ok, detail)); } catch (e) { check(name + ': ran to the end', false, e.message); }
   await p.close();

@@ -31,6 +31,8 @@ pub struct Fonts {
     layout: Layout<u16>,
     /// Where a word had to be torn in the text that was laid last.
     torn: Vec<usize>,
+    /// The families the plugin brings along.
+    own: Vec<String>,
     /// Families that are asked after the wanted one and before whatever the system suggests.
     after: Vec<String>,
     /// What became of the names of families that were asked for.
@@ -76,6 +78,7 @@ impl Fonts {
             work: LayoutContext::new(),
             layout: Layout::new(),
             torn: Vec::new(),
+            own: Vec::new(),
             after: Vec::new(),
             members: HashMap::new(),
             capitals: HashMap::new(),
@@ -108,7 +111,7 @@ impl Fonts {
     }
 
     /// A font file that comes with the plugin. Returns the names of its families.
-    pub fn add(&mut self, bytes: Vec<u8>) -> Vec<String> {
+    pub fn add(&mut self, bytes: impl AsRef<[u8]> + Send + Sync + 'static) -> Vec<String> {
         let blob = Blob::new(Arc::new(bytes) as Arc<dyn AsRef<[u8]> + Send + Sync>);
         self.members.clear();
         self.capitals.clear();
@@ -118,7 +121,18 @@ impl Fonts {
             // On a system without any fonts everything is written with this one.
             all.set_generic_families(GenericFamily::SansSerif, ids.iter().copied());
         }
-        ids.iter().filter_map(|id| all.family_name(*id).map(String::from)).collect()
+        let names: Vec<String> = ids.iter().filter_map(|id| all.family_name(*id).map(String::from)).collect();
+        for name in &names {
+            if !self.own.contains(name) {
+                self.own.push(name.clone());
+            }
+        }
+        names
+    }
+
+    /// The families that came with [`Fonts::add`].
+    pub fn own(&self) -> &[String] {
+        &self.own
     }
 
     /// Which font a name means; of several names with commas between them the first one that is here.

@@ -358,7 +358,7 @@ impl App {
         let news = crate::news::News::new(paths.state.join("news.json"));
         let engine = crate::engine::Engine::start(&hub, &config, &paths, &rt, Some(diag.raw_log()), twitch_client_id);
         let pictures = ChatPictures::new(&engine.pics, &engine.avatars, &paths.images);
-        let world = World::new(hub.clone(), rt.clone(), Arc::new(pictures), crate::when::zone);
+        let world = World::new(hub.clone(), rt.clone(), Arc::new(pictures), crate::when::zone, crate::assets::fonts);
         let shared = Arc::new(Shared {
             hub,
             config,

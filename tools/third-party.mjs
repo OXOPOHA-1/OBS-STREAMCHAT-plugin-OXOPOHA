@@ -24,9 +24,21 @@ function crates(product) {
 const plugin = crates('streamchat-obs');
 const setup = crates('streamchat-setup').filter(name => !plugin.includes(name));
 
+const font = (name, version, file, source) => ({ name, version, licence: 'SIL Open Font License 1.1', file: `web/fonts/${file}-LICENSE.txt`, source });
 const FONTS = [
-  { name: 'Monocraft (pixel font)', version: '4.2.1', licence: 'SIL Open Font License 1.1', file: 'web/fonts/Monocraft-LICENSE.txt',
-    source: 'https://github.com/IdreesInc/Monocraft' },
+  font('Caveat', '2.000', 'Caveat', 'https://github.com/googlefonts/caveat'),
+  font('Geist Mono', '1.701', 'GeistMono', 'https://github.com/vercel/geist-font'),
+  font('Geologica', '1.010', 'Geologica', 'https://github.com/monokromskriftforlag/geologisk'),
+  font('Golos Text', '2.005', 'GolosText', 'https://github.com/googlefonts/golos-text'),
+  font('Lora', '3.008', 'Lora', 'https://github.com/cyrealtype/Lora-Cyrillic'),
+  font('Monocraft', '4.2.1', 'Monocraft', 'https://github.com/IdreesInc/Monocraft'),
+  font('Nunito', '3.602', 'Nunito', 'https://github.com/googlefonts/nunito'),
+  font('Onest', '2.001', 'Onest', 'https://github.com/googlefonts/onest'),
+  font('Rubik', '2.300', 'Rubik', 'https://github.com/googlefonts/rubik'),
+  // Its Cyrillic is Bulgarian unless the language says otherwise; in the file here the Russian letters are the default.
+  font('Sofia Sans Extra Condensed (Cyrillic changed to the Russian shapes)', '4.101', 'SofiaSansExtraCondensed', 'https://github.com/lettersoup/Sofia-Sans'),
+  font('Tektur', '1.005', 'Tektur', 'https://github.com/hyvyys/Tektur'),
+  font('TikTok Sans', '4.000', 'TikTokSans', 'https://github.com/tiktok/TikTokSans'),
 ];
 
 const table = list => ['| Crate | Version | Licence |', '|---|---|---|',

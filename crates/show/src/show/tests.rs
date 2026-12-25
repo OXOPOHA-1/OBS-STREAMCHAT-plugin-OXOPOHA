@@ -53,7 +53,7 @@ struct Bench {
 fn bench(album: Album) -> Bench {
     let hub = Hub::new(rt().handle().clone(), Arc::new(SystemClock));
     let album = Arc::new(album);
-    let world = World::new(hub.clone(), rt().handle().clone(), album.clone(), || 0);
+    let world = World::new(hub.clone(), rt().handle().clone(), album.clone(), || 0, Vec::new);
     Bench { hub, world, album }
 }
 

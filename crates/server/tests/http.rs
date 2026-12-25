@@ -373,8 +373,11 @@ fn what_pages_do_with_styles() {
     assert!(guide.head.to_lowercase().contains("content-type: text/plain; charset=utf-8"), "{}", guide.head);
     assert!(guide.status == 200 && guide.body.contains("\n## Box\n"));
     let fonts = get(port, "/api/fonts").json();
-    let fonts: Vec<&str> = fonts["fonts"].as_array().unwrap().iter().map(|f| f.as_str().unwrap()).collect();
-    assert!(!cfg!(windows) || fonts.contains(&"Segoe UI"), "{fonts:?}");
+    let names = |key: &str| -> Vec<String> { serde_json::from_value(fonts[key].clone()).unwrap() };
+    let (all, own) = (names("fonts"), names("own"));
+    assert!(!cfg!(windows) || all.iter().any(|f| f == "Segoe UI"), "{all:?}");
+    assert!(own.len() == 12 && own.iter().all(|f| all.contains(f)), "{own:?}");
+    assert!(own.iter().any(|f| f == "Monocraft") && own.iter().any(|f| f == "TikTok Sans"), "{own:?}");
     let looked =
         post(port, "/api/styles/check", json!({ "design": { "flow": { "gap": 5000, "gpa": 1 }, "x": 1 } })).json();
     assert_eq!((&looked["unknown"], looked["problems"].as_array().unwrap().len()), (&json!(["flow.gpa", "x"]), 3));
