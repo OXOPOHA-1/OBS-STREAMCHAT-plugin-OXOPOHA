@@ -106,6 +106,7 @@ impl Bench {
             right: false,
             joined: false,
             followed: false,
+            sole: false,
             open: true,
             panel: None,
             free: 1000.0,
@@ -255,6 +256,36 @@ fn a_combo_keeps_its_number_together() {
     let (text, count) = (around(&c, Part::Text), around(&c, Part::Count));
     assert!(text[2] <= count[0] && count[2] <= 400.0, "{text:?} {count:?}");
     assert!(c.bar.is_some());
+}
+
+#[test]
+fn the_edge_of_a_combo_has_the_colour_of_its_number() {
+    let mut b = Bench::new();
+    let green = crate::design::Face { paint: crate::design::Paint::hex("#7dfc8a"), ..Default::default() };
+    let card = json!({ "parts": [], "frame": { "on": true, "border": 2, "borderPaint": "event", "borderAlpha": 100 } });
+    for (hotter, wanted) in [(None, [125, 252, 138]), (Some([255, 77, 77, 255]), [255, 77, 77])] {
+        let c = b
+            .ordered(&line("Ann", "gg"), card.clone(), |o| {
+                o.counter = Some(Counter { count: 3, face: &green, color: hotter, bar: false })
+            })
+            .unwrap();
+        let edge = c.sprites.iter().find(|s| s.part == Part::Frame && s.quad.line > 0.0).expect("there is an edge");
+        assert_eq!(edge.quad.tint[..3], wanted);
+    }
+}
+
+#[test]
+fn the_number_of_a_combo_is_never_on_a_box_of_its_own_colour() {
+    let mut b = Bench::new();
+    let number = [125, 252, 138, 255];
+    let face = crate::design::Face { paint: crate::design::Paint::hex("#7dfc8a"), ..Default::default() };
+    let card = json!({ "parts": [], "frame": { "on": true, "alpha": 100, "paint": "event" } });
+    for hotter in [None, Some(number)] {
+        let counter = Counter { count: 3, face: &face, color: hotter, bar: false };
+        let c = b.ordered(&line("Ann", "gg"), card.clone(), |o| o.counter = Some(counter)).unwrap();
+        let of = c.sprites.iter().find(|s| s.part == Part::Frame).expect("there is a box");
+        assert_ne!(of.quad.tint[..3], number[..3]);
+    }
 }
 
 #[test]

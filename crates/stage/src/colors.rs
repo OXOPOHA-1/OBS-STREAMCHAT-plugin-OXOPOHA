@@ -62,6 +62,13 @@ impl Inks {
         }
     }
 
+    /// The same for the card that counts a repeated message: what has the colour of an event there has that of
+    /// the number, be it the edge, a glow or the letters.
+    pub(crate) fn counting(self, number: Rgba) -> Inks {
+        let event = [number[0], number[1], number[2]];
+        Inks { event, boxes: [self.boxes[0], self.boxes[1], event], ..self }
+    }
+
     /// The same for letters that stand on something `light` or dark: the colours of platforms
     /// and events were made for areas, purple letters on a dark box can hardly be read.
     pub fn for_letters(self, light: bool) -> Inks {

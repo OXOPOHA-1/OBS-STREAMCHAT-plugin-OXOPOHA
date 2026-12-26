@@ -187,6 +187,25 @@ pub fn read(styles: Value, designs: Value, dropped: &mut Vec<String>) -> Vec<Sty
     out
 }
 
+/// Before 2.0.0-beta.5 a message that arrived like jelly did so by a second movement that ended after
+/// a moment. It is a part of the arrival now, where people look for it.
+fn one_jelly(mut design: Value) -> Value {
+    let motion = &design["motion"];
+    let Some([idle]) = motion["idle"].as_array().map(Vec::as_slice) else { return design };
+    let short = idle["secs"].as_f64().is_some_and(|secs| secs > 0.0 && secs <= 2.0);
+    let arrive = &motion["arrive"];
+    let whole = (arrive.is_null() || arrive.is_object()) && (arrive["unit"].is_null() || arrive["unit"] == "card");
+    if idle["kind"] != "jelly" || idle["unit"] != "card" || !short || !whole {
+        return design;
+    }
+    let power = idle["power"].as_f64().unwrap_or(40.0);
+    design["motion"]["arrive"]["jelly"] = json!(power);
+    if let Some(motion) = design["motion"].as_object_mut() {
+        motion.remove("idle");
+    }
+    design
+}
+
 fn read_one(style: Value, designs: &mut Map<String, Value>, dropped: &mut Vec<String>) -> Option<Style> {
     let Value::Object(mut style) = style else { return None };
     let Some(Value::String(id)) = style.remove("id") else { return None };
@@ -203,7 +222,7 @@ fn read_one(style: Value, designs: &mut Map<String, Value>, dropped: &mut Vec<St
         damaged |= value.as_ref().is_some_and(|v| !fits(v));
         value.filter(fits)
     };
-    let design = kept(more.remove("design"), Value::is_object);
+    let design = kept(more.remove("design"), Value::is_object).map(one_jelly);
     let from = kept(more.remove("from"), Value::is_string);
     let name = kept(style.remove("name"), Value::is_string);
     let look = style.remove("look").filter(Value::is_object);
@@ -274,6 +293,20 @@ mod tests {
         let (list, designs, mut dropped) = (file["styles"].take(), file["designs"].take(), Vec::new());
         let read = read(list.clone(), designs.clone(), &mut dropped);
         (json!({ "styles": list, "designs": designs }), read, dropped)
+    }
+
+    #[test]
+    fn a_message_like_jelly_is_an_arrival() {
+        let of = |arrive: Value, secs: f64| {
+            let idle = json!([{ "kind": "jelly", "unit": "card", "power": 20, "secs": secs }]);
+            one_jelly(json!({ "motion": { "arrive": arrive, "idle": idle } }))
+        };
+        assert_eq!(of(json!({ "ms": 280 }), 1.0), json!({ "motion": { "arrive": { "ms": 280, "jelly": 20.0 } } }));
+        // What goes on all the time, or goes with single letters, stays what it is.
+        for (arrive, secs) in [(json!({}), 0.0), (json!({ "unit": "letter" }), 1.0), (json!(3), 1.0)] {
+            assert!(of(arrive, secs)["motion"]["idle"].is_array());
+        }
+        assert_eq!(one_jelly(json!({})), json!({}));
     }
 
     #[test]

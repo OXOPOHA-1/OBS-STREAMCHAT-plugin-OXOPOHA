@@ -299,8 +299,8 @@
   // ---------------------------------------------------------------- pictures (shared by all instances)
   // Pictures go through the engine (/pic, see Icons.pic). When one is not ready yet the engine answers
   // with an error and later sends a `pic` event: the picture waits in an empty placeholder of the
-  // same size (the row does not jump) and is retried with a new address (&v=…) so the browser does
-  // not reuse the "still downloading" answer. "Failed for good": emotes become their name as text,
+  // same size (the row does not jump; after a while the own chat writes the name of an emote there)
+  // and is retried with a new address (&v=…) so the browser does not reuse the "still downloading" answer. "Failed for good": emotes become their name as text,
   // badges are removed.
   const picVer = new Map();      // url → version
   const picWaiters = new Map();  // url → Set of images waiting for "ready"
@@ -323,6 +323,15 @@
       const ph = document.createElement('span');
       ph.className = img.className + ' pic-wait' + (char ? ' pic-char' : '');
       if (char) ph.textContent = char;
+      else if (img.alt) {
+        // The own chat says what is missing (css/dock.css): a message of emotes alone would be an empty row.
+        ph.dataset.name = img.alt;
+        setTimeout(() => {
+          if (!ph.isConnected) return;
+          ph.classList.add('pic-late');
+          if (typeof img._shown === 'function') img._shown();
+        }, 5000);
+      }
       img.replaceWith(ph);
       img._ph = ph;
     }
@@ -1442,8 +1451,8 @@
     //
     // The cards must not jerk the chat they push. Each card sits in a slot whose height opens and
     // closes smoothly, so the chat glides instead of jumping. A third combo takes the room of the
-    // oldest one (one opens while the other closes: the chat stays where it is). And while combos
-    // come one after another, the room of a card that left is kept for a few seconds, so the next
+    // one that nobody has repeated for longest (one opens while the other closes: the chat stays
+    // where it is). And while combos come one after another, the room of a card that left is kept for a few seconds, so the next
     // one appears in it without moving anything.
     const COMBO_MAX = 2;
     const COMBO_MOVE = 260;   // ms, a slot opening or closing
@@ -1513,13 +1522,13 @@
           slot = h('div', 'combo-slot');
           slot.appendChild(card);
           comboBox.appendChild(slot);
-          // More than fit: the oldest leaves at once and closes while this one opens.
+          // More than fit: the one nobody has repeated for longest leaves at once and closes while this one opens.
           while (combos.size >= COMBO_MAX) endCombo(combos.keys().next().value, false, true);
           slotMove(slot, 0, slot.getBoundingClientRect().height);
         }
         c = { card, slot, num, count: 0, timer: 0 };
-        combos.set(m.rk, c);
-      }
+      } else combos.delete(m.rk);
+      combos.set(m.rk, c); // in the order of the last repeat
       c.count = count;
       c.num.textContent = comboText(count);
       const card = c.card;
@@ -1530,18 +1539,19 @@
       card.classList.toggle('hit-b', a);
       clearTimeout(c.timer);
       c.timer = setTimeout(() => endCombo(m.rk), look.comboSec * 1000);
-      if (dock) comboSteps(c);
+      if (dock) comboRun(c);
     }
-    // The own chat is open for hours beside the game: there the bar runs out in a few steps. Gliding,
-    // it would have the whole page painted sixty times a second for as long as people repeat.
-    const COMBO_STEPS = 12;
-    function comboSteps(c) {
-      clearInterval(c.tick);
-      const bar = c.card.querySelector('.combo-bar');
-      let left = COMBO_STEPS;
-      const show = () => { bar.style.transform = 'scaleX(' + left / COMBO_STEPS + ')'; };
-      show();
-      c.tick = setInterval(() => { left--; if (left > 0) show(); else clearInterval(c.tick); }, look.comboSec * 1000 / COMBO_STEPS);
+    // The own chat: the bar runs out without a jerk, and a repeat fills it up again as smoothly. Only its transform
+    // changes, so the browser moves a picture it already has and paints nothing (web/dev/dock-cost.mjs, "combo").
+    // From the script rather than from the stylesheet: it shows how much time is left, also to whom motion is switched off.
+    const COMBO_FILL = 180; // ms
+    function comboRun(c) {
+      const bar = c.card.querySelector('.combo-bar'), long = look.comboSec * 1000, full = 1 - COMBO_FILL / long;
+      const at = c.run ? new DOMMatrixReadOnly(getComputedStyle(bar).transform).a : 1;
+      if (c.run) c.run.cancel();
+      const wide = x => 'scaleX(' + x + ')';
+      const frames = at < full ? [{ transform: wide(at), easing: 'ease-out' }, { transform: wide(full), offset: COMBO_FILL / long }] : [{ transform: wide(1) }];
+      c.run = bar.animate(frames.concat({ transform: wide(0) }), { duration: long, fill: 'forwards' });
     }
     // now: without any motion (the chat is cleared). replaced: another combo takes its room.
     function endCombo(rk, now, replaced) {
@@ -1549,12 +1559,12 @@
       if (!c) return;
       combos.delete(rk);
       clearTimeout(c.timer);
-      clearInterval(c.tick);
       const slot = c.slot;
       if (now) { clearTimeout(slot._hold); slot.remove(); comboBoxGone(); return; }
       c.card.classList.add('c-out');
-      // Only a chat that the cards push can be jerked; elsewhere the room is simply given back.
-      const keep = !replaced && look.comboLayout === 'push' && comboMoves() && comboBusy();
+      // Only a chat that the cards push can be jerked; elsewhere the room is simply given back. In the own chat the
+      // cards lie over the messages: a place kept there would hide them.
+      const keep = !dock && !replaced && look.comboLayout === 'push' && comboMoves() && comboBusy();
       if (!keep) return slotClose(slot);
       slot._held = true;
       slot.style.height = slot.getBoundingClientRect().height + 'px';

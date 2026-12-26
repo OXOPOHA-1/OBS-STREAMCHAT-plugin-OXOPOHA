@@ -131,7 +131,13 @@ impl Before {
             assert!(now.get("design").is_none(), "{what}");
             return;
         };
-        let its = Design::read(&now["design"]);
+        let mut its = Design::read(&now["design"]);
+        // The ready styles have a counter of their own now, instead of one that was the same in all of them.
+        if its.combo != design.combo {
+            let ready = |p: &presets::Preset| Design::read(&presets::find(p.id).unwrap().design()).combo == its.combo;
+            assert!(presets::all().iter().any(ready), "{what}: {}", its.write());
+            its.combo = design.combo.clone();
+        }
         assert!(its == *design, "{what}: {} and not {}", its.write(), design.write());
         for key in look::chat_keys().chain(["bots", "featuredSec", "featuredOn"]) {
             assert_eq!(now[key], self.look[key], "{what}: {key}");

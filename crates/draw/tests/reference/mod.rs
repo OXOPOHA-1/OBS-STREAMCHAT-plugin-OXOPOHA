@@ -313,8 +313,13 @@ fn looked_through(lens: &Lens, w: usize, h: usize, cells: Vec<Colour>) -> Vec<Co
     let torn: Look = Box::new(move |x, y| waved(x - lens.torn(y as f32) as f64, y));
     let block = lens.pixels as f64;
     let blocks: Look = Box::new(move |x, y| {
-        let middle = |v: f64| if block < 2.0 { v } else { ((v / block).floor() + 0.5) * block };
-        torn(middle(x), middle(y))
+        if block <= 0.0 {
+            return torn(x, y);
+        }
+        let (size, seen) = (block.max(2.0), (block / 2.0).min(1.0));
+        let middle = |v: f64| ((v / size).floor() + 0.5) * size;
+        let (plain, blocks) = (torn(x, y), torn(middle(x), middle(y)));
+        std::array::from_fn(|k| plain[k] * (1.0 - seen) + blocks[k] * seen)
     });
     let split = lens.split as f64;
     let mut out = Vec::new();

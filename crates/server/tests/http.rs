@@ -145,6 +145,24 @@ fn guards_reject_foreign_requests() {
     ] {
         assert_eq!(request(port, "GET", path, &from(site, mode), "", true).status, status, "{path} {site} {mode}");
     }
+    // Our pages ask for emote pictures under the other name of this computer, which is another site to a browser. The
+    // address here is none of a picture: whoever may ask is told so.
+    let ours = [format!("http://127.0.0.1:{port}/"), format!("http://localhost:{port}/dock")];
+    let others = [
+        "https://evil.example/".to_string(),
+        format!("http://127.0.0.1:{}/", port - 1),
+        format!("http://localhost:{port}.evil.example/"),
+    ];
+    for (page, path, status) in ours
+        .iter()
+        .map(|p| (p, "/pic", 400))
+        .chain(ours.iter().map(|p| (p, "/api/app", 403)))
+        .chain(others.iter().map(|p| (p, "/pic", 403)))
+    {
+        let said = [("Sec-Fetch-Site", "cross-site"), ("Sec-Fetch-Mode", "no-cors"), ("Referer", page.as_str())];
+        assert_eq!(request(port, "GET", path, &said, "", true).status, status, "{path} from {page}");
+    }
+    assert_eq!(request(port, "GET", "/pic", &from("cross-site", "no-cors"), "", true).status, 403);
     let foreign = [("Origin", "https://evil.example")];
     assert_eq!(request(port, "GET", "/api/app", &foreign, "", true).status, 403);
     assert_eq!(get(port, "/../Cargo.toml").status, 404);

@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 
 use streamchat_draw::{Plane, chance};
 
-use crate::design::{Ease, Idle, IdleKind, Move, Order, Var, var::Facts};
+use crate::design::{Ease, Idle, IdleKind, Move, Order, Unit, Var, var::Facts};
 
 /// How something is moved and how much of it is seen.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -80,6 +80,9 @@ pub fn ease(kind: Ease, t: f32) -> f32 {
 /// The longest the last letter may wait for its turn: long messages are written faster.
 const PATIENCE: f32 = 2600.0;
 
+/// What arrives like jelly wobbles for so many times as long as it takes to arrive.
+const JELLY: f32 = 3.6;
+
 impl Move {
     /// How long after the start the `i`-th of `n` parts begins, in milliseconds.
     pub fn delay(&self, i: u32, n: u32, seed: u32) -> f32 {
@@ -104,6 +107,11 @@ impl Move {
         self.ms + if self.each > 0.0 && last > 0.0 { last * self.each.min(PATIENCE / last) } else { 0.0 }
     }
 
+    /// As `length`, for something that arrives: until it has stopped wobbling, too.
+    pub fn settled(&self, n: u32) -> f32 {
+        self.length(n) + if self.jelly > 0.0 { self.ms * (JELLY - 1.0) } else { 0.0 }
+    }
+
     /// Whether nothing at all is to be seen of it.
     pub fn is_nothing(&self) -> bool {
         self.ms <= 0.0 && self.each <= 0.0
@@ -111,11 +119,25 @@ impl Move {
 
     /// `ms` since this part began to arrive.
     pub fn arriving(&self, ms: f32, thing: &Thing, facts: &Facts) -> Pose {
+        let jelly = self.wobble(ms, thing);
         if ms >= self.ms {
-            return Pose::REST;
+            return jelly;
         }
         let done = if ms <= 0.0 { 0.0 } else { ease(self.ease, ms / self.ms) };
-        self.at(1.0 - done, thing, &Facts { p: done, ..*facts })
+        self.at(1.0 - done, thing, &Facts { p: done, ..*facts }).then(&jelly)
+    }
+
+    /// Wide and low, narrow and high, in turns, and less and less of it.
+    fn wobble(&self, ms: f32, thing: &Thing) -> Pose {
+        let long = self.ms * JELLY;
+        if self.jelly <= 0.0 || ms <= 0.0 || ms >= long {
+            return Pose::REST;
+        }
+        let t = ms / long;
+        let s = (t * 2.5 * TAU).sin() * 0.2 * self.jelly / 100.0 * ((1.0 - t) / 0.35).min(1.0);
+        let mut thing = *thing;
+        thing.pivot[1] += thing.size[1] / 2.0;
+        Pose { plane: Way { stretch: [1.0 + s, 1.0 - s], ..Way::NONE }.plane(&thing), alpha: 1.0 }
     }
 
     /// `ms` since this part began to leave.
@@ -224,6 +246,9 @@ impl Idle {
                 thing.pivot[1] -= thing.size[1] / 2.0;
             }
             IdleKind::Float => {
+                // Messages float each in their own way, not all together.
+                let behind = if self.unit == Unit::Card { facts.q } else { behind };
+                let round = |hz: f32| ((t * hz - behind) * TAU).sin();
                 way.x = ((t * 0.21 - behind) * TAU).cos() * 0.3 * em;
                 way.y = round(0.29) * 0.5 * em;
                 way.turn = ((t * 0.17 - behind) * TAU).cos() * 2.0 * power;
@@ -340,7 +365,7 @@ impl Spring {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::design::{Choice, Unit};
+    use crate::design::Choice;
 
     fn thing() -> Thing {
         Thing { pivot: [50.0, 10.0], size: [100.0, 20.0], em: 20.0, scale: 1.0, mirror: false }
@@ -413,6 +438,18 @@ mod tests {
         assert!(s.go(9.0, 0.0, Pull::AT_ONCE));
         assert_eq!(s.at, 9.0);
         assert!(!s.go(9.0, 0.1, Pull::AT_ONCE));
+    }
+
+    #[test]
+    fn jelly_wobbles_on_after_it_has_arrived_and_then_stands_still() {
+        let m = Move { ms: 200.0, jelly: 20.0, ..Move::default() };
+        let wide = |ms: f32| m.arriving(ms, &thing(), &Facts::default());
+        assert!(m.settled(1) > m.length(1) * 2.0);
+        assert!((m.length(1) as u32..m.settled(1) as u32).step_by(20).any(|ms| !wide(ms as f32).is_rest()));
+        assert!(wide(m.settled(1)).is_rest());
+        let still = Move { jelly: 0.0, ..m };
+        assert_eq!(still.settled(1), still.length(1));
+        assert!(still.arriving(200.0, &thing(), &Facts::default()).is_rest());
     }
 
     #[test]

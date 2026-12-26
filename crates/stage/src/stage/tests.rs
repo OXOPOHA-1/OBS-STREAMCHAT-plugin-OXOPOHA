@@ -231,6 +231,60 @@ fn letters_hurry_when_many_messages_come() {
     assert_eq!(f.run(1000.0), 0);
 }
 
+/// To see what a movement looks like: they go, the chat is empty for a moment, and they are back in their places.
+#[test]
+fn a_farewell_is_only_shown() {
+    for leave in [
+        json!({ "ms": 300, "alpha": 100, "y": 40 }),
+        json!({ "ms": 0 }),
+        json!({ "ms": 200, "unit": "letter", "each": 20 }),
+    ] {
+        let mut f = Film::new(json!({ "motion": { "arrive": { "ms": 100 }, "leave": leave.clone() } }));
+        for n in 0..4 {
+            f.say(n, "some words of a message");
+            f.run(400.0);
+        }
+        let seen = f.1.quads.len();
+        let places = |f: &Film| f.0.messages.iter().map(|a| [a.body.x.at, a.body.y.at]).collect::<Vec<_>>();
+        let before = places(&f);
+        f.0.farewell(f.2);
+        let mut least = usize::MAX;
+        for _ in 0..40 {
+            f.run(50.0);
+            least = least.min(f.1.quads.len());
+        }
+        assert_eq!(least, 0, "{leave}");
+        f.run(2000.0);
+        assert_eq!(f.1.quads.len(), seen, "{leave}");
+        assert_eq!(places(&f), before, "{leave}");
+        assert!(f.0.messages.iter().all(|a| a.bows.is_none() && a.leaving.is_none()));
+        assert_eq!(f.run(1000.0), 0, "nothing moves any more: {leave}");
+    }
+}
+
+#[test]
+fn whoever_goes_during_a_farewell_does_not_come_back_for_it() {
+    let mut f = Film::new(json!({ "motion": { "arrive": { "ms": 0 }, "leave": { "ms": 200 } } }));
+    f.say(0, "some words of a message");
+    f.run(500.0);
+    f.0.farewell(f.2);
+    f.run(400.0);
+    assert_eq!(f.1.quads.len(), 0);
+    f.0.event("del", &json!({ "id": "m0" }), f.2);
+    for _ in 0..20 {
+        f.run(50.0);
+        assert_eq!(f.1.quads.len(), 0);
+    }
+    // And whoever is asked to arrive does not go on leaving.
+    f.say(1, "some words of a message");
+    f.run(500.0);
+    f.0.farewell(f.2);
+    f.run(150.0);
+    f.0.replay(f.2);
+    f.run(1200.0);
+    assert!(!f.1.quads.is_empty() && f.0.messages.iter().all(|a| a.bows.is_none()));
+}
+
 /// Something that somebody has written five times, from this moment on.
 fn combo(f: &mut Film, key: u64) {
     let line = f.0.messages[0].line.clone();
@@ -796,4 +850,35 @@ fn the_box_of_one_message_at_a_time_stays_when_only_letters_come_and_go() {
         seen.extend(f.0.messages.iter().filter(|a| a.body.placed).map(|a| a.key));
     }
     assert_eq!(seen.len(), 2, "both had their turn");
+}
+
+/// Its mark says nothing while everybody comes from the same platform, unless somebody wants it all the same.
+#[test]
+fn the_mark_of_the_only_platform_is_not_shown() {
+    let marks = |f: &Film| {
+        let all = f.0.messages.iter().filter_map(|a| a.card.as_ref());
+        all.flat_map(|c| &c.sprites).filter(|s| s.part == Part::Icon).count()
+    };
+    let status = |key: &str, platform: &str| json!({ "key": key, "platform": platform, "state": "ok" });
+    let mut f = Film::new(json!({}));
+    f.say(1, "hello");
+    f.run(300.0);
+    let shown = marks(&f);
+    assert!(shown > 0, "nothing is known about the channels");
+    f.0.event(
+        "init",
+        &json!({ "statuses": [status("twitch:a", "twitch"), status("twitch:b", "twitch"), status("app:x", "kick")] }),
+        f.2,
+    );
+    f.run(300.0);
+    assert_eq!(marks(&f), 0);
+    f.0.event("status", &status("kick:c", "kick"), f.2);
+    f.run(300.0);
+    assert_eq!(marks(&f), shown);
+    f.0.event("status-drop", &json!({ "key": "kick:c" }), f.2);
+    f.run(300.0);
+    assert_eq!(marks(&f), 0);
+    f.0.set_design(Arc::new(Design::read(&json!({ "card": { "marks": "always" } }))), f.2);
+    f.run(300.0);
+    assert_eq!(marks(&f), shown);
 }

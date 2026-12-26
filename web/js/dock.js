@@ -30,11 +30,11 @@
 // Dock preferences: prefs.dock (init.dock, the "dock" event); keys documented in js/settings/dockprefs.js:
 //   look ("": the ordinary one, "stream": like the chat on stream, js/dock-style.js)  lookChat (which chat)
 //   theme, bg, ink, accent: the colours of the whole panel (js/theme.js)
-//   fontSize 11..20 (13)  font ("")  compact, airy (false)  rows ("", "line", "shade")
-//   time, platforms, badges (true)  avatars, oneColor (false)  emotes 100..200 (100)
+//   fontSize 11..20 (13)  font ("")  compact (true)  airy (false)  rows ("", "line", "shade")
+//   platforms (false: never, 'always'; anything else: while channels of more than one platform are connected)  time, badges (true)  avatars, oneColor (false)  emotes 100..200 (100)
 //   events (true)  deleted (true)
 //   quick bar: qbFeature (true) qbReply (false) qbDelete (false) qbTimeout (true) qbTimeoutSec (600)
-//              qbBan (true) qbHistory (false)      featureKeep (false: "show on screen" is timed)
+//              qbBan (true) qbHistory (false) qbMore (true)   featureKeep (false: "show on screen" is timed)
 //   autoFeature {mods, vips, users} is the engine's (crates/server/src/engine.rs)
 (async function () {
   'use strict';
@@ -87,9 +87,9 @@
   const FLAP = 4000;       // a short "reconnecting" is not worth a notice
 
   // ---------------------------------------------------------------- preferences
-  const PREF_DEFAULTS = { fontSize: 13, emotes: 100, time: true, compact: false, airy: false, events: true, deleted: true,
-    platforms: true, badges: true, avatars: false, oneColor: false, look: '', lookChat: '', font: '', rows: '',
-    qbFeature: true, qbReply: false, qbDelete: false, qbTimeout: true, qbTimeoutSec: 600, qbBan: true, qbHistory: false,
+  const PREF_DEFAULTS = { fontSize: 13, emotes: 100, time: true, compact: true, airy: false, events: true, deleted: true,
+    badges: true, avatars: false, oneColor: false, look: '', lookChat: '', font: '', rows: '',
+    qbFeature: true, qbReply: false, qbDelete: false, qbTimeout: true, qbTimeoutSec: 600, qbBan: true, qbHistory: false, qbMore: true,
     featureKeep: false, showFeatured: true };
   const TIMEOUTS = [60, 300, 600, 1800, 3600, 86400];
   let prefs = Object.assign({}, PREF_DEFAULTS);
@@ -100,16 +100,26 @@
     const number = (k, min, max) => { const n = Number(src[k]); if (Number.isFinite(n) && src[k] != null) prefs[k] = Math.round(Math.min(max, Math.max(min, n))); };
     number('fontSize', 11, 20);
     number('emotes', 100, 200);
+    // null: when there are several. Up to beta.4 the switch wrote "true" for the default of that time.
+    prefs.platforms = src.platforms === false ? false : src.platforms === 'always' ? true : null;
     if (TIMEOUTS.includes(src.qbTimeoutSec)) prefs.qbTimeoutSec = src.qbTimeoutSec;
   }
   // The dock's look: colours and spacing come from the interface theme (css/dock.css). Roomy rows
   // put the name above the text ("cards"); compact rows are one line ("inline").
   // In the style of the stream the style decides about all of that but the size.
+  // With channels of one platform only, its mark on every message says nothing.
+  let several = false;
+  function countPlatforms() {
+    const now = Icons.severalPlatforms(Array.from(statuses.values()));
+    if (now === several) return;
+    several = now;
+    if (prefs.platforms === null) applyPrefs(false);
+  }
   const dockLook = () => {
     const own = !dressed;
     return {
       theme: prefs.compact ? 'inline' : 'cards', size: prefs.fontSize, weight: 400, font: (own && prefs.font) || 'Segoe UI',
-      icons: !own || prefs.platforms, badges: !own || prefs.badges, avatars: own && prefs.avatars,
+      icons: !own || (prefs.platforms === null ? several : prefs.platforms), badges: !own || prefs.badges, avatars: own && prefs.avatars,
       emote: own ? prefs.emotes : 100, nameColor: own && prefs.oneColor ? 'custom' : 'user',
       at: true, nocmd: false, events: prefs.events, hide: 0, anim: 'fade', featured: 'off', p: PLAT.join(','),
     };
@@ -475,6 +485,7 @@
     hoverTimer = setTimeout(() => {
       if (pressing) { rest(REST); return; }
       hoverHold = false;
+      tools.classList.remove('at');
       if (!held()) release();
     }, ms);
   }
@@ -494,10 +505,14 @@
       if (!selRow) chat.scroll.anchor(row);
       if (!leaving(row) && tools.parentNode !== row) placeTools(row);
     }
+    // By the pointer's own movement, not by :hover: that one is lost for a frame when something
+    // opens above the chat, and the buttons would blink under the pointer.
+    tools.classList.toggle('at', !!row && tools.parentNode === row);
     syncStuck();
   });
   list.addEventListener('mouseleave', () => {
     clearTimeout(hoverTimer);
+    tools.classList.remove('at');
     hoverHold = false;
     atX = atY = -1;
     if (held()) return;
@@ -671,7 +686,8 @@
   const askTest = () => {
     Api.toast(t('dock.confirm.test'), { duration: 8000, action: { label: t('dock.confirm.testGo'), run: () => call('/api/test', {}, t('dock.toast.testSent')) } });
   };
-  btnMore.addEventListener('click', () => {
+  btnMore.addEventListener('click', () => openMenu(btnMore, moreItems(), { label: t('dock.btn.more') }));
+  const moreItems = () => {
     const rawUrl = () => { const u = new URLSearchParams(location.search); if (raw) u.delete('raw'); else u.set('raw', '1'); const s = u.toString(); return location.pathname + (s ? '?' + s : ''); };
     // The chat on top of the screen (a window of its own, see Settings → Chat on stream): shown,
     // arranged and taken off right from here.
@@ -679,7 +695,8 @@
       ? [{ label: t(desk.edit ? 'dock.more.deskDone' : 'dock.more.deskMove'), icon: desk.edit ? 'check' : 'drag', run: () => call('/api/desk', { edit: !desk.edit }) },
         { label: t('dock.more.deskHide'), icon: 'close', run: () => call('/api/desk', { show: false }) }, '-']
       : [{ label: t('dock.more.deskShow'), icon: 'screen', hint: t('dock.more.deskHint'), run: () => call('/api/desk', { show: true }) }, '-'];
-    openMenu(btnMore, deskItems.concat([
+    return deskItems.concat([
+      { label: t('dock.more.looks'), icon: 'sliders', hint: t('dock.more.looksHint'), run: () => openSettings('dockprefs') },
       { label: t('dock.btn.test'), icon: 'test', hint: t('dock.btn.testHint'), run: askTest },
       { label: t('dock.more.clear'), icon: 'broom', hint: t('dock.more.clearHint'), run: () => {
         Api.toast(t('dock.confirm.clear'), { duration: 8000, action: { label: t('dock.confirm.clearGo'), run: () => call('/api/clear', {}, t('dock.toast.cleared')) } });
@@ -687,8 +704,8 @@
       { label: t('dock.more.raw'), checked: raw, hint: t('dock.more.rawHint'), run: () => { location.href = rawUrl(); } },
       '-',
       { label: t('dock.more.report'), icon: 'download', hint: t('dock.more.reportHint'), run: sendReport },
-    ]), { label: t('dock.btn.more') });
-  });
+    ]);
+  };
   btnSettings.addEventListener('click', () => openSettings(''));
   function sendReport() {
     Api.toast(t('dock.toast.reportBusy'), { duration: 60000 });
@@ -876,7 +893,8 @@
 
   // ---------------------------------------------------------------- row toolbar and menus
   // The quick bar on a row (hover, focus): the buttons chosen in Settings → Your chat (fixed order,
-  // moderation ones only where the account may moderate) and "⋯" for the full menu. Ban asks
+  // moderation ones only where the account may moderate) and "⋯" for the full menu, which the right
+  // mouse button opens as well. Ban asks
   // inline: the button turns into a red "Ban?" for 3 s and needs a second click.
   const QB = [['qbFeature', 'screen'], ['qbReply', 'reply'], ['qbDelete', 'trash'], ['qbTimeout', 'clock'], ['qbBan', 'ban'], ['qbHistory', 'message']];
   const tools = h('div', 'row-tools');
@@ -944,6 +962,8 @@
     show(qb.qbTimeout, prefs.qbTimeout && mod, t('dock.tools.timeout', { time: duration(prefs.qbTimeoutSec) }));
     show(toolBan, prefs.qbBan && mod, t('dock.tools.ban', { name: who(m) }));
     show(qb.qbHistory, prefs.qbHistory && !!userSel(m), t('dock.menu.history'));
+    show(toolMore, prefs.qbMore, t('dock.tools.more'));
+    tools.classList.toggle('none', !tools.querySelector('.btn:not([hidden])'));
     tools.setAttribute('aria-label', t('dock.tools.aria', { name: who(m) }));
     row.classList.add('has-tools');
     if (tools.parentNode !== row) row.appendChild(tools);
@@ -955,6 +975,7 @@
     // The focus stays in the chat, not lost with the button that had it.
     if (tools.contains(document.activeElement)) list.focus({ preventScroll: true });
     row.classList.remove('has-tools');
+    tools.classList.remove('at');
     tools.remove();
   }
   // Rows were rebuilt or left: the selection and the quick bar move to the new row of the same
@@ -1103,6 +1124,8 @@
     placeTools(row);
     openRowMenu(row, { x: e.clientX, y: e.clientY });
   });
+  // Elsewhere: the same as "⋯".
+  Api.rightClicks(found => (found ? [] : moreItems()));
   // Long press (touch screens).
   let pressTimer = 0, pressAt = null;
   list.addEventListener('pointerdown', e => {
@@ -1116,7 +1139,7 @@
   const cancelPress = e => { if (e && e.type === 'pointermove' && pressAt && Math.hypot(e.clientX - pressAt[0], e.clientY - pressAt[1]) < 10) return; clearTimeout(pressTimer); pressAt = null; };
   for (const ev of ['pointerup', 'pointercancel', 'pointermove']) list.addEventListener(ev, cancelPress, { passive: true });
   // Scrolling by the person closes the menu; the chat's own scrolling does not.
-  list.addEventListener('wheel', () => closeMenus(), { passive: true });
+  list.addEventListener('wheel', () => { tools.classList.remove('at'); closeMenus(); }, { passive: true });
 
   // Every Api menu of the dock (top bar, composer): the chat holds still while it is open.
   function openMenu(anchor, items, opts) {
@@ -1717,6 +1740,236 @@
   let unsent = [];         // { text, p, ch, label, reply, late }: see drawUnsent
   sendBtn.appendChild(icon('send', 16));
   $('reply-cancel').appendChild(icon('close', 16));
+  const smileBtn = h('button', 'btn ghost icon small cmp-smile');
+  smileBtn.type = 'button';
+  smileBtn.dataset.i18nTitle = smileBtn.dataset.i18nAria = 'dock.emoji.title';
+  smileBtn.setAttribute('aria-haspopup', 'dialog');
+  smileBtn.setAttribute('aria-expanded', 'false');
+  smileBtn.appendChild(icon('smile', 18));
+  I18n.apply(smileBtn);
+  sendBtn.before(smileBtn);
+
+  // ---- suggestions for commands, as on the platform's own page
+  // The commands the engine understands for a platform: name, argument hint ("<" needed, "[" may be left out),
+  // and "own" for those that only work in one's own channel (the others need the right to moderate).
+  const COMMANDS = {
+    twitch: [['raid', '<nick>', 'own'], ['unraid', '', 'own'], ['shoutout', '<nick>'], ['announce', '<text>'],
+      ['ban', '<nick> [reason]'], ['unban', '<nick>'], ['timeout', '<nick> [time] [reason]'], ['untimeout', '<nick>'],
+      ['clear', ''], ['slow', '[seconds]'], ['slowoff', ''], ['followers', '[minutes]'], ['followersoff', ''],
+      ['subscribers', ''], ['subscribersoff', ''], ['emoteonly', ''], ['emoteonlyoff', ''], ['uniquechat', ''], ['uniquechatoff', '']],
+  };
+  const sugEl = h('div', 'cmp-pop cmp-sug');
+  sugEl.id = 'cmp-sug';
+  sugEl.setAttribute('role', 'listbox');
+  sugEl.hidden = true;
+  composer.appendChild(sugEl);
+  field.setAttribute('aria-controls', sugEl.id);
+  field.setAttribute('aria-autocomplete', 'list');
+  let sug = [];          // the commands in the list
+  let sugAt = -1;        // the chosen one; -1: the list only reminds how the command is written
+  let sugShut = false;   // closed with Escape, until the text is no command any more
+  let sugDrawn = '';
+  const argHint = arg => arg.replace(/[a-z]+/g, w => t('dock.cmd.arg.' + w));
+  function commands() {
+    const a = target && accOf(target.p);
+    const own = !!a && String(a.login || '').toLowerCase() === target.ch;
+    return ((target && COMMANDS[target.p]) || []).filter(c => (c[2] ? own : canMod(target.p, target.ch)));
+  }
+  function drawSuggest() {
+    const v = field.value;
+    if (v[0] !== '/') sugShut = false;
+    const m = /^\/(\S*)(\s?)/.exec(v);
+    let found = [];
+    if (m && !sugShut && composerOn && !field.disabled && document.activeElement === field) {
+      const word = m[1].toLowerCase();
+      found = commands().filter(c => (m[2] ? c[0] === word : c[0].startsWith(word)));
+    }
+    const key = found.length ? (m[2] || '') + m[1].toLowerCase() + '|' + found.map(c => c[0]).join() : '';
+    if (key === sugDrawn) return;
+    sugDrawn = key;
+    sug = found;
+    sugEl.hidden = !found.length;
+    sugEl.textContent = '';
+    if (!found.length) { field.removeAttribute('aria-activedescendant'); return; }
+    sugEl.setAttribute('aria-label', t('dock.cmd.list'));
+    found.forEach((c, i) => {
+      const row = h('div', 'cmp-cmd');
+      row.id = 'cmp-cmd-' + c[0];
+      row.setAttribute('role', 'option');
+      const name = h('span', 'cmp-cmd-name', '/' + c[0]);
+      if (c[1]) name.append(' ', h('span', 'cmp-cmd-arg', argHint(c[1])));
+      row.append(name, h('span', 'cmp-cmd-text', t('dock.cmd.' + c[0])));
+      // Not on entering: a list that appears under a resting pointer must not take the choice.
+      row.addEventListener('mousemove', () => { if (sugAt >= 0 && sugAt !== i) pick(i); });
+      row.addEventListener('click', () => { putCommand(c); field.focus(); });
+      sugEl.appendChild(row);
+    });
+    sugEl.style.maxHeight = Math.max(80, Math.min(320, composer.getBoundingClientRect().top - 48)) + 'px';
+    pick(m[2] ? -1 : Math.max(0, found.findIndex(c => c[0] === m[1].toLowerCase())));
+  }
+  function pick(i) {
+    sugAt = i;
+    Array.from(sugEl.children).forEach((row, n) => row.setAttribute('aria-selected', n === i ? 'true' : 'false'));
+    const row = sugEl.children[i];
+    if (!row) { field.removeAttribute('aria-activedescendant'); return; }
+    field.setAttribute('aria-activedescendant', row.id);
+    // Only the list scrolls, never the page around it.
+    if (row.offsetTop < sugEl.scrollTop) sugEl.scrollTop = row.offsetTop - 4;
+    else if (row.offsetTop + row.offsetHeight > sugEl.scrollTop + sugEl.clientHeight) sugEl.scrollTop = row.offsetTop + row.offsetHeight - sugEl.clientHeight + 4;
+  }
+  const commandText = c => '/' + c[0] + (c[1] ? ' ' : '');
+  function putCommand(c) {
+    field.value = commandText(c);
+    field.setSelectionRange(field.value.length, field.value.length);
+    setError('');
+    grow();
+    drawCount();
+  }
+  // The keys the list takes from the field; true: this one is used up.
+  function suggestKey(e) {
+    if (sugEl.hidden || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return false;
+    if (e.key === 'Escape') { sugShut = true; drawSuggest(); e.stopPropagation(); }
+    else if (sugAt < 0 || e.shiftKey) return false;
+    else if (e.key === 'ArrowDown') pick((sugAt + 1) % sug.length);
+    else if (e.key === 'ArrowUp') pick((sugAt + sug.length - 1) % sug.length);
+    else if (e.key === 'Enter' || e.key === 'Tab') {
+      const c = sug[sugAt];
+      // Written out in full and complete as it is: Enter sends, Tab leaves the field once there is nothing to add.
+      if (e.key === 'Enter' && field.value.toLowerCase() === '/' + c[0] && c[1][0] !== '<') return false;
+      if (e.key === 'Tab' && field.value === commandText(c)) return false;
+      putCommand(c);
+    } else return false;
+    e.preventDefault();
+    return true;
+  }
+  field.addEventListener('focus', () => drawSuggest());
+  field.addEventListener('blur', () => drawSuggest());
+  // A press in the list leaves the focus in the field.
+  sugEl.addEventListener('mousedown', e => e.preventDefault());
+
+  // ---- the panel with the channel's emotes and common emoji
+  const EMOJI = [
+    ['faces', '😀 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 😘 😋 😜 🤪 🤔 🤨 😐 🙄 😏 😬 😴 🤯 😎 🥳 😢 😭 😡 😱 💀'],
+    ['hands', '👍 👎 👌 ✌ 🤞 🤟 🤘 👋 👏 🙌 🙏 💪 🤝 👀 🤷 🤦'],
+    ['hearts', '❤ 🧡 💛 💚 💙 💜 🖤 💔'],
+    ['things', '🔥 ✨ ⭐ 🎉 🎊 🎁 🏆 🥇 🎮 🎲 🎯 🎵 🎤 🎬 📺 💻 ☕ 🍕 🍔 🍿 🍺 🚀 💯 ✅'],
+  ];
+  const pickEl = h('div', 'cmp-pop cmp-pick');
+  pickEl.id = 'cmp-pick';
+  pickEl.setAttribute('role', 'dialog');
+  pickEl.hidden = true;
+  composer.appendChild(pickEl);
+  smileBtn.setAttribute('aria-controls', pickEl.id);
+  let emoteList = null;  // where the channel's emotes are drawn
+  let emoteAsk = 0;      // only the answer to the last question counts
+  let emoteTimer = 0;
+  let pickTop = 0;
+  function cell(label, content, text, spaced) {
+    const b = h('button', 'cmp-emoji');
+    b.type = 'button';
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.append(content);
+    b.addEventListener('click', e => {
+      insert(text, spaced);
+      if (e.detail) field.focus(); // by mouse: writing goes on; by keyboard: the choosing does
+    });
+    return b;
+  }
+  function insert(text, spaced) {
+    const v = field.value, from = field.selectionStart, to = field.selectionEnd;
+    let add = text;
+    if (spaced) add = (from && !/\s/.test(v[from - 1]) ? ' ' : '') + text + (/\s/.test(v[to] || '') ? '' : ' ');
+    field.setRangeText(add, from, to, 'end');
+    // Behind the space after an emote: the next thing chosen must not stick to its name.
+    if (spaced && !/\s$/.test(add)) field.setSelectionRange(field.selectionStart + 1, field.selectionStart + 1);
+    setError('');
+    grow();
+    drawCount();
+  }
+  function emoteCell(e) {
+    const img = h('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    const src = Icons.pic(e.url);
+    img.addEventListener('error', () => img.replaceWith(h('span', 'cmp-emoji-name', e.name)));
+    // Unlike the chat this panel does not draw again when a picture arrives: the answer waits for it.
+    img.src = src.includes('/pic?u=') ? src + '&hold=1' : src;
+    return cell(e.name, img, e.name, true);
+  }
+  function loadEmotes(q) {
+    const ask = ++emoteAsk;
+    return Api.get('/api/emotes?q=' + encodeURIComponent(q) + '&limit=120').then(r => {
+      if (ask !== emoteAsk || pickEl.hidden) return false;
+      const items = (r && r.ok !== false && r.items) || null;
+      emoteList.textContent = '';
+      emoteList.className = items && items.length ? 'cmp-grid' : 'cmp-note';
+      if (!items) emoteList.textContent = t('dock.emoji.failed');
+      else if (!items.length) emoteList.textContent = t(q ? 'dock.emoji.none' : 'dock.emoji.empty');
+      else emoteList.append(...items.map(emoteCell));
+      return true;
+    });
+  }
+  function openPick() {
+    closeMenus();
+    pickEl.textContent = '';
+    pickEl.setAttribute('aria-label', t('dock.emoji.title'));
+    const search = h('input', 'input small cmp-find');
+    search.type = 'search';
+    search.placeholder = t('dock.emoji.search');
+    search.setAttribute('aria-label', search.placeholder);
+    search.addEventListener('input', () => { clearTimeout(emoteTimer); emoteTimer = later(() => loadEmotes(search.value.trim()), 150); });
+    const body = h('div', 'cmp-pick-body');
+    const head = key => h('h3', 'cmp-pick-head', t('dock.emoji.' + key));
+    emoteList = h('div', 'cmp-note', t('common.loading'));
+    emoteList.setAttribute('aria-live', 'polite');
+    body.append(head('channel'), emoteList);
+    pickEl.append(search, body);
+    pickEl.hidden = false;
+    smileBtn.setAttribute('aria-expanded', 'true');
+    pickTop = 0;
+    placePick();
+    search.focus();
+    // The emoji come with the first answer: nothing under the pointer is pushed away by the emotes afterwards.
+    let shown = false;
+    const emoji = () => {
+      if (shown || body.parentNode !== pickEl) return;
+      shown = true;
+      for (const [key, list0] of EMOJI) {
+        const grid = h('div', 'cmp-grid');
+        grid.append(...list0.split(' ').map(c => cell(c, c, c, false)));
+        body.append(head(key), grid);
+      }
+    };
+    loadEmotes('').then(emoji);
+    later(emoji, 600);
+  }
+  // Its upper edge stays where it opened; a field that grows takes the room from below, so nothing in it moves.
+  function placePick() {
+    if (pickEl.hidden) return;
+    const edge = composer.getBoundingClientRect().top;
+    if (!pickTop) pickTop = Math.max(44, edge - 344);
+    pickEl.style.top = pickTop + 'px';
+    pickEl.style.bottom = (innerHeight - edge - 2) + 'px';
+  }
+  function closePick(refocus) {
+    if (pickEl.hidden) return;
+    clearTimeout(emoteTimer);
+    pickEl.hidden = true;
+    pickEl.textContent = '';
+    smileBtn.setAttribute('aria-expanded', 'false');
+    if (refocus) field.focus();
+  }
+  new ResizeObserver(placePick).observe(composer);
+  window.addEventListener('resize', () => { pickTop = 0; placePick(); });
+  smileBtn.addEventListener('click', () => { if (pickEl.hidden) openPick(); else closePick(true); });
+  pickEl.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  pickEl.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePick(true); }
+    else if (e.key === 'Enter' && e.target.matches('input')) e.preventDefault(); // it would send the message
+  });
+  // A press in the composer keeps it open: the caret is put where the next one belongs.
+  document.addEventListener('pointerdown', e => { if (!pickEl.hidden && !composer.contains(e.target)) closePick(false); }, true);
 
   function drawComposer() {
     if (unseenPage()) return;
@@ -1744,7 +1997,7 @@
       signinEl.appendChild(b);
     }
     syncFoot();
-    if (!composerOn) { target = null; if (replyTo) cancelReply(); return; }
+    if (!composerOn) { target = null; if (replyTo) cancelReply(); closePick(false); drawSuggest(); return; }
     target = list0.find(x => x.p + ':' + x.ch === chosen) ||
       list0.find(x => { const a = accOf(x.p); return a && a.login && String(a.login).toLowerCase() === x.ch; }) || list0[0];
     chanBtn.hidden = list0.length < 2;
@@ -1755,9 +2008,12 @@
     const cl = t('dock.composer.channel', { channel: pname(target.p) + ' · ' + target.label });
     chanBtn.title = cl;
     chanBtn.setAttribute('aria-label', cl);
-    field.placeholder = online ? t('dock.composer.placeholder', { channel: target.label }) : t('dock.composer.offline');
+    // Beside the channel's button the field is narrow, and the button names the channel already.
+    field.placeholder = !online ? t('dock.composer.offline') : list0.length > 1 ? t('dock.composer.message') : t('dock.composer.placeholder', { channel: target.label });
     field.setAttribute('aria-label', t('dock.composer.placeholder', { channel: target.label }));
     field.disabled = !online;
+    smileBtn.disabled = !online;
+    if (!online) closePick(false);
     if (replyTo && !canReply(replyTo)) cancelReply();
     drawUnsent();
     drawCount();
@@ -1799,14 +2055,18 @@
     const empty = !field.value.trim();
     sendBtn.disabled = empty || over || sending || !online;
     sendBtn.classList.toggle('primary', !empty && !over && online);
+    drawSuggest();
   }
   function grow() {
     field.style.height = 'auto';
-    field.style.height = Math.min(field.scrollHeight, 120) + 'px';
+    // An empty field stays one line: a long placeholder is cut short instead of making it taller.
+    field.style.height = field.value ? Math.min(field.scrollHeight, 120) + 'px' : '';
   }
   field.addEventListener('input', () => { if (errEl.textContent) setError(''); drawCount(); grow(); });
   field.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
+    if (suggestKey(e)) return;
+    if (e.key === 'Escape' && !pickEl.hidden) { e.preventDefault(); e.stopPropagation(); closePick(false); }
+    else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }
     else if (e.key === 'Escape' && replyTo) { e.preventDefault(); cancelReply(); }
   });
   composer.addEventListener('submit', e => { e.preventDefault(); send(); });
@@ -1819,6 +2079,7 @@
     const text = field.value.trim();
     if (!text || !target || sending || !online || Array.from(text).length > LIMIT) return;
     sending = true;
+    closePick(false);
     drawCount();
     const body = { platform: target.p, channel: target.ch, text };
     const answered = replyTo;
@@ -2006,6 +2267,7 @@
   window.addEventListener('keydown', e => {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     if (settingsOpen()) { e.preventDefault(); closeSettings(); return; }
+    if (!pickEl.hidden) { e.preventDefault(); closePick(true); return; }
     if (histOpen() && !menuOpen) { e.preventDefault(); closeHistory(); return; }
     if (replyTo && document.activeElement !== field) { cancelReply(); }
   });
@@ -2059,6 +2321,7 @@
     if (Chat.checkBuild(d && d.build, busy)) return;
     online = true;
     setApp(d.app);
+    several = Icons.severalPlatforms(d.statuses);
     setPrefs(d.dock);
     Theme.set(d.dock);
     applyPrefs(true);
@@ -2097,8 +2360,8 @@
     updateEmptySoon();
   };
   handlers.me = d => { chat.setMe(d && d.me); };
-  handlers.status = s => { setStatusRow(s, false); drawStatus(); drawNotice(); drawComposer(); updateEmptySoon(); };
-  handlers['status-drop'] = d => { const k = d && d.key; statuses.delete(k); badSince.delete(k); drawStatus(); drawNotice(); drawComposer(); updateEmptySoon(); };
+  handlers.status = s => { setStatusRow(s, false); countPlatforms(); drawStatus(); drawNotice(); drawComposer(); updateEmptySoon(); };
+  handlers['status-drop'] = d => { const k = d && d.key; statuses.delete(k); badSince.delete(k); countPlatforms(); drawStatus(); drawNotice(); drawComposer(); updateEmptySoon(); };
   handlers.dock = d => { setPrefs(d && d.dock); Theme.set(d && d.dock); applyPrefs(false); };
   handlers.accounts = d => { if (d && typeof d === 'object') { accounts = d; drawComposer(); if (toolsRow()) placeTools(toolsRow(), true); histSoon(); } };
   handlers.app = d => {

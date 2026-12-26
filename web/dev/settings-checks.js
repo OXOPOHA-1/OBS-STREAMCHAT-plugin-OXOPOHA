@@ -56,11 +56,18 @@
     const said = [];
     const last = name => said.filter(m => m.do === name).pop() || {};
     const word = key => win().I18n.t('look.' + key);
-    const toPart = id => Array.from(doc().querySelectorAll('.lk-go')).find(b => b.offsetParent && b.textContent.startsWith(word('part.' + id)));
+    // The button of a part, on the sheet "Parts".
+    const toPart = id => {
+      const found = $('.lk-strip.many [data-nav="part.' + id + '"]');
+      if (!found) { const sheet = $('.lk-sheets [data-nav="parts"]'); if (sheet && sheet.offsetParent) sheet.click(); }
+      return found;
+    };
     const tab = i => doc().querySelectorAll('.lk-main-tabs button')[i].click();
     const design = async () => (await until(() => last('draft').design)) || {};
     // Opens the page with one chat in OBS that has this style and size.
     async function show(style, width, height) {
+      // The page before saves what was changed last while it goes away: that must not come after the new style.
+      if (frame()) { frame().remove(); await wait(900); }
       await post(CHATS, { id: chat.id, style, width, height, zoom: 100 });
       localStorage.removeItem('look.page');
       open('&firstrun=0&chats=1');
@@ -157,9 +164,14 @@
     $('.lk-one-head button').click();
     check('heads: and it goes again', !!(await until(() => !$('.lk-one-head'), 3000)));
 
-    // A style that lives in the whole picture is shown whole, and its chat gets the right shape and the old one back.
+    // A style that lives in the whole picture can be seen whole, and its chat gets the right shape and the old one back.
     await show('danmaku', 450, 700);
     const shape = await until(() => $('.lk-shape-hint').offsetParent && $('.lk-shape-hint .btn'));
+    // Too small to be read as a whole, it begins with a part of it, larger; one press shows all of it.
+    const wholeOf = () => { const c = $('.lk-canvas').getBoundingClientRect(), s = $('.lk-stage').getBoundingClientRect(); return c.width <= s.width + 1 && c.height <= s.height + 1; };
+    check('whole: it begins with a part that can be read', !!(await until(() => $('.lk-whole').offsetParent && !wholeOf(), 3000)));
+    $('.lk-whole').click();
+    await until(wholeOf, 3000);
     const pic = $('.lk-canvas').getBoundingClientRect(), stage = $('.lk-stage').getBoundingClientRect();
     check('whole: in the shape of the chat in OBS', Math.abs(pic.width / pic.height - 450 / 700) < 0.02, pic.width + 'x' + pic.height);
     check('whole: nothing is cut off', pic.width <= stage.width + 1 && pic.height <= stage.height + 1);
@@ -305,7 +317,7 @@
 
   // 6. the other pages: every one opens, choices by keyboard, names instead of codes, the clipboard
   {
-    for (const [id, sel] of Object.entries({ order: '*', filters: '#fxTest', replacements: 'button', antispam: '#fxSpamOn', commands: 'input', people: '*',
+    for (const [id, sel] of Object.entries({ filters: '#fxTest', replacements: 'button', antispam: '#fxSpamOn', commands: 'input', people: '*',
       desk: '*', dockprefs: '[role="radiogroup"]', mentions: '.fx-swatch', program: '#proxy', look: '.lk-gallery .lk-style' })) {
       check('page opens: ' + id, !!(await go(id, sel)));
       check('page fits: ' + id, doc().documentElement.scrollWidth <= win().innerWidth, doc().documentElement.scrollWidth);
@@ -314,6 +326,9 @@
       win().location.hash = old;
       check('an old address still works: ' + old, !!(await until(() => $('[data-section="' + now + '"]'), 3000)));
     }
+
+    win().location.hash = 'order';
+    check('the filters open on one of their tabs', !!(await until(() => ['filters', 'replacements', 'antispam', 'commands', 'mentions', 'people'].some(id => $('[data-section="' + id + '"]')), 3000)));
 
     const rep = await go('dockprefs', '[aria-labelledby="dockRepeatsT"]');
     if (rep) {

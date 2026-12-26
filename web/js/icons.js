@@ -94,6 +94,7 @@
     drag: dot(9, 6) + dot(15, 6) + dot(9, 12) + dot(15, 12) + dot(9, 18) + dot(15, 18),
     edit: '<path d="M15.2 4.8a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/><path d="M13.5 6.5l3 3"/>',
     undo: '<path d="M9 13.5 4.5 9 9 4.5"/><path d="M4.5 9h10a5.5 5.5 0 0 1 0 11H11"/>',
+    redo: '<path d="M15 13.5 19.5 9 15 4.5"/><path d="M19.5 9h-10a5.5 5.5 0 0 0 0 11H13"/>',
     image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5 16 11l-9 8.5"/>',
     folder: '<path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
     globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5S9.7 5.9 12 3.5z"/>',
@@ -152,6 +153,10 @@
   // hold the answer until the download is done.
   const hold = /^\/(overlay|dock)\/?$/.test(location.pathname) ? '' : '&hold=1';
 
+  // How many platforms the connected channels are on (init.statuses). An address that is no channel ("bad:…") does not
+  // count, nor does the program itself ("app:…").
+  const platformsOf = statuses => new Set((statuses || []).filter(s => s && PLATFORM[s.platform] && !/^(app|bad):/.test(s.key)).map(s => s.platform)).size;
+
   const Icons = {
     // Interface icon. opts: { size = 20, stroke = 1.75 (in pixels at that size), label }
     svg(name, opts) {
@@ -179,6 +184,9 @@
       return label(svg, o.label === false ? '' : (typeof o.label === 'string' ? o.label : PLATFORM_NAME[p]));
     },
     platformName(p) { return PLATFORM_NAME[p] || String(p || ''); },
+    // Only with channels of more than one platform a mark says where a message is from.
+    severalPlatforms: statuses => platformsOf(statuses) > 1,
+    onePlatform: statuses => platformsOf(statuses) <= 1,
 
     // Badge icon by badge.type; null when there is no drawing for it. opts: { size = 16, label }
     badge(type, opts) {

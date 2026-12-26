@@ -344,9 +344,14 @@ pub struct Lens {
     pub curve: f32,
     /// Moves every line sideways by `wave[0] * sin(y * wave[1] + wave[2])` pixels, `y` in pixels.
     pub wave: [f32; 3],
-    /// 0 to 1: how much of the lines is thrown about; see [`Lens::torn`].
+    /// 0 to 1: how far strips of the picture are thrown aside, see [`Lens::torn`], and how many of them.
     pub glitch: f32,
-    /// The size of the blocks in pixels, below 2: none. Every block shows its middle.
+    pub glitch_share: f32,
+    /// How many times a second other strips are torn off, and which part of the way they have gone, 0 to 1.
+    pub glitch_rate: f32,
+    pub glitch_pull: f32,
+    /// The size of the blocks in pixels. Every block shows its middle. Nothing is smaller than two
+    /// pixels: below that, blocks of two shine through the picture, more and more of them.
     pub pixels: f32,
     /// Red is read this many pixels to the left, blue to the right.
     pub split: f32,
@@ -371,6 +376,9 @@ impl Default for Lens {
             curve: 0.0,
             wave: [0.0; 3],
             glitch: 0.0,
+            glitch_share: 0.35,
+            glitch_rate: 12.0,
+            glitch_pull: 1.0,
             pixels: 0.0,
             split: 0.0,
             glow: 0.0,
@@ -397,16 +405,26 @@ pub fn chance(x: u32, y: u32) -> f32 {
 }
 
 impl Lens {
-    /// How far a glitch moves the line `y` sideways, in pixels: twelve times a second other strips
-    /// of the picture are torn off.
+    /// Which strips are torn off now.
+    pub fn beat(&self) -> u32 {
+        (self.time * self.glitch_rate).floor() as u32
+    }
+
+    /// The size of the blocks, and how much of them is seen, 0 to 1.
+    pub fn blocks(&self) -> Option<(f32, f32)> {
+        (self.pixels > 0.0).then(|| (self.pixels.max(2.0), (self.pixels / 2.0).min(1.0)))
+    }
+
+    /// How far a glitch moves the line `y` sideways, in pixels: with every beat other strips of the
+    /// picture are torn off.
     pub fn torn(&self, y: f32) -> f32 {
         if self.glitch <= 0.0 {
             return 0.0;
         }
-        let beat = (self.time * 12.0).floor() as u32;
+        let beat = self.beat();
         let strip = (y / (6.0 + 26.0 * chance(beat, 7))).floor() as u32;
-        if chance(strip, beat) < self.glitch * 0.35 {
-            (chance(strip, beat.wrapping_add(91)) - 0.5) * 80.0 * self.glitch
+        if chance(strip, beat) < self.glitch_share {
+            (chance(strip, beat.wrapping_add(91)) - 0.5) * 80.0 * self.glitch * self.glitch_pull
         } else {
             0.0
         }

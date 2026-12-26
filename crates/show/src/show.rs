@@ -228,7 +228,20 @@ const LATELY: Duration = Duration::from_secs(300);
 const ZONE: Now = 60_000.0;
 
 /// What the stage has no use for does not wake anybody.
-const EVENTS: [&str; 10] = ["init", "msg", "del", "clear", "clear-all", "hide", "feature", "filters", "me", "settings"];
+const EVENTS: [&str; 12] = [
+    "init",
+    "msg",
+    "del",
+    "clear",
+    "clear-all",
+    "hide",
+    "feature",
+    "filters",
+    "me",
+    "settings",
+    "status",
+    "status-drop",
+];
 
 /// Passes on what happens in the chat. When the hub has cut it off, or too much waits to be read,
 /// it begins anew, as a page would.

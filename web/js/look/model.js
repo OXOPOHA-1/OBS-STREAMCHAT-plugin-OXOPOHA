@@ -121,13 +121,31 @@
       return scope[0] === '#' ? 'special.' + scope + '.' : scope + '.';
     }
 
+    // What a scope begins with. The counter and the big message are not simply like all others: they come and go in
+    // their own way, and the counter always gets a box it can be read in (still(), combo_card() in crates/stage/src/looks.rs).
+    function under(all, scope) {
+      const move = scope === 'spot' || scope === 'combo' ? field('motion.arrive') : null;
+      if (!move) return all;
+      const plain = Object.assign(filled(move.node, {}), { scale: 90 });
+      const motion = Object.assign({}, all.motion, { arrive: Object.assign({}, plain, { ms: 340, ease: 'back' }), leave: Object.assign({}, plain, { ms: 240, ease: 'smooth' }) });
+      return Object.assign({}, all, { motion }, scope === 'combo' ? { card: merge(all.card, counterCard(all.card)) } : {});
+    }
+    function counterCard(card) {
+      const f = card.frame, b = card.bubble, form = b.on && !(f.on && f.alpha >= 45) ? b : f;
+      const box = f.on && f.alpha >= 45
+        ? { tail: 'none', fit: 'wide', padX: b.on ? Math.max(f.padX, b.padX) : f.padX, padY: b.on ? Math.max(f.padY, b.padY) : f.padY }
+        : { on: true, fit: 'wide', tail: 'none', paint: 'base', alpha: 84, radius: form.on ? form.radius : Math.max(form.radius, 8), shape: form.shape,
+          padX: Math.max(form.padX, 12), padY: Math.max(form.padY, 7), soft: 0, out: 0, moreLeft: 0, moreRight: 0 };
+      return { plan: 'line', parts: [], frame: Object.assign(box, { stripe: 'none' }), bubble: { on: false }, maxLines: 2, reply: false, turn: 0, jitter: 0, lines: 'start' };
+    }
+
     // What counts for a message of this scope.
     function read(design, scope, path) {
       const all = full(design);
       const at = home(scope, path);
       const own = at ? get(all, at + path) : undefined;
       if (/^burst\b/.test(path)) return own;
-      const usual = get(all, path);
+      const usual = get(under(all, scope), path);
       return own === undefined ? usual : isObject(own) ? merge(usual, own) : own;
     }
 
@@ -154,7 +172,7 @@
       if (value === undefined) return drop(open, at);
       const without = drop(open, at);
       const inherits = home(scope, path) && !/^burst\b/.test(path);
-      const usual = inherits ? read(open, '', path) : get(full(without), at);
+      const usual = inherits ? get(under(full(open), scope), path) : get(full(without), at);
       return same(value, usual) ? without : set(open, at, value);
     }
 
@@ -224,15 +242,18 @@
   }
 
   // The steps back and forth. Changes of the same setting shortly after one another are one step.
-  function history(first, at) {
+  // `first` may be the steps of another day, `where` the one of them that counts.
+  function history(first, at, where) {
     const TOGETHER = 900;
     const LONGEST = 200;
-    let list = [first];
-    let now = 0;
+    let list = Array.isArray(first) ? first : [first];
+    let now = where || 0;
     let what = '';
     let when = at || 0;
     return {
       get now() { return list[now]; },
+      // The last ones up to the one that counts, and what can be done again after it.
+      last(most) { const from = Math.max(0, Math.min(now, list.length - most)); return { states: list.slice(from, from + most), now: now - from }; },
       get back() { return now > 0; },
       get forth() { return now < list.length - 1; },
       push(design, key, time) {

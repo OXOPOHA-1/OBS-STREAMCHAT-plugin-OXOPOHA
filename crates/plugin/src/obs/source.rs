@@ -83,6 +83,13 @@ impl SourceRef {
         unsafe { SourceRef::from_raw(sys::obs_source_create_private(id.as_ptr(), name.as_ptr(), settings.as_ptr())) }
     }
 
+    /// A source of its own that is like this one, filters included.
+    pub fn duplicate(&self, name: &str) -> Option<SourceRef> {
+        let name = cstring(name);
+        // SAFETY: we hold a reference and the string is valid; the result carries one reference.
+        unsafe { SourceRef::from_raw(sys::obs_source_duplicate(self.raw(), name.as_ptr(), false)) }
+    }
+
     pub fn by_name(name: &str) -> Option<SourceRef> {
         let name = cstring(name);
         // SAFETY: valid string; the result carries one reference.

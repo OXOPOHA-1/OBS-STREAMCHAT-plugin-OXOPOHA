@@ -127,8 +127,11 @@
     return name;
   }
   const parentOf = id => Object.keys(UNDER).find(p => UNDER[p].includes(id)) || null;
-  const areas = () => AREAS.filter(id => defs.has(id));
   const under = id => (UNDER[id] || []).filter(x => defs.has(x));
+  const areas = () => AREAS.filter(id => defs.has(id) || under(id).length);
+  // An area of several pages has no page of its own: it opens the one that was open last.
+  const openedLast = {};
+  const pageOf = id => (under(id).includes(openedLast[id]) ? openedLast[id] : under(id)[0]) || id;
   // Pages a word leads to: by their names, descriptions and keywords.
   function find(query) {
     const hay = id => {
@@ -301,6 +304,8 @@
       at,
       // `back`: the place of this page that "back" returns to.
       go(to, place, back) { leading = id + (back ? '/' + back : ''); go(to, place); },
+      // What the bar on top says while a page shows one of its own pages; '' = its usual name.
+      title(text) { $('title').textContent = text || titleOf(id); },
       has: sid => defs.has(sid),
       h, icon,
       toast: Api.toast,
@@ -317,7 +322,7 @@
     return { id, at: at || '' };
   }
   function wanted() {
-    const { id } = address();
+    const id = pageOf(address().id);
     if (defs.has(id) && !(id === 'home' && wide.matches)) return id;
     if (!wide.matches) return 'home';
     const c = state.config || {};
@@ -358,6 +363,11 @@
     const desc = def.quiet ? '' : descOf(id); // quiet: the page needs no line about itself
     if (desc) head.appendChild(h('p.st-desc', { text: desc }));
     else head.classList.add('nodesc');
+    const area = parentOf(id);
+    if (area) {
+      openedLast[area] = id;
+      content.appendChild(tabsOf(area, id));
+    }
     const el = h('section.st-section', { dataset: { section: id } });
     content.append(head, el);
     const ctx = makeCtx(id, at || '');
@@ -375,6 +385,18 @@
     renderTop();
     if (content.scrollTop) content.scrollTop = 0;
     window.scrollTo(0, 0);
+  }
+
+  // The pages of an area as tabs above the open one. In a wide window the sidebar has them.
+  function tabsOf(area, now) {
+    return h('nav.st-tabs', { 'aria-label': titleOf(area) }, under(area).map(id => {
+      const words = 'settings.tab.' + id;
+      const a = h('a', { href: '#' + id, title: titleOf(id) }, [icon(iconOf(id), 18), h('span', { text: I18n.has(words) ? I18n.t(words) : titleOf(id) })]);
+      if (id === now) a.setAttribute('aria-current', 'page');
+      // The keyboard stays on the tab that was pressed, and the page above the tabs does not move.
+      a.addEventListener('click', e => { e.preventDefault(); go(id); route(); const again = document.querySelector('.st-tabs [aria-current]'); if (again) again.focus({ preventScroll: true }); });
+      return a;
+    }));
   }
 
   function remount() {
@@ -410,10 +432,12 @@
   function renderTop() {
     const id = current ? current.id : wanted();
     $('back').hidden = wide.matches || id === 'home';
-    $('title').textContent = titleOf(id);
+    $('title').textContent = titleOf(parentOf(id) || id);
   }
   function goBack() {
-    const [id, at] = (cameFrom || parentOf(current && current.id) || 'home').split('/');
+    // A page with pages of its own goes back through those first.
+    if (current && current.def.back && current.def.back()) return;
+    const [id, at] = (cameFrom || 'home').split('/');
     go(id, at);
   }
 
@@ -436,6 +460,13 @@
       b.addEventListener('click', toChat);
     }
     if (embedded) document.body.classList.add('st-embedded');
+    // Below what can be done with a thing: what the page itself offers, and the ways out of it.
+    Api.rightClicks(found => {
+      const own = (current && current.ctx.rest && current.ctx.rest()) || [];
+      if (found || steps) return own;
+      const ways = [!$('back').hidden && { label: I18n.t('common.back'), icon: 'chevron-left', run: goBack }, embedded && { label: I18n.t('common.close'), icon: 'close', run: toChat }].filter(Boolean);
+      return own.length && ways.length ? own.concat('-', ways) : own.concat(ways);
+    });
     wide.addEventListener('change', () => {
       renderNav();
       renderTop();

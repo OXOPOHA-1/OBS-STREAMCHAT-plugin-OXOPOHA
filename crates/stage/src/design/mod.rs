@@ -463,6 +463,8 @@ node! {
         plan: Plan = pick(), Plan::Stack;
         /// What stands next to the name, in this order; what is missing is not shown.
         parts: Vec<Part> = several(), vec![Part::Icon, Part::Badges, Part::Name];
+        /// When [`Part::Icon`] is there: always, or only while it can tell platforms apart.
+        marks: Marks = pick(), Marks::Auto;
         lines: Lines = pick(), Lines::Start;
         stand: Stand = pick(), Stand::Flow;
         /// [`Plan::Columns`]: how much of the width the names take; 0: every name as much as it needs.
@@ -571,6 +573,15 @@ node! {
         /// Written right before and right after it, for example a colon after the name.
         before: String = ends(12), String::new();
         after: String = ends(12), String::new();
+    }
+}
+
+choice! {
+    /// When the mark of the platform is shown.
+    pub enum Marks {
+        /// While channels of more than one platform are connected.
+        Auto = "auto",
+        Always = "always",
     }
 }
 
@@ -692,6 +703,8 @@ node! {
         flip_y: Var = var(-360.0, 360.0, 1.0, "°"), Var::Is(0.0);
         skew: Var = var(-80.0, 80.0, 1.0, "°"), Var::Is(0.0);
         alpha: Var = var(0.0, 100.0, 1.0, "%"), Var::Is(0.0);
+        /// How much it wobbles like jelly when it arrives, and for a moment after that.
+        jelly: f32 = num(0.0, 200.0, 1.0, "%"), 0.0;
     }
 }
 
@@ -919,7 +932,7 @@ node! {
         space: f32 = num(5.0, 80.0, 1.0, "%"), 15.0;
         size: f32 = num(50.0, 500.0, 5.0, "%"), 140.0;
         secs: f32 = num(1.0, 60.0, 1.0, "s"), 6.0;
-        /// The colour of the counter grows with the combo; off: `count.paint`.
+        /// The colour of the counter gets hotter as the combo grows, beginning with `count.paint`; off: it stays that.
         tiers: bool = flag(), true;
         /// A line that shows how much time is left.
         bar: bool = flag(), true;
@@ -964,10 +977,18 @@ node! {
         wave: f32 = num(0.0, 100.0, 1.0, "%"), 0.0;
         wave_speed: f32 = num(0.0, 500.0, 5.0, "%"), 100.0;
         lines: f32 = num(0.0, 100.0, 1.0, "%"), 0.0;
-        pixels: f32 = num(0.0, 40.0, 1.0, "px"), 0.0;
-        split: f32 = num(0.0, 40.0, 0.5, "px"), 0.0;
+        pixels: f32 = num(0.0, 40.0, 0.1, "px"), 0.0;
+        split: f32 = num(0.0, 40.0, 0.1, "px"), 0.0;
         noise: f32 = num(0.0, 100.0, 1.0, "%"), 0.0;
         glitch: f32 = num(0.0, 100.0, 1.0, "%"), 0.0;
+        /// How many of the strips are torn off at a time.
+        glitch_share: f32 = num(1.0, 100.0, 1.0, "%"), 15.0;
+        /// How fast they are torn off and come back; slow ones glide.
+        glitch_speed: f32 = num(5.0, 300.0, 5.0, "%"), 100.0;
+        /// How long the picture is still between two fits; 0: it never is.
+        glitch_pause: f32 = num(0.0, 60.0, 0.5, "s"), 0.0;
+        /// How long a fit takes.
+        glitch_time: f32 = num(0.1, 10.0, 0.1, "s"), 0.5;
         glow: f32 = num(0.0, 200.0, 5.0, "%"), 0.0;
         hue: f32 = num(-180.0, 180.0, 1.0, "°"), 0.0;
         gray: f32 = num(0.0, 100.0, 1.0, "%"), 0.0;

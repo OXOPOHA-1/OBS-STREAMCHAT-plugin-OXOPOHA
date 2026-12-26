@@ -433,7 +433,9 @@ impl Chat {
             return;
         }
         if self.combos.len() >= CARDS {
-            self.end_combo(0, Gone::Pushed);
+            // The one nobody has repeated for longest, not one that is still going strong.
+            let quiet = (0..self.combos.len()).min_by(|&a, &b| self.combos[a].hit.total_cmp(&self.combos[b].hit));
+            self.end_combo(quiet.unwrap_or(0), Gone::Pushed);
         }
         if let Some(open) = self.groups.open(group, now, Now::INFINITY) {
             open.face.clone_from(&message.id);

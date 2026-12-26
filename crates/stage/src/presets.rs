@@ -546,7 +546,8 @@ mod tests {
         let mut count = colored.combo.count;
         design.colors.apply(&mut count);
         let inks =
-            if design.combo.tiers { TIERS.map(|c| Paint::Plain(Ink::Rgba(c))).to_vec() } else { vec![count.paint] };
+            if design.combo.tiers { TIERS[1..].iter().map(|c| Paint::Plain(Ink::Rgba(*c))).collect() } else { vec![] };
+        let inks = [vec![count.paint.clone()], inks].concat();
         for ink in inks {
             judge("the number of a combo".into(), fixed(&ink), count.alpha, &[&combo.frame], ENOUGH_LARGE);
         }
@@ -572,7 +573,10 @@ mod tests {
         assert_eq!(first.len(), ELEVEN.len());
         for id in ELEVEN {
             let found = find(id).unwrap_or_else(|| panic!("{id} is gone"));
-            assert_eq!(Design::read(&found.design()), Design::read(&first[id]), "{id}");
+            let [mut now, before] = [found.design(), first[id].clone()].map(|d| Design::read(&d));
+            // The card that counts a repeated message was the same in all of them and is now one of the style.
+            now.combo = before.combo.clone();
+            assert_eq!(now, before, "{id}");
         }
         let group: Vec<&str> = all().iter().filter(|p| p.group == FIRST).map(|p| p.id).collect();
         assert_eq!(group, ELEVEN);

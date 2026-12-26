@@ -52,6 +52,8 @@ pub struct ChatSourceInfo {
     pub name: String,
     /// The scenes it is placed in, by name (empty when it is in none).
     pub scenes: Vec<String>,
+    /// Those of them where it stands more than once: copies that are the same source, with one name and one style.
+    pub doubled: Vec<String>,
     /// The source's own size in pixels.
     pub width: u32,
     pub height: u32,
@@ -123,6 +125,12 @@ pub trait Host: Send + Sync + 'static {
     /// canvas wherever it is placed. `None` takes the last such change of this source back.
     fn fit_chat_source(&self, id: &str, size: Option<ChatSize>) -> Result<(), String> {
         let _ = (id, size);
+        Err(String::new())
+    }
+    /// Turns copies of one chat source into sources of their own, with a name and a style of their own: with an
+    /// empty `scene` every one but the first wherever it stands several times in a scene, else those in that scene.
+    fn split_chat_source(&self, id: &str, scene: &str) -> Result<(), String> {
+        let _ = (id, scene);
         Err(String::new())
     }
     /// Shows and raises the dock; `false` if that is not possible here.

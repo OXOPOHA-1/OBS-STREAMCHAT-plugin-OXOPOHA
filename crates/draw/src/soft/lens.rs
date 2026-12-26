@@ -116,9 +116,13 @@ impl<'a> Paths<'a> {
 
     /// Fills a row with what its pixels show, read `aside` pixels further to the right.
     fn row(&self, y: usize, aside: f32, out: &mut [Px]) {
+        let line = y;
         let y = y as f32 + 0.5;
-        let block = self.lens.pixels;
-        if block >= 2.0 {
+        if let Some((block, seen)) = self.lens.blocks() {
+            if seen < 1.0 {
+                self.plain(line, aside, out);
+            }
+            let share = (seen * 256.0) as u32;
             let y = ((y / block).floor() + 0.5) * block;
             let moved = self.moved(y);
             let mut last = (f32::MIN, [0; 4]);
@@ -127,10 +131,22 @@ impl<'a> Paths<'a> {
                 if at != last.0 {
                     last = (at, self.single((at + 0.5) * block - moved, y));
                 }
-                *px = last.1;
+                *px = if share == 256 {
+                    last.1
+                } else {
+                    std::array::from_fn(|k| {
+                        ((u32::from(px[k]) * (256 - share) + u32::from(last.1[k]) * share + 128) >> 8) as u8
+                    })
+                };
             }
             return;
         }
+        self.plain(line, aside, out);
+    }
+
+    /// The same without blocks.
+    fn plain(&self, y: usize, aside: f32, out: &mut [Px]) {
+        let y = y as f32 + 0.5;
         let x = 0.5 + aside - self.moved(y);
         if self.level {
             self.slide(x, y as usize, out);

@@ -14,7 +14,7 @@ use crate::chat::{Line, Now, Piece, Size, color::Ground};
 use crate::colors::{Brush, Inks, Ramps, Rgba, lightness};
 use crate::design::{
     self as d, AvatarShape, Card, Choice, Decor, Face, Fit as Wide, Frame, Ink, Label, Layer, LayerKind, Lines, Mark,
-    MarkInk, Paint, Plan, TitleAt,
+    MarkInk, Marks, Paint, Plan, TitleAt,
 };
 use crate::flow::place;
 use crate::glyphs::Glyphs;
@@ -66,6 +66,8 @@ pub struct Order<'a> {
     pub joined: bool,
     /// So is the one after it.
     pub followed: bool,
+    /// Channels of one platform only are connected: its mark says nothing.
+    pub sole: bool,
     /// There is no box around the whole chat: nothing shows how wide its place is.
     pub open: bool,
     /// Whether the box around the whole chat is light or dark, if it hides what is behind it.
@@ -339,6 +341,13 @@ pub fn build(t: &mut Tools<'_>, o: &Order<'_>) -> Result<Built, NotYet> {
     });
     let o = &Order { card: shorter.as_ref().unwrap_or(o.card), ..*o };
     let inks = Inks::of(o.line, o.who, o.number, ground(o.card, o.panel));
+    let inks = match &o.counter {
+        // On a box in the colour of the event a number of the same colour could not be read.
+        Some(_) if o.card.frame.paint.of_event() => inks,
+        Some(Counter { color: Some(color), .. }) => inks.counting(*color),
+        Some(c) if !c.face.paint.of_event() => inks.counting(inks.rgba(c.face.paint.first())),
+        _ => inks,
+    };
     let paid = o.counter.is_none() && o.line.event.as_ref().is_some_and(|e| e.class == d::EventClass::Paid);
     let least = (1.0 - o.card.shrink / 100.0).min(if paid { SMALLEST } else { 1.0 });
     let (mut part, mut whole, mut smaller) = (1.0f32, 1.0f32, None::<Card>);
@@ -711,7 +720,8 @@ impl<'t, 'a> Maker<'t, 'a> {
             let side = (card.frame.radius * s).max(pad[0]).min((r - l) / 4.0);
             let mut paint = streamchat_draw::Quad::default();
             self.brush(&c.face.paint).paint(&mut paint, &crate::colors::Spot::default(), 1.0);
-            let color = c.color.unwrap_or(if paint.row < 0.0 { paint.tint } else { [255; 4] });
+            let color =
+                c.color.unwrap_or(if paint.row < 0.0 { paint.tint } else { self.inks.rgba(c.face.paint.first()) });
             let high = (c.face.size * s * 0.1).max(2.0);
             self.bar = Some(Bar { rect: [l + side, b - high * 1.6, r - side, b - high * 0.6], color });
         }
@@ -866,7 +876,8 @@ impl<'t, 'a> Maker<'t, 'a> {
                 }
                 d::Part::Avatar => {}
                 d::Part::Icon => {
-                    if let Some(mark) = marks::find(line.platform.as_str()) {
+                    let told = !o.sole || card.marks == Marks::Always;
+                    if let Some(mark) = marks::find(line.platform.as_str()).filter(|_| told) {
                         w.gap(gap);
                         self.mark(w, &card.icon, mark, em, Part::Icon);
                     }

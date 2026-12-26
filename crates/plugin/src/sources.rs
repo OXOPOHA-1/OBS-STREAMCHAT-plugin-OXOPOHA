@@ -25,7 +25,9 @@ use streamchat_core::{ChatSize, ChatSourceInfo, ChatSourceUpdate, t};
 use crate::chat_source::ChatSource;
 use crate::logging::guard;
 use crate::obs::{Data, Source, SourceRef, canvas_size, to_string};
-use crate::view::{KEY_HEIGHT, KEY_PARTS, KEY_STYLE, KEY_WIDTH, KEY_ZOOM, clamp_size, fitted, inside, style_id};
+use crate::view::{
+    KEY_HEIGHT, KEY_PARTS, KEY_STYLE, KEY_WIDTH, KEY_ZOOM, clamp_size, fitted, inside, style_id, unique_name,
+};
 use crate::{state, sys};
 
 const SOURCE_RENAME: &CStr = c"source_rename";
@@ -145,6 +147,7 @@ pub(crate) fn edited_scene() -> Option<SourceRef> {
 /// Every chat source with its scenes, size, style and selection. UI thread.
 pub fn list() -> Vec<ChatSourceInfo> {
     let mut placed: HashMap<String, Vec<String>> = HashMap::new();
+    let mut doubled: HashMap<String, Vec<String>> = HashMap::new();
     for scene in scenes() {
         let name = scene.name();
         // SAFETY: we hold a reference to the scene; the visitor only reads items.
@@ -157,6 +160,12 @@ pub fn list() -> Vec<ChatSourceInfo> {
                     }
                 }
             });
+        }
+        let copies = own_items(&scene);
+        for (i, (uuid, _)) in copies.iter().enumerate() {
+            if copies[..i].iter().filter(|(other, _)| other == uuid).count() == 1 {
+                doubled.entry(uuid.clone()).or_default().push(name.clone());
+            }
         }
     }
     let mut selected: HashSet<String> = HashSet::new();
@@ -185,6 +194,7 @@ pub fn list() -> Vec<ChatSourceInfo> {
             ChatSourceInfo {
                 name: source.name(),
                 scenes: placed.remove(&id).unwrap_or_default(),
+                doubled: doubled.remove(&id).unwrap_or_default(),
                 width: side(KEY_WIDTH),
                 height: side(KEY_HEIGHT),
                 style: settings.as_ref().map(|s| style_id(&s.string(KEY_STYLE)).to_string()).unwrap_or_default(),
@@ -228,6 +238,111 @@ pub fn update(id: &str, change: &ChatSourceUpdate) -> Result<(), String> {
     log::info!(target: "plugin", "chat source \"{}\" changed from the settings page", source.name());
     changed();
     Ok(())
+}
+
+/// A scene item with one reference.
+struct Item(*mut sys::obs_sceneitem_t);
+
+impl Drop for Item {
+    fn drop(&mut self) {
+        // SAFETY: we own exactly one reference.
+        unsafe { sys::obs_sceneitem_release(self.0) };
+    }
+}
+
+/// The chat sources that stand in this scene itself, not in a group: the uuid of each and its item, from the
+/// lowest to the topmost.
+fn own_items(scene: &SourceRef) -> Vec<(String, Item)> {
+    let mut out = Vec::new();
+    // SAFETY: we hold a reference to the scene; the visitor only takes references to live items.
+    unsafe {
+        let raw = sys::obs_scene_from_source(scene.raw());
+        for_each_item(raw, &mut |item| {
+            if sys::obs_sceneitem_get_scene(item) == raw
+                && let Some(uuid) = chat_item_uuid(item)
+            {
+                sys::obs_sceneitem_addref(item);
+                out.push((uuid, Item(item)));
+            }
+        });
+    }
+    out
+}
+
+/// Gives copies of a chat source a source of their own (see `Host::split_chat_source`). OBS pastes a copied source as
+/// another view of the same one: whatever is changed, or renamed, changes in both. UI thread.
+pub fn split(id: &str, only: &str) -> Result<(), String> {
+    let source = SourceRef::by_uuid(id).ok_or_else(|| t!("Plugin.Error.SourceGone"))?;
+    // SAFETY: we hold a reference to the source for the check.
+    if unsafe { ChatSource::of_source(source.raw()) }.is_none() {
+        return Err(t!("Plugin.Error.SourceGone"));
+    }
+    for scene in scenes() {
+        if !only.is_empty() && scene.name() != only {
+            continue;
+        }
+        let copies = own_items(&scene).into_iter().filter(|(uuid, _)| uuid == id);
+        for (_, old) in copies.skip(usize::from(only.is_empty())) {
+            let name = unique_name(&source.name(), |name| SourceRef::by_name(name).is_some());
+            let own = source.duplicate(&name).ok_or_else(|| t!("Plugin.Error.CreateFailed"))?;
+            // SAFETY: we hold references to the scene, the new source and the old item.
+            if !unsafe { replace(&scene, &old, &own) } {
+                return Err(t!("Plugin.Error.CreateFailed"));
+            }
+            log::info!(target: "plugin", "a copy of \"{}\" is now \"{}\"", source.name(), own.name());
+        }
+    }
+    changed();
+    Ok(())
+}
+
+/// Puts `own` into the scene exactly where the item `old` is, and takes that one out.
+///
+/// # Safety
+/// `old` is an item of `scene` itself, not of a group in it. UI thread.
+unsafe fn replace(scene: &SourceRef, old: &Item, own: &SourceRef) -> bool {
+    let from = old.0;
+    // SAFETY: everything is alive (caller's contract); the out-parameters are correctly laid out. No scene lock is
+    // held: the walk below only counts.
+    unsafe {
+        let raw = sys::obs_scene_from_source(scene.raw());
+        let (mut place, mut n) = (0, 0);
+        for_each_item(raw, &mut |item| {
+            if sys::obs_sceneitem_get_scene(item) == raw {
+                if item == from {
+                    place = n;
+                }
+                n += 1;
+            }
+        });
+        let to = sys::obs_scene_add(raw, own.raw());
+        if to.is_null() {
+            return false;
+        }
+        let (mut at, mut scale, mut bounds) = (sys::vec2::default(), sys::vec2::default(), sys::vec2::default());
+        let mut crop = sys::obs_sceneitem_crop::default();
+        sys::obs_sceneitem_get_pos(from, &mut at);
+        sys::obs_sceneitem_get_scale(from, &mut scale);
+        sys::obs_sceneitem_get_bounds(from, &mut bounds);
+        sys::obs_sceneitem_get_crop(from, &mut crop);
+        sys::obs_sceneitem_set_alignment(to, sys::obs_sceneitem_get_alignment(from));
+        sys::obs_sceneitem_set_rot(to, sys::obs_sceneitem_get_rot(from));
+        sys::obs_sceneitem_set_bounds_type(to, sys::obs_sceneitem_get_bounds_type(from));
+        sys::obs_sceneitem_set_bounds_alignment(to, sys::obs_sceneitem_get_bounds_alignment(from));
+        sys::obs_sceneitem_set_bounds(to, &bounds);
+        sys::obs_sceneitem_set_crop(to, &crop);
+        sys::obs_sceneitem_set_scale(to, &scale);
+        sys::obs_sceneitem_set_pos(to, &at);
+        sys::obs_sceneitem_set_scale_filter(to, sys::obs_sceneitem_get_scale_filter(from));
+        sys::obs_sceneitem_set_blending_mode(to, sys::obs_sceneitem_get_blending_mode(from));
+        sys::obs_sceneitem_set_visible(to, sys::obs_sceneitem_visible(from));
+        let (selected, locked) = (sys::obs_sceneitem_selected(from), sys::obs_sceneitem_locked(from));
+        sys::obs_sceneitem_remove(from);
+        sys::obs_sceneitem_set_order_position(to, place);
+        sys::obs_sceneitem_select(to, selected);
+        sys::obs_sceneitem_set_locked(to, locked);
+        true
+    }
 }
 
 /// What a chat source was like before [`fit`] changed it.

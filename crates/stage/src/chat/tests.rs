@@ -358,6 +358,12 @@ fn at_most_two_cards() {
     let on: Vec<&str> = c.combos().iter().map(|k| k.line.id.as_str()).collect();
     assert_eq!(on, ["y2", "z2"]);
     assert_eq!(c.take_gone().iter().map(|g| g.1).collect::<Vec<_>>(), [Gone::Pushed]);
+    // The older one is still repeated: the other one makes room.
+    say(&mut c, repeat("y3", "y", 2));
+    say(&mut c, repeat("v1", "v", 3));
+    say(&mut c, repeat("v2", "v", 3));
+    let on: Vec<(&str, u32)> = c.combos().iter().map(|k| (k.line.id.as_str(), k.count)).collect();
+    assert_eq!(on, [("y2", 3), ("v2", 2)]);
 }
 
 #[test]

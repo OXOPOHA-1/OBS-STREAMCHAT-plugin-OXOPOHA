@@ -363,11 +363,8 @@ float moved(float y)
 
 // The picture seen at a place of the screen, both in pixels. Half a pixel around it, it fades to
 // nothing.
-float4 seen(float2 at)
+float4 seen_there(float2 at)
 {
-	// The little extra is for places exactly between two blocks.
-	if (blocks > 0.0)
-		at = (floor(at / blocks + float2(0.00001, 0.00001)) + float2(0.5, 0.5)) * blocks;
 	at.x -= moved(at.y);
 	if (curve != 0.0) {
 		float2 c = at * 2.0 / size - float2(1.0, 1.0);
@@ -381,6 +378,19 @@ float4 seen(float2 at)
 	at = float2(dot(tilt_x.xyz, from), dot(tilt_y.xyz, from)) / w;
 	float2 rim = saturate(at + float2(0.5, 0.5)) * saturate(size - at + float2(0.5, 0.5));
 	return image.SampleLevel(smooth_clamp, at / size, 0.0) * (rim.x * rim.y);
+}
+
+// `Lens::blocks`: below two pixels, blocks of two shine through the picture.
+float4 seen(float2 at)
+{
+	if (blocks <= 0.0)
+		return seen_there(at);
+	float block = max(blocks, 2.0);
+	// The little extra is for places exactly between two blocks.
+	float4 c = seen_there((floor(at / block + float2(0.00001, 0.00001)) + float2(0.5, 0.5)) * block);
+	if (blocks < 2.0)
+		c = lerp(seen_there(at), c, blocks * 0.5);
+	return c;
 }
 
 float4 seen_split(float2 at)

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use streamchat_core::host::{Backend, NoHost};
-use streamchat_core::model::Message as ChatMessage;
+use streamchat_core::model::{Message as ChatMessage, State, Status};
 use tokio::runtime::Runtime;
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::{Error, HandshakeError, WebSocket};
@@ -317,6 +317,38 @@ fn only_samples_when_the_page_wants_it_so() {
     page.say(json!({ "do": "say", "what": "message" }));
     page.wait();
     assert!(page.ink() > 0);
+}
+
+/// The samples show the mark of the platform when the messages of the real chat would.
+#[test]
+fn samples_have_the_mark_of_the_platform_with_several_only() {
+    let bench = Bench::new("marks");
+    let hub = bench.shared().hub.clone();
+    let connect = |name: &str| hub.set_status(name, Status::new(name, "c", State::Ok, ""));
+    connect("twitch");
+    let mut page = Page::open(&bench, json!({ "live": false }));
+    let mut design = quick();
+    design["card"]["parts"] = json!(["icon", "name"]);
+    page.say(json!({ "do": "draft", "design": design }));
+    page.say(json!({ "do": "mark", "on": true }));
+    let icon = json!({ "do": "find", "part": "icon" });
+    soon("the samples", || {
+        page.picture();
+        !page.ask(json!({ "do": "find", "part": "name" })).is_null()
+    });
+    std::thread::sleep(Duration::from_millis(500));
+    page.picture();
+    assert_eq!(page.ask(icon.clone()), Value::Null);
+    connect("kick");
+    soon("the marks", || {
+        page.picture();
+        !page.ask(icon.clone()).is_null()
+    });
+    hub.drop_status("kick");
+    soon("no marks", || {
+        page.picture();
+        page.ask(icon.clone()).is_null()
+    });
 }
 
 #[test]

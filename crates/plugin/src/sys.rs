@@ -64,7 +64,6 @@ pub const OBS_ALIGN_BOTTOM: u32 = 1 << 3;
 
 pub const OBS_SOURCE_VIDEO: u32 = 1 << 0;
 pub const OBS_SOURCE_CUSTOM_DRAW: u32 = 1 << 3;
-pub const OBS_SOURCE_DO_NOT_DUPLICATE: u32 = 1 << 7;
 pub const OBS_SOURCE_SRGB: u32 = 1 << 15;
 
 /// `enum obs_base_effect`.
@@ -488,6 +487,30 @@ unsafe extern "C" {
     pub fn obs_sceneitem_selected(item: *const obs_sceneitem_t) -> bool;
     pub fn obs_sceneitem_get_bounds_type(item: *const obs_sceneitem_t) -> c_int;
     pub fn obs_sceneitem_get_crop(item: *const obs_sceneitem_t, crop: *mut obs_sceneitem_crop);
+    pub fn obs_source_duplicate(
+        source: *mut obs_source_t,
+        new_name: *const c_char,
+        create_private: bool,
+    ) -> *mut obs_source_t;
+    pub fn obs_sceneitem_remove(item: *mut obs_sceneitem_t);
+    pub fn obs_sceneitem_select(item: *mut obs_sceneitem_t, select: bool);
+    pub fn obs_sceneitem_visible(item: *const obs_sceneitem_t) -> bool;
+    pub fn obs_sceneitem_set_visible(item: *mut obs_sceneitem_t, visible: bool) -> bool;
+    pub fn obs_sceneitem_locked(item: *const obs_sceneitem_t) -> bool;
+    pub fn obs_sceneitem_set_locked(item: *mut obs_sceneitem_t, lock: bool) -> bool;
+    pub fn obs_sceneitem_set_rot(item: *mut obs_sceneitem_t, degrees: f32);
+    pub fn obs_sceneitem_set_alignment(item: *mut obs_sceneitem_t, alignment: u32);
+    pub fn obs_sceneitem_set_bounds_type(item: *mut obs_sceneitem_t, bounds: c_int);
+    pub fn obs_sceneitem_get_bounds_alignment(item: *const obs_sceneitem_t) -> u32;
+    pub fn obs_sceneitem_set_bounds_alignment(item: *mut obs_sceneitem_t, alignment: u32);
+    pub fn obs_sceneitem_get_bounds(item: *const obs_sceneitem_t, bounds: *mut vec2);
+    pub fn obs_sceneitem_set_bounds(item: *mut obs_sceneitem_t, bounds: *const vec2);
+    pub fn obs_sceneitem_set_crop(item: *mut obs_sceneitem_t, crop: *const obs_sceneitem_crop);
+    pub fn obs_sceneitem_get_scale_filter(item: *mut obs_sceneitem_t) -> c_int;
+    pub fn obs_sceneitem_set_scale_filter(item: *mut obs_sceneitem_t, filter: c_int);
+    pub fn obs_sceneitem_get_blending_mode(item: *mut obs_sceneitem_t) -> c_int;
+    pub fn obs_sceneitem_set_blending_mode(item: *mut obs_sceneitem_t, mode: c_int);
+    pub fn obs_sceneitem_set_order_position(item: *mut obs_sceneitem_t, position: c_int);
 
     // hotkeys
     pub fn obs_hotkey_register_frontend(

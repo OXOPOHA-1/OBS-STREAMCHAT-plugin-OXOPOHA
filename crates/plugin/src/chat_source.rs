@@ -664,10 +664,7 @@ pub fn register() {
     let info = sys::obs_source_info {
         id: TYPE_ID.as_ptr(),
         type_: sys::OBS_SOURCE_TYPE_INPUT,
-        output_flags: sys::OBS_SOURCE_VIDEO
-            | sys::OBS_SOURCE_CUSTOM_DRAW
-            | sys::OBS_SOURCE_SRGB
-            | sys::OBS_SOURCE_DO_NOT_DUPLICATE,
+        output_flags: sys::OBS_SOURCE_VIDEO | sys::OBS_SOURCE_CUSTOM_DRAW | sys::OBS_SOURCE_SRGB,
         get_name: Some(get_name),
         create: Some(create),
         destroy: Some(destroy),

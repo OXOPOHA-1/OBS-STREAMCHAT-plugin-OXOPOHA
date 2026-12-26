@@ -5,7 +5,7 @@ use std::sync::mpsc;
 use serde_json::json;
 use streamchat_core::clock::SystemClock;
 use streamchat_core::hub::HideSel;
-use streamchat_core::model::Message;
+use streamchat_core::model::{Message, State, Status};
 use streamchat_draw::soft::{Backdrop, Ground};
 use streamchat_draw::{Kind, Quad};
 use streamchat_stage::chat::Options;
@@ -155,6 +155,26 @@ fn a_message_is_seen_and_then_nothing_runs() {
     until(&seen, |f| f.quads.len() > first.quads.len());
     drop(show);
     assert!(b.world.reports().is_empty());
+}
+
+/// A source in OBS is there before any channel is connected.
+#[test]
+fn the_mark_of_the_platform_waits_for_a_second_one() {
+    let b = bench(Album::default());
+    let (tx, seen) = mpsc::channel();
+    let mut design = quick();
+    design["card"]["parts"] = json!(["icon", "name"]);
+    let show = Show::open(&b.world, setup(&b, design), Box::new(Watcher(tx, true)));
+    show.want(None);
+    let connect = |name: &str| b.hub.set_status(name, Status::new(name, "c", State::Ok, ""));
+    connect("twitch");
+    b.hub.push(text("a", "hello"));
+    let one = until(&seen, |f| !f.quads.is_empty()).quads.len();
+    rest(&seen);
+    connect("kick");
+    until(&seen, |f| f.quads.len() == one + 1);
+    b.hub.drop_status("kick");
+    until(&seen, |f| f.quads.len() == one);
 }
 
 #[test]
@@ -344,6 +364,7 @@ fn one_picture_without_a_show() {
         options: Options::default(),
         messages: vec![text("a", "hello"), cat("b")],
         emotes: Vec::new(),
+        sole: false,
         size: [300, 200],
         scale: 1.0,
         patience: LONG,

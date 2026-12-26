@@ -2,7 +2,7 @@
 // drawn by the page itself (/dock?sample=1 in a frame), so it cannot differ from what the panel will look like.
 //
 // The settings page sends what to show, also what is being chosen at this moment and not saved yet:
-//   { type: 'dock-sample', dock: prefs.dock }   and  { type: 'dock-sample', style: true } when a style has changed
+//   { type: 'dock-sample', dock: prefs.dock, several }   and  { type: 'dock-sample', style: true } when a style has changed
 // It gets { type: 'dock-sample-ready' } when there is somebody to send it to.
 (function () {
   'use strict';
@@ -33,7 +33,8 @@
     o.handlers.init({ history: messages(), me: [ME], dock: Theme.first, filters: { highlight: { enabled: true, words: [], users: [] } } });
     window.addEventListener('message', e => {
       if (e.origin !== location.origin || e.source !== window.parent || !e.data || e.data.type !== 'dock-sample') return;
-      if (e.data.dock) o.handlers.dock({ dock: e.data.dock });
+      // Of these people three platforms are there: whether that is so for the streamer, the settings page knows.
+      if (e.data.dock) o.handlers.dock({ dock: Object.assign({ platforms: !!e.data.several }, e.data.dock) });
       if (e.data.style) o.styleChanged();
     });
     window.parent.postMessage({ type: 'dock-sample-ready' }, location.origin);

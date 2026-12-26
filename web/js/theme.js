@@ -33,14 +33,14 @@
   const C = window.Colors;
 
   const READY = [
-    { id: 'dark', bg: '#0c0c0d', ink: '#eeeef0', accent: '#a3e635' },
+    { id: 'dark', bg: '#202020', ink: '#eeeef0', accent: '#8ab4f8' },
     { id: 'black', bg: '#000000', ink: '#f2f2f4', accent: '#e4e4e8' },
     { id: 'graphite', bg: '#26272b', ink: '#ececf0', accent: '#f2bc73' },
     { id: 'blue', bg: '#0f1a2b', ink: '#e4ecf7', accent: '#70b5fc' },
     { id: 'violet', bg: '#1a1429', ink: '#ece6f8', accent: '#b69cff' },
     { id: 'green', bg: '#10201a', ink: '#e2f0e8', accent: '#5fd6a0' },
     { id: 'beige', bg: '#f3eadb', ink: '#33291c', accent: '#824c12' },
-    { id: 'light', bg: '#f3f3f4', ink: '#19191b', accent: '#456f0d' },
+    { id: 'light', bg: '#f3f3f4', ink: '#19191b', accent: '#1d5bb8' },
   ];
   // Signs keep their colours in every theme and are only made readable: as in css/ui.css, on dark and on light.
   const SIGNS = {

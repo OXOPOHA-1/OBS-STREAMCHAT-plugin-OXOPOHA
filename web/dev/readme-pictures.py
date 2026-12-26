@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The pictures of the README (docs/images), for one language.
 
-    python web/dev/readme-pictures.py ru --engine 4986 --mock 8101 [--only obs,styles,live,panel,editor,all]
+    python web/dev/readme-pictures.py ru --engine 4986 --mock 8101 [--only obs,styles,live,panel,editor,settings,write,all]
 
 Needs Pillow, numpy and ffmpeg, a real engine whose language is set to the same one
 (stream-chat-app --data <empty folder> --port 4986), and the mock in front of it:
@@ -78,7 +78,7 @@ def main():
     args.add_argument('lang', choices=CAPTIONS)
     args.add_argument('--engine', type=int, default=4986)
     args.add_argument('--mock', type=int, default=8101)
-    args.add_argument('--only', default='obs,styles,live,panel,editor,all')
+    args.add_argument('--only', default='obs,styles,live,panel,editor,settings,write,all')
     args.add_argument('--out', type=Path, default=ROOT / 'docs' / 'images')
     args = args.parse_args()
     lang, engine, mock = args.lang, f'http://127.0.0.1:{args.engine}', f'http://127.0.0.1:{args.mock}'
@@ -96,7 +96,7 @@ def main():
             q['scale'] = scale
         return Image.open(io.BytesIO(ask(engine + '/api/styles/picture?' + urllib.parse.urlencode(q)))).convert('RGB')
 
-    def page(name, url, width, height, wait='2500', script=None, scale=2):
+    def page(name, url, width, height, wait='4500', script=None, scale=2):
         file = scratch / (name + '.png')
         order = ['node', ROOT / 'web/dev/shot.mjs', '--url', mock + url, '--out', file, '--width', width, '--height', height,
                  '--scale', scale, '--wait', wait, '--profile', scratch / ('edge-' + name)]
@@ -152,17 +152,35 @@ def main():
         dock()
         source = json.loads(ask(mock + '/api/chat-sources'))['sources'][0]['id']
         url = f'/settings?scenario=empty&embedded=1&lang={lang}&chats=1#look'
-        press = "const press = i => document.querySelectorAll('.lk-main-tabs button')[i].click(), rest = ms => new Promise(r => setTimeout(r, ms));"
-        part = "[...document.querySelectorAll('.lk-go')].filter(b => b.offsetParent)[2].click();"  # the box of a message
+        press = ("const press = i => document.querySelectorAll('.lk-main-tabs button')[i].click(), rest = ms => new Promise(r => setTimeout(r, ms)),"
+                 " to = async id => { document.querySelector('.lk-panel [data-nav=\"' + id + '\"]').click(); await rest(700); },"
+                 " down = () => { const at = document.querySelector('.lk-sheets').getBoundingClientRect().top; scrollBy(0, at - document.querySelector('.lk-main-tabs').getBoundingClientRect().bottom - 14); };")
         cells = []
         for name, style, size, script in [
-            ('list', 'sticker', (460, 420), '(async () => { await rest(500); })()'),
-            ('colours', 'liquid', (460, 420), '(async () => { press(1); await rest(1200); })()'),
-            ('part', 'popups', (900, 500), '(async () => { press(1); await rest(900); ' + part + ' await rest(1500); })()'),
+            ('list', 'sticker', (460, 420), "(async () => { await rest(900); document.querySelector('.lk-style.on').closest('.lk-section').scrollIntoView(); await rest(1500); })()"),
+            ('part', 'liquid', (460, 420), "(async () => { press(1); await rest(900); await to('parts'); await to('part.frame'); down(); await rest(1500); })()"),
+            ('motion', 'plush', (460, 420), "(async () => { press(1); await rest(900); await to('motion'); document.querySelector('.arrive-jelly').closest('button').click(); down(); await rest(1500); })()"),
         ]:
             ask(mock + '/api/chat-sources', dict(id=source, style=style, width=size[0], height=size[1], zoom=100))
             cells.append(page(name, url, 350, 760, '4500', press + script))
         save(grid(cells, 3, 44, 44, 28), 'editor')
+
+    if 'settings' in wanted:
+        dock()
+        cells = [page('set-' + (at or 'all'), '/settings?scenario=' + ('busy' if at == 'channels' else 'readme-' + lang) + f'&embedded=1&lang={lang}' + (at and '#' + at), 350, 640)
+                 for at in ('', 'channels', 'dockprefs')]
+        save(grid(cells, 3, 44, 44, 28), 'settings')
+
+    if 'write' in wanted:
+        dock()
+        url = f'/dock?scenario=readme-{lang}&lang={lang}&account=in'
+        rest = 'const rest = ms => new Promise(r => setTimeout(r, ms));'
+        cells = [page('write-' + name, url, 350, 640, script=rest + '(async () => {' + script + ' await rest(900); })()') for name, script in [
+            ('command', "const i = document.querySelector('#cmp-text'); i.focus(); i.value = '/'; i.dispatchEvent(new Event('input', { bubbles: true }));"),
+            ('emotes', "document.querySelector('.cmp-smile').click(); await rest(1500); document.querySelectorAll('.cmp-pick-head')[1].scrollIntoView();"),
+            ('menu', "const m = document.querySelectorAll('.msg.platform-twitch')[1]; const b = m.getBoundingClientRect(); m.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: b.left + 150, clientY: b.top + 12 }));"),
+        ]]
+        save(grid(cells, 3, 44, 44, 28), 'write')
 
     if 'live' in wanted:
         films = [scratch / f'{style}.mkv' for style, *_ in LIVE]

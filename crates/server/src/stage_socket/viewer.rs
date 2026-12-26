@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 use streamchat_core::clock::SystemClock;
 use streamchat_core::hub::{ClientInfo, ClientKind, Frame, Hub, Subscription};
 use streamchat_core::i18n;
-use streamchat_core::model::Message;
+use streamchat_core::model::{Message, Platform, State, Status};
 use streamchat_show::{Setup, Show, World};
 use streamchat_stage::chat::Now;
 use streamchat_stage::design::Design;
@@ -48,10 +48,26 @@ struct Quiet {
 #[derive(Default)]
 pub struct Silence(Mutex<Weak<Quiet>>);
 
+impl Quiet {
+    /// The platforms that have channels are the same as in the real chat: one status for each of them.
+    fn connect(&self, real: &Hub) {
+        let all = real.statuses();
+        for platform in [Platform::Youtube, Platform::Twitch, Platform::Kick] {
+            let name = platform.as_str();
+            let channel = |s: &Status| s.platform == name && !s.key.starts_with("app:") && !s.key.starts_with("bad:");
+            match (all.iter().any(channel), self.hub.status(name).is_some()) {
+                (true, false) => self.hub.set_status(name, Status::new(name, "", State::Ok, "")),
+                (false, true) => self.hub.drop_status(name),
+                _ => {}
+            }
+        }
+    }
+}
+
 impl Silence {
     fn enter(&self, shared: &Shared) -> Arc<Quiet> {
         let mut known = self.0.lock();
-        known.upgrade().unwrap_or_else(|| {
+        let quiet = known.upgrade().unwrap_or_else(|| {
             let hub = Hub::new(Handle::current(), Arc::new(SystemClock));
             let pictures = ChatPictures::new(&shared.engine.pics, &shared.engine.avatars, &shared.paths.images);
             let world =
@@ -59,7 +75,9 @@ impl Silence {
             let quiet = Arc::new(Quiet { hub, world });
             *known = Arc::downgrade(&quiet);
             quiet
-        })
+        });
+        quiet.connect(&shared.hub);
+        quiet
     }
 }
 
@@ -271,8 +289,10 @@ impl Viewer {
         self.put_behind(self.behind.clone());
 
         init["settings"] = self.changed();
-        if self.quiet.is_some() {
-            (init["history"], init["featured"]) = (json!([]), Value::Null);
+        if let Some(quiet) = &self.quiet {
+            quiet.connect(&self.shared.hub);
+            // The show hears of the platforms from the place it is in.
+            (init["history"], init["featured"], init["statuses"]) = (json!([]), Value::Null, Value::Null);
         }
         self.newest = init["history"].as_array().and_then(|all| all.last()).and_then(|m| m["ts"].as_f64());
         self.written = self.newest.is_some();
@@ -328,6 +348,11 @@ impl Viewer {
             }
             "msg" if self.quiet.is_none() => (self.newest, self.written) = (Some(self.world.now()), true),
             "clear-all" if self.quiet.is_none() => (self.newest, self.written) = (None, false),
+            "status" | "status-drop" => {
+                if let Some(quiet) = &self.quiet {
+                    quiet.connect(&self.shared.hub);
+                }
+            }
             // Rules for words and repeats are the same for samples.
             "filters" | "me" if self.quiet.is_some() => {
                 let (name, data) = (event.event().to_string(), data());
@@ -381,6 +406,10 @@ impl Viewer {
 
     pub fn replay(&self) {
         self.show.tell(|stage, now| stage.replay(now));
+    }
+
+    pub fn farewell(&self) {
+        self.show.tell(|stage, now| stage.farewell(now));
     }
 
     // ---- samples

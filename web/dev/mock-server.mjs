@@ -99,6 +99,7 @@ const M = {
     forbidden: 'Запрос отклонён: страница открыта не с этого компьютера.',
     noAccount: 'Чтобы писать в чат, войдите в Twitch: Настройки → Каналы.',
     onlyTwitch: 'Писать и модерировать отсюда пока можно только в Twitch.',
+    noCommand: 'Нет такой команды:',
     noSend: 'Этому аккаунту нельзя писать в этот канал.',
     noMod: 'У вашего аккаунта нет прав модератора в этом канале.',
     tooLong: 'Сообщение длиннее 500 символов.',
@@ -130,6 +131,7 @@ const M = {
     forbidden: 'Request refused: the page was not opened from this computer.',
     noAccount: 'Sign in to Twitch to write in chat: Settings → Channels.',
     onlyTwitch: 'Writing and moderating from here works on Twitch only for now.',
+    noCommand: 'No such command:',
     noSend: "This account can't write in that channel.",
     noMod: "Your account isn't a moderator in this channel.",
     tooLong: 'The message is longer than 500 characters.',
@@ -161,6 +163,7 @@ const M = {
     forbidden: 'Запит відхилено: сторінку відкрито не з цього комп’ютера.',
     noAccount: 'Щоб писати в чат, увійдіть у Twitch: Налаштування → Канали.',
     onlyTwitch: 'Писати й модерувати звідси поки можна лише в Twitch.',
+    noCommand: 'Немає такої команди:',
     noSend: 'Цьому акаунту не можна писати в цей канал.',
     noMod: 'Ваш акаунт не має прав модератора в цьому каналі.',
     tooLong: 'Повідомлення довше за 500 символів.',
@@ -254,13 +257,15 @@ function ctxOf(req, url) {
     light: pick('theme') === 'light',
     standalone: pick('host') === 'standalone',
     firstRun: pick('firstrun') === '1',
+    twice: pick('twice') === '1',
     chats: /^[0-3]$/.test(pick('chats') || '') ? Number(pick('chats')) : 2,
   };
 }
 
 function chatsFor(ctx) {
   if (ctx.standalone || ctx.firstRun) return [];
-  return state.chatSources.slice(0, ctx.chats);
+  if (ctx.twice && !state.apart) state.chatSources[0].doubled = ['Main'];
+  return state.chatSources.slice(0, ctx.chats + (state.apart || 0));
 }
 
 function appInfo(ctx) {
@@ -281,7 +286,7 @@ function accountsFor() {
   const s = state.account;
   const tw = { available: true, state: s, channels: {} };
   if (s === 'in') Object.assign(tw, { login: 'streamer', name: 'Streamer', userId: '10000001',
-    channels: { streamer: { send: true, moderate: true }, 'friend_streamer': { send: true, moderate: false } } });
+    channels: { [README_ME[0]]: { send: true, moderate: true }, streamer: { send: true, moderate: true }, 'friend_streamer': { send: true, moderate: false } } });
   if (s === 'pending') tw.pending = { userCode: 'WDJB-MJHT', verifyUrl: 'https://www.twitch.tv/activate', expiresAt: Date.now() + 30 * 60000 };
   return { twitch: tw, youtube: { available: false }, kick: { available: false } };
 }
@@ -560,8 +565,8 @@ function statusesFor(cfg, lang) {
   const now = Date.now();
   // An entry with a space is no channel, on any platform.
   const bad = (p, name) => { if (/\s/.test(name)) out.push({ key: 'bad:' + p + ':' + name, platform: p, channel: name, state: 'error', text: L.stErr, detail: L.stBad, updated: now }); return /\s/.test(name); };
-  for (const y of cfg.youtube) if (!bad('youtube', y)) out.push({ key: 'youtube:ch:' + y, platform: 'youtube', channel: 'Стример', state: 'ok', text: L.stYtOne, updated: now,
-    streams: [{ id: 'dQw4w9WgXcQ', title: 'Стрим: проходим новую игру', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', state: 'ok', text: L.stLive, upcoming: false }] });
+  for (const y of cfg.youtube) if (!bad('youtube', y)) out.push({ key: 'youtube:ch:' + y, platform: 'youtube', channel: lang === 'en' ? 'Streamer' : 'Стример', state: 'ok', text: L.stYtOne, updated: now,
+    streams: [{ id: 'dQw4w9WgXcQ', title: { en: 'A first look at the new game', uk: 'Стрім: проходимо нову гру' }[lang] || 'Стрим: проходим новую игру', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', state: 'ok', text: L.stLive, upcoming: false }] });
   for (const v of cfg.youtubeVideos) out.push({ key: 'youtube:v:' + v, platform: 'youtube', channel: v, state: 'ok', text: L.stOk, updated: now });
   for (const c of cfg.twitch) if (!bad('twitch', c)) out.push({ key: 'twitch:' + c, platform: 'twitch', channel: c, state: 'ok', text: L.stOk, updated: now });
   for (const k of cfg.kick) if (!bad('kick', k)) out.push({ key: 'kick:' + k, platform: 'kick', channel: k, state: k === 'some-streamer' ? 'wait' : 'ok', text: k === 'some-streamer' ? L.stWait : L.stOk, updated: now });
@@ -851,6 +856,8 @@ const SEVENTV = ['peepoHappy', 'catJAM', 'KEKW', 'OMEGALUL', 'Pog', 'monkaS', 'S
   NAME_BY_URL.set(url, name);
   return { url, name, source: '7tv', id, animated: i % 3 === 1 };
 });
+const COMMANDS = ('raid unraid shoutout announce ban unban timeout untimeout clear slow slowoff followers followersoff ' +
+  'subscribers subscribersoff emoteonly emoteonlyoff uniquechat uniquechatoff').split(' ');
 const CHANNEL_EMOTES = Object.entries(EMOTES).map(([name, url]) => ({ url, name, source: 'emote' }));
 
 // ---------- tiny zip writer (stored entries) for the backup export ----------
@@ -1167,6 +1174,13 @@ async function api(req, res, url, ctx) {
     const text = String(b.text || '').trim();
     if (!text) return fail(L.empty);
     if ([...text].length > 500) return fail(L.tooLong);
+    // Commands are done, not said (the real ones: crates/accounts/src/twitch/commands.rs).
+    const cmd = /^\/(\S*)/.exec(text);
+    if (cmd && cmd[1].toLowerCase() !== 'me') {
+      if (!COMMANDS.includes(cmd[1].toLowerCase())) return fail(L.noCommand + ' /' + cmd[1]);
+      log('command', b.channel, text);
+      return ok();
+    }
     const replyTo = b.replyTo ? sc.history.find(m => m.id === b.replyTo) : null;
     const m = finish({ platform: 'twitch', channel: b.channel, user: { id: '10000001', name: 'Streamer', color: '#5b8cff', badges: [B.owner] }, parts: [t(text)] });
     if (replyTo) m.reply = replyTo.user.name.replace(/^@/, '');
@@ -1272,6 +1286,15 @@ async function api(req, res, url, ctx) {
       if (b.style) styles.change({ use: b.style }, ctx.lang);
       for (const src of list) src.style = '';
       stylesChanged();
+    } else if ('split' in b) {
+      const src = list.find(x => x.id === b.id);
+      if (!src) return fail(L.styleUnknown);
+      const scenes = b.split ? [b.split] : src.doubled || [];
+      src.doubled = [];
+      if (b.split) src.scenes = src.scenes.filter(s => s !== b.split);
+      state.apart = (state.apart || 0) + 1;
+      state.chatSources.splice(list.length, 0, Object.assign({}, src, { id: 'apart-' + state.apart, name: src.name + ' ' + (state.apart + 1), scenes, selected: false }));
+      list.push(state.chatSources[list.length]);
     } else if ('fit' in b) {
       const src = list.find(x => x.id === b.id);
       if (!src) return fail(L.styleUnknown);
@@ -1344,6 +1367,14 @@ async function handle(req, res) {
   const ctx = ctxOf(req, url);
   const host = String(req.headers.host || '').toLowerCase();
   if (!ALLOWED_HOSTS.includes(host)) return json(res, 403, { ok: false, error: M[ctx.lang].forbidden });
+  // As the engine does (crates/server/src/http.rs): another site may only link to a page, and to a browser the other
+  // name of this computer is another site. Emote pictures are asked for under it, by our own pages.
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin' && site !== 'none') {
+    const link = req.headers['sec-fetch-mode'] === 'navigate' && !/^\/(api\/|events|stage)/.test(url.pathname);
+    const from = (/^http:\/\/([^/]+)/.exec(req.headers.referer || '') || [])[1];
+    if (!link && !(url.pathname === '/pic' && ALLOWED_HOSTS.includes(from))) return json(res, 403, { ok: false, error: M[ctx.lang].forbidden });
+  }
   const engine = url.pathname === '/events' || url.pathname.startsWith('/api/') || url.pathname === '/pic' || url.pathname.startsWith('/img/');
   if (engine && ctx.offline) { req.socket.destroy(); return; }
   if (req.method === 'POST') {

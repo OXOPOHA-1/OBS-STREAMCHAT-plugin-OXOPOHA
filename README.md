@@ -79,7 +79,7 @@ Exit codes: 0 done, 1 failed, 2 OBS is running, 3 no suitable OBS found, 4 admin
 
 ### The chat on a scene
 
-1. In the dock open the settings (the gear) → **Chat on stream** → **In OBS** and press **Add the chat to the scene**, or add *Stream Chat* with **+** in the Sources list.
+1. In the dock open the settings (the gear) → **Chat on stream** → **Scene** and press **Add the chat to the scene**, or add *Stream Chat* with **+** in the Sources list.
 2. Drag the frame of the chat in OBS: narrower, wider, taller. The text keeps its size; it has a slider of its own.
 3. Pick a style in **Chat on stream → Styles**. With several chats, choose above which of them you are changing; every one can have its own style, text size and share of the chat (everything, the chat only, the cards only).
 
@@ -91,7 +91,7 @@ Most styles suit a tall narrow chat. Some are made for another shape: *Around th
 
 The chat in the preview writes by itself, from calm to a crowd, so you see at once how a style copes with a fast chat. While you are changing a part, it stands still. Viewers without a picture, or all of them, can get pictures you add yourself.
 
-<div align="center"><img src="docs/images/editor-en.webp" alt="Three pages of the settings: the ready styles, a style's colours, one part of it" width="820"></div>
+<div align="center"><img src="docs/images/editor-en.webp" alt="Three pages of the settings: the ready styles, the box of a message, the ways messages appear" width="820"></div>
 
 A style is saved to a small file and loaded from one, so it can be given to somebody else.
 
@@ -99,13 +99,19 @@ A style is saved to a small file and loaded from one, so it can be given to some
 
 *Docks → Stream Chat*. Right-click a message for its menu: reply, delete, time out, ban, the person's history, spotlight, hide from the stream. The buttons that appear when you point at a message are chosen in *Settings → Your chat panel*.
 
-Its look is set there too: eight themes or your own colours for the background, the text and the accent, the font, its size, how closely messages stand. **Like on stream** shows them in the style of your chat on stream. If letters could not be read on the background you chose, they get a little lighter or darker, and the page says so.
+Its look is set there too: eight themes or your own colours for the background, the text and the accent, the font, its size, the name next to the text or above it. **Like on stream** shows them in the style of your chat on stream. If letters could not be read on the background you chose, they get a little lighter or darker, and the page says so.
+
+With channels of one platform the messages have no platform icon, in the dock and on stream. It appears when a second platform is connected and can be set to always or never.
 
 <div align="center"><img src="docs/images/panel-en.webp" alt="The same dock in the blue and beige themes and in the style of the chat on stream" width="820"></div>
 
 ### Writing and moderating on Twitch
 
 *Settings → Channels and sign-in → Sign in*. The plugin shows a code; enter it on the Twitch page that opens. No key and no password is typed into the plugin. YouTube and Kick are read-only for now.
+
+Type `/` in the message field for a list of commands: `/ban`, `/timeout`, `/raid`, `/announce` and others. The smiley next to the field opens the emotes of the channel and emoji.
+
+<div align="center"><img src="docs/images/write-en.webp" alt="The dock with the list of commands, with the emoji panel and with the menu of a message" width="820"></div>
 
 ### 7TV emotes on YouTube and Kick: replacements and mod commands
 
@@ -144,12 +150,14 @@ The window is shown over games in windowed and borderless modes; over "exclusive
 
 They open with the gear in the dock. Everything is saved as you change it.
 
+<div align="center"><img src="docs/images/settings-en.webp" alt="The list of settings, the channels and the page of the chat panel" width="820"></div>
+
 | Page | What is in it |
 |---|---|
 | **Channels and sign-in** | Your channels on YouTube, Twitch and Kick: a name, an `@handle` or a link (for YouTube not the channel title). Each one shows whether its chat is connected. Signing in to Twitch. |
-| **Chat on stream** | *Styles*, *Change* for the style in use, and *In OBS*: your chats in OBS with their style, size and share; what gets into the chat (platforms, donations, subscriptions, raids, commands); the spotlight. |
+| **Chat on stream** | *Styles*, *Change* for the style in use, and *Scene*: your chats in OBS with their style, size and share; what gets into the chat (platforms, donations, subscriptions, raids, commands); the spotlight. |
 | **Filters** | *Hidden people*, *Profanity*, *Replacements* of words with pictures, *Spam*, *Mod commands* and *Mentions* of you. |
-| **Your chat panel** | How the dock looks to you: theme and colours, the same style as on stream, font, density, time, which buttons appear on a message, the ×N combos and the spotlight above the chat. |
+| **Your chat panel** | How the dock looks to you: theme and colours, the same style as on stream, font, name next to the text or above it, time, which buttons appear on a message, the ×N combos and the spotlight above the chat. |
 | **Chat over the game (overlay)** | The window for one monitor. |
 | **App** | The language, a proxy for networks where YouTube is throttled, the 7TV set, a copy of all settings and the way back from it, the logs and a report for describing a problem. It also says when a new version is out: once a day it asks GitHub for the number, and that can be switched off. |
 

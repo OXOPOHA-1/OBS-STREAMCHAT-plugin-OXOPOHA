@@ -66,11 +66,16 @@ impl Built {
         m.length(self.count(m.unit, m.what).max(1))
     }
 
+    /// How long it takes until a new message has come to rest.
+    fn settled(&self, m: &Move) -> f32 {
+        m.settled(self.count(m.unit, m.what).max(1))
+    }
+
     /// Whether it changes from one picture to the next.
     pub fn moves(&self, motion: &Motion, m: &Moment) -> bool {
         m.leaving.is_some()
             || self.runs
-            || m.age * m.haste < self.length(&motion.arrive)
+            || m.age * m.haste < self.settled(&motion.arrive)
             || motion.idle.iter().any(|i| i.strength(m.age / 1000.0) > 0.0)
     }
 
@@ -102,7 +107,7 @@ impl Built {
         let mut card = Pose { alpha: m.alpha, ..Pose::REST };
         let mut boxes = 1.0;
         let since = m.age * m.haste;
-        let arriving = since < self.length(&motion.arrive);
+        let arriving = since < self.settled(&motion.arrive);
         if arriving {
             if motion.arrive.unit == By::Card {
                 card = card.then(&motion.arrive.arriving(since, &whole, &facts));

@@ -107,7 +107,8 @@ pub fn from_look(input: &Value) -> Value {
     let glow = old.on("comboGlow");
     let tiers = old.text("comboTint") == "tiers";
     let count = json!({
-        "size": px(size * 1.45), "weight": 900, "paint": old.text("comboTintColor"), "spacing": px(size * -0.03),
+        "size": px(size * 1.45), "weight": 900, "paint": if tiers { "#ffd23f" } else { old.text("comboTintColor") },
+        "spacing": px(size * -0.03),
         "shadow": { "y": px(size * 0.09), "blur": 0, "alpha": 70 },
         "glow": { "size": if glow { px(size * 0.35) } else { json!(0) }, "paint": "event", "power": 60 },
     });

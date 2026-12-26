@@ -16,6 +16,7 @@
 //! rules. When Twitch rejects the refresh token for good the account becomes `expired`: the names
 //! stay visible and the person is asked to sign in again.
 
+mod commands;
 mod errors;
 mod oauth;
 mod refresh;
@@ -48,6 +49,10 @@ pub const SCOPES: &[&str] = &[
     "moderator:manage:chat_messages",
     "moderator:manage:banned_users",
     "user:read:moderated_channels",
+    "moderator:manage:chat_settings",
+    "moderator:manage:announcements",
+    "moderator:manage:shoutouts",
+    "channel:manage:raids",
 ];
 
 /// Twitch's limit for one chat message, in characters.
@@ -629,7 +634,8 @@ impl TwitchAccount {
         };
         let access = self.access_token().await?;
         let resp = send(&access).await?;
-        if resp.status != 401 {
+        // A new token would not allow more than this one.
+        if resp.status != 401 || errors::lacks_scope(&oauth::error_message(&resp)) {
             return Ok(resp);
         }
         let access = self.refresh(Some(&access)).await?;
@@ -781,6 +787,9 @@ impl TwitchAccount {
         }
         if text.chars().count() > MAX_MESSAGE_CHARS {
             return Err(t!("Accounts.Error.TooLong", max = MAX_MESSAGE_CHARS));
+        }
+        if let Some(command) = commands::read(text) {
+            return self.command(&channel, command?).await;
         }
         let reply_to = reply_to.map(message_id).transpose()?;
         let say = |e: &CallError| self.say(e, Attempt::Send, &channel, "");

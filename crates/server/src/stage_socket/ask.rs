@@ -49,6 +49,7 @@ pub enum Ask {
         on: bool,
     },
     Replay,
+    Farewell,
     Mark {
         #[serde(default)]
         on: bool,
@@ -208,6 +209,7 @@ mod tests {
             json!({ "do": "stream", "rate": "flood" }),
             json!({ "do": "hold", "on": true }),
             json!({ "do": "replay" }),
+            json!({ "do": "farewell" }),
             json!({ "do": "mark", "on": true }),
             json!({ "do": "hit", "n": 5, "at": [1.5, 2] }),
             json!({ "do": "find", "part": "name" }),

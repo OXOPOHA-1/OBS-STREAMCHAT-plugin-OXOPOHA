@@ -221,20 +221,20 @@
     });
 
     document.body.appendChild(el);
-    // Place below the anchor (or above when there is no room), inside the window.
-    const r = anchor.getBoundingClientRect();
+    // Place below the anchor (or above when there is no room), inside the window. `at`: where the mouse is.
+    const r = o.at ? { left: o.at.x, right: o.at.x, top: o.at.y, bottom: o.at.y - 2 } : anchor.getBoundingClientRect();
     const w = el.offsetWidth, h = el.offsetHeight;
     const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
-    let left = o.align === 'start' ? r.left : r.right - w;
+    let left = o.at || o.align === 'start' ? r.left : r.right - w;
     left = Math.max(8, Math.min(left, vw - w - 8));
     let top = r.bottom + 4;
     if (top + h > vh - 8 && r.top - h - 4 >= 8) top = r.top - h - 4;
     top = Math.max(8, Math.min(top, vh - h - 8));
     el.style.left = left + 'px';
     el.style.top = top + 'px';
-    anchor.setAttribute('aria-expanded', 'true');
+    if (!o.at) anchor.setAttribute('aria-expanded', 'true');
 
-    const outside = e => { if (!el.contains(e.target) && !anchor.contains(e.target)) api.close(false); };
+    const outside = e => { if (!el.contains(e.target) && (o.at || !anchor.contains(e.target))) api.close(false); };
     const onBlurWin = () => api.close(false);
     document.addEventListener('pointerdown', outside, true);
     window.addEventListener('blur', onBlurWin);
@@ -248,15 +248,50 @@
         document.removeEventListener('pointerdown', outside, true);
         window.removeEventListener('blur', onBlurWin);
         window.removeEventListener('resize', onBlurWin);
-        anchor.setAttribute('aria-expanded', 'false');
+        if (!o.at) anchor.setAttribute('aria-expanded', 'false');
         el.remove();
-        if (returnFocus && anchor.isConnected) anchor.focus();
+        if (returnFocus && anchor.isConnected) anchor.focus({ preventScroll: true });
         if (typeof o.onclose === 'function') o.onclose();
       },
     };
     openMenu = api;
     if (o.focus !== false) focusAt(0);
     return api;
+  }
+
+  // ---------- the right mouse button ----------
+  // What can be done with the thing under the mouse. The menu of the browser (back, reload, inspect) is of no use in a dock;
+  // it stays only where text is typed, for the sake of "paste".
+  const things = new WeakMap(); // element → () => items
+  const menuOn = (el, items) => { things.set(el, items); return el; };
+  const TYPED = 'textarea, [contenteditable], input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]):not([type=file]):not([type=button])';
+  // Once for a page. `rest(found)`: what follows below the items of a thing, or stands alone where there is none.
+  function rightClicks(rest) {
+    document.addEventListener('contextmenu', e => {
+      if (e.defaultPrevented) return;
+      const from = e.target.closest ? e.target : document.body;
+      if (from.closest(TYPED)) return;
+      e.preventDefault();
+      if (from.closest('.menu')) return;
+      let list = [], anchor = null;
+      const picked = getSelection();
+      if (picked && !picked.isCollapsed && picked.containsNode(from, true)) {
+        const text = String(picked);
+        list = [{ label: window.I18n.t('common.copy'), icon: 'copy', run: () => copyText(text) }];
+      }
+      for (let el = from; el && !list.length; el = el.parentElement) {
+        const items = things.get(el);
+        list = ((items && items()) || []).filter(Boolean);
+        anchor = el;
+      }
+      rightMenu(anchor || from, e, list, rest);
+    });
+  }
+  function rightMenu(anchor, e, list, rest) {
+    const more = ((rest && rest(list.length > 0)) || []).filter(Boolean);
+    const all = list.length && more.length ? list.concat('-', more) : list.concat(more);
+    if (all.length) menu(anchor, all, { at: { x: e.clientX, y: e.clientY } });
+    else if (openMenu) openMenu.close(false);
   }
 
   // ---------- event stream ----------
@@ -404,6 +439,9 @@
     toast,
     hideToast,
     copyText,
+    menuOn,
+    rightClicks,
+    rightMenu,
     menu,
     closeMenu() { if (openMenu) openMenu.close(false); },
   };

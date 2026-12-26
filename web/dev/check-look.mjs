@@ -169,20 +169,47 @@ if (file) {
   const words = new Set(['shape.strip', 'shape.low', 'shape.wide', 'shape.tall', 'shape.fit', 'shape.fitted',
     'pace', 'pace.off', 'pace.calm', 'pace.busy', 'pace.flood', 'pace.held', 'heads.add', 'heads.remove']);
   // Settings that are drawn by a control of their own, without a path.
-  const OWN = ['colors', 'fonts', 'zoom', 'box', 'arrive', 'leave', 'idle', 'shown', 'has', 'eventPlace', 'go'];
+  const OWN = ['colors', 'fonts', 'zoom', 'box', 'arrive', 'leave', 'pace', 'idle', 'shown', 'has', 'eventPlace', 'go', 'heading'];
+  // Whether a value may stand at a path; undefined: as the style has it.
+  const fits = (path, v, at) => {
+    const f = real.field(path);
+    if (!f) wrong.push(at + ': no setting ' + path);
+    else if (v !== undefined && f.kind === 'number' && (typeof v !== 'number' || v < f.min || v > f.max)) wrong.push(at + ': ' + path + ' cannot be ' + v);
+    else if (v !== undefined && f.kind === 'pick' && !f.options.includes(v)) wrong.push(at + ': ' + path + ' cannot be ' + v);
+    else if (v !== undefined && f.kind === 'flag' && typeof v !== 'boolean') wrong.push(at + ': ' + path + ' is a flag');
+  };
   const visit = (list, where) => {
     for (const c of list || []) {
       const at = where + ' > ' + (c.path || c.kind);
       if (c.label) words.add(c.label);
       if (c.hint) words.add(c.hint);
+      if (c.tell) words.add(c.tell);
+      if (c.tile && c.kind === 'group') words.add(c.tile);
       for (const o of c.options || []) words.add(o[1]);
       if (typeof c.zero === 'string') words.add(c.zero);
       if (c.kind === 'group') {
-        for (const path of c.on ? [c.on.path].concat(c.on.along || []) : []) if (!real.field(path)) wrong.push(at + ': no setting ' + path);
+        const on = c.on || {};
+        for (const path of c.on ? (on.any || [on.path]).concat(on.along || []) : []) if (!path || !real.field(path)) wrong.push(at + ': no setting ' + path);
+        if (on.path) { fits(on.path, on.off, at); if (on.on !== null) fits(on.path, on.on, at); }
+        for (const [path, v] of Object.entries(on.start || {})) fits(path, v, at);
+        if (c.value && !real.field(c.value)) wrong.push(at + ': no setting ' + c.value);
+        // What is turned on by one press begins with something to be seen.
+        const first = (c.items || []).find(i => i.kind === 'ready' || i.kind === 'mix');
+        if (on.any && !first) wrong.push(at + ': nothing to begin with');
         visit(c.items, where + ' > ' + c.label);
         continue;
       }
       if (OWN.includes(c.kind)) continue;
+      if (c.kind === 'ready' || c.kind === 'mix') {
+        if (c.list.length < 1) wrong.push(at + ': empty');
+        for (const [id, values] of c.list) {
+          words.add('ready.' + c.say + '.' + id);
+          for (const [path, v] of Object.entries(values)) fits(path, v, at + ' ' + id);
+        }
+        continue;
+      }
+      if (c.kind === 'more') { if (!P.find(c.part)) wrong.push(at + ': no part ' + c.part); continue; }
+      if (c.kind === 'pad') for (const path of [c.down, c.turn]) if (!real.field(path)) wrong.push(at + ': no setting ' + path);
       const f = real.field(c.path);
       if (!f) { wrong.push(at + ': there is no such setting'); continue; }
       if (c.kind === 'slider') {
@@ -202,7 +229,10 @@ if (file) {
       }
     }
   };
-  P.FIRST.forEach((card, i) => visit(card, 'first page, card ' + (i + 1)));
+  P.FIRST.forEach((card, i) => { if (card.heading) words.add(card.heading); visit(card, 'first page, card ' + (i + 1)); });
+  visit(P.ARRIVING, 'arriving');
+  visit(P.STAYING, 'staying');
+  visit(P.GOING, 'going');
   for (const part of P.list) { words.add('part.' + part.id); visit(part.main, part.id); visit(part.more, part.id); }
   for (const kind of ['text', 'image', 'frame']) {
     visit(P.layerControls('scene.layers.0', kind), 'layer ' + kind);
@@ -213,7 +243,7 @@ if (file) {
   visit(P.ruleLook(''), 'rule');
   for (const [id] of P.ARRIVE) words.add('arrive.' + id);
   for (const [id] of P.LEAVE) words.add('leave.' + id);
-  for (const id of P.IDLE) words.add('idle.' + id);
+  for (const [id] of P.IDLE) words.add('idle.' + id);
   for (const id of P.EVENTS) words.add('events.' + id);
   for (const id of P.ROLES) words.add('roles.' + id);
   for (const r of P.RULES) words.add('rule.' + r.id);
@@ -224,6 +254,49 @@ if (file) {
       for (const k of Object.keys(values)) if (!real.field('motion.' + at + '.' + k)) wrong.push(list + ' ' + id + ': no ' + k);
     }
   }
+  // Nothing a ready style is made of may be out of reach: whatever is seen in one can be had in any other.
+  checks['whatever a ready style has can be set by hand'] = () => {
+    const plain = path => path.replace(/^special\.#\.(?=card|motion|burst)/, '').replace(/^(spot|combo)\.(?=card|motion|burst)/, '');
+    const any = path => plain(path.replace(/\.\d+(?=\.|$)/g, '.#'));
+    const there = new Set(), choices = new Map();
+    const choice = (path, list) => choices.set(path, (choices.get(path) || new Set()).union(new Set(list)));
+    const walk = list => {
+      for (const c of list || []) {
+        if (c.kind === 'group') {
+          for (const path of c.on ? (c.on.any || [c.on.path]).concat(c.on.along || []) : []) there.add(any(path));
+          if (c.on && c.on.path) choice(any(c.on.path), [c.on.off]);
+          walk(c.items);
+        } else if (c.kind !== 'ready' && c.kind !== 'mix') {
+          for (const path of [c.path, c.down, c.turn]) if (path) there.add(any(path));
+          if (c.kind === 'pick' || c.kind === 'several') choice(any(c.path), c.options.map(o => o[0]).concat(Object.keys(c.same || {})));
+        }
+      }
+    };
+    for (const card of P.FIRST) walk(card);
+    for (const list of [P.ARRIVING, P.STAYING, P.GOING, P.EFFECTS, P.ruleWhen('special.0'), P.ruleLook(''), P.decorControls('card.decor.0')]) walk(list);
+    for (const part of P.list) { walk(part.main); walk(part.more); }
+    for (const kind of ['text', 'image', 'frame']) { walk(P.layerControls('scene.layers.0', kind)); walk(P.layerMore('scene.layers.0', kind)); }
+    choice('motion.idle.#.kind', P.IDLE.map(([id]) => id));
+    choice('scene.air.kind', P.AIR.map(([id]) => id));
+    // These have controls that are drawn on their own, or are not for people.
+    const known = /^(v|colors\..*|card\.(parts|titleAt)|.*\.tag\.fit|motion\.idle\.#\.kind|(scene\.layers|card\.decor|special)\.#\.(id|on|name|kind))$/;
+    const missing = new Set();
+    const look = (v, path, style) => {
+      const f = path && real.field(plain(path).replace(/#/g, '0'));
+      if (Array.isArray(v) && v.length && v.every(x => x && typeof x === 'object')) { v.forEach(x => look(x, path + '.#', style)); return; }
+      if (v && typeof v === 'object' && !Array.isArray(v) && !(f && f.kind === 'paint')) { for (const k of Object.keys(v)) look(v[k], path ? path + '.' + k : k, style); return; }
+      const at = plain(path);
+      if (!known.test(at) && !there.has(at)) missing.add(at + ' (' + style + ')');
+      const list = choices.get(at);
+      if (list && typeof v === 'string' && !list.has(v)) missing.add(at + ' = ' + v + ' (' + style + ')');
+    };
+    const designs = new URL('../../crates/stage/designs/', import.meta.url);
+    for (const name of readdirSync(designs).filter(n => n.endsWith('.json'))) {
+      const style = JSON.parse(readFileSync(new URL(name, designs), 'utf8'));
+      look(style.design, '', style.id);
+    }
+    assert.deepEqual([...missing], []);
+  };
   // The settings that are offered for a design, by path.
   const offered = (list, design, scope = '') => {
     const read = path => real.read(design, scope, path);
@@ -266,7 +339,7 @@ if (file) {
   checks['without messages nothing about messages is offered'] = () => {
     const jar = { scene: { emotes: { kind: 'pile', alone: true } } };
     const first = design => P.FIRST.map(card => offered(card, design));
-    assert.ok(first(jar)[0].includes('scene.emotes.size') && !first({})[0].length, 'the emotes come first');
+    assert.ok(P.WHOLE.map(card => offered(card, jar))[0].includes('scene.emotes.size') && !P.WHOLE.map(card => offered(card, {}))[0].length, 'the emotes come first');
     assert.ok(!first(jar).flat().some(path => /^(flow\.|fonts|box|shown|arrive)/.test(path)), first(jar).flat().join());
     assert.ok(P.messages(path => real.read({}, '', path)) && !P.messages(path => real.read(jar, '', path)));
   };
@@ -287,6 +360,13 @@ if (file) {
     assert.deepEqual(boxes({ card: { frame: { on: false }, bubble: { on: true } } }), ['bubble']);
     assert.deepEqual(boxes({ card: { bubble: { on: true }, head: { on: true } } }), ['frame', 'bubble', 'head']);
     assert.deepEqual(boxes({ card: { frame: { on: false }, bubble: { on: false } } }), ['frame', 'bubble'], 'one that was switched off can be switched on again');
+  };
+  checks['what the whole chat can do is on the first page, each once'] = () => {
+    const paths = P.EFFECTS.flatMap(c => (c.kind === 'group' ? c.on.any || [c.on.path] : [c.path + (c.what || '')]));
+    assert.equal(new Set(paths).size, paths.length);
+    for (const at of ['scene.air.kind', 'scene.emotes.kind', 'scene.lens.curve', 'scene.lens.wave', 'scene.lens.tiltY', 'scene.panel.on', 'scene.fadeTop',
+      'card.decordecor', 'scene.layersimage', 'scene.layerstext', 'scene.layersframe']) assert.ok(paths.includes(at), at);
+    assert.ok(P.FIRST.includes(P.FIRST.find(card => P.EFFECTS.every(e => card.includes(e)))));
   };
   checks['heads of one\'s own are a list of pictures'] = () => {
     const heads = P.find('avatar').main.concat(P.find('avatar').more).find(c => c.path === 'card.avatar.pictures');

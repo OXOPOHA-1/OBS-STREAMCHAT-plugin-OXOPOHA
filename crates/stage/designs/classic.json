@@ -139,31 +139,22 @@
    }
   },
   "combo": {
+   "tiers": false,
    "count": {
-    "size": 29,
-    "weight": 900,
-    "glow": {
-     "size": 7,
-     "paint": "event",
-     "power": 60
-    },
+    "size": 27,
+    "weight": 800,
+    "italic": false,
+    "paint": "accent",
     "shadow": {
-     "alpha": 70,
-     "blur": 0
-    },
-    "spacing": -0.5
+     "alpha": 100,
+     "y": 0,
+     "blur": 2,
+     "spread": 1
+    }
    },
    "card": {
     "frame": {
-     "on": true,
-     "paint": "#14161b",
-     "fit": "wide",
-     "alpha": 86,
-     "radius": 9,
-     "sharp": [],
-     "border": 1.5,
-     "borderPaint": "event",
-     "borderAlpha": 60
+     "alpha": 78
     }
    }
   },

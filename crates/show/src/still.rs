@@ -23,6 +23,8 @@ pub struct Still {
     /// The addresses of emotes that go their own way in it, one after another. Those of the messages stay where
     /// they are.
     pub emotes: Vec<Arc<str>>,
+    /// Channels of one platform only are connected.
+    pub sole: bool,
     pub size: [u32; 2],
     /// Pixels for every pixel of the design.
     pub scale: f32,
@@ -48,6 +50,7 @@ pub fn still(world: &Arc<World>, order: &Still, behind: &mut Backdrop) -> (Vec<u
     stage.set_zoom(order.scale);
     stage.set_zone((world.zone)(), now);
     stage.set_glass(true);
+    stage.set_sole(order.sole);
     stage.set_design(order.design.clone(), now);
     stage.set_options(order.options.clone(), now);
     stage.set_samples(order.messages.clone(), now);

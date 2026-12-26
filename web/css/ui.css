@@ -6,50 +6,50 @@
    Text on every surface it is used on keeps 4.5:1: web/dev/check-contrast.mjs */
 :root {
   color-scheme: dark;
-  --bg: #0c0c0d;
-  --panel: #171718;
-  --raised: #232325;
-  --hover: #2e2e31;
-  --hover-raised: #38383c;
-  --border: #2f2f32;
-  --border-soft: #232325;
-  --field: #0f0f10;
+  --bg: #202020;
+  --panel: #292929;
+  --raised: #333334;
+  --hover: #3d3d3f;
+  --hover-raised: #474749;
+  --border: #404042;
+  --border-soft: #333334;
+  --field: #1a1a1a;
   --text: #eeeef0;
-  --muted: #a2a2a8;
-  --faint: #8b8b91;
-  --accent: #a3e635;      /* letters, signs, frames */
-  --accent-fill: #a3e635; /* buttons, switches, counters: --accent-text on it, --accent-edge around it */
-  --accent-edge: #a3e635;
-  --accent-hover: #b7ef5c;
-  --accent-text: #10130a;
-  --accent-soft: rgba(163, 230, 53, .13);
-  --accent-line: rgba(163, 230, 53, .42);
+  --muted: #b8b8bd;
+  --faint: #a3a3a9;
+  --accent: #8ab4f8;      /* letters, signs, frames */
+  --accent-fill: #8ab4f8; /* buttons, switches, counters: --accent-text on it, --accent-edge around it */
+  --accent-edge: #8ab4f8;
+  --accent-hover: #a8c7fa;
+  --accent-text: #0d1a2e;
+  --accent-soft: rgba(138, 180, 248, .13);
+  --accent-line: rgba(138, 180, 248, .45);
   --ok: #3dd68c;
   --warn: #f5b94a;
-  --danger: #f2747e;
+  --danger: #f7949b;
   --ok-soft: rgba(61, 214, 140, .13);
   --warn-soft: rgba(245, 185, 74, .14);
   --danger-soft: rgba(242, 116, 126, .14);
-  --danger-hover: #f69099;
+  --danger-hover: #fba9af;
   --danger-text: #1a0709;
   --yt: #ff4e45;
   --tw: #a970ff;
   --kk: #53fc18;
-  --track: #3a3a3e;
+  --track: #4a4a4e;
   --knob: #ffffff;
-  --scroll: rgba(162, 162, 168, .26);
-  --scroll-hover: rgba(162, 162, 168, .45);
-  --toast-bg: #2a2a2d;
+  --scroll: rgba(184, 184, 189, .26);
+  --scroll-hover: rgba(184, 184, 189, .45);
+  --toast-bg: #3a3a3d;
   --toast-text: #f1f1f3;
   --toast-muted: #c4c4c9;
   --toast-hover: rgba(255, 255, 255, .1);
-  --toast-accent: #a3e635;
+  --toast-accent: #a8c7fa;
   --toast-ok: #4adb8b;
   --toast-danger: #ff8080;
   --backdrop: rgba(0, 0, 0, .66);
   --shadow-s: 0 1px 2px rgba(0, 0, 0, .3);
   --shadow-l: 0 12px 32px rgba(0, 0, 0, .5), 0 2px 6px rgba(0, 0, 0, .3);
-  --skeleton: #232325;
+  --skeleton: #333334;
 
   --r-s: 6px;
   --r-m: 10px;
@@ -72,7 +72,7 @@
   --slow: 180ms;
   --ease: cubic-bezier(.2, .7, .3, 1);
 
-  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a2a2a8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 9.5l5.5 5.5 5.5-5.5'/%3E%3C/svg%3E");
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8b8bd' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 9.5l5.5 5.5 5.5-5.5'/%3E%3C/svg%3E");
 }
 
 :root[data-theme="light"] {
@@ -88,13 +88,13 @@
   --text: #19191b;
   --muted: #5c5c64;
   --faint: #6b6b74;
-  --accent: #456f0d;
-  --accent-fill: #456f0d;
-  --accent-edge: #456f0d;
-  --accent-hover: #385b0b;
+  --accent: #1d5bb8;
+  --accent-fill: #1d5bb8;
+  --accent-edge: #1d5bb8;
+  --accent-hover: #174a96;
   --accent-text: #ffffff;
-  --accent-soft: rgba(101, 163, 13, .13);
-  --accent-line: rgba(101, 163, 13, .5);
+  --accent-soft: rgba(29, 91, 184, .1);
+  --accent-line: rgba(29, 91, 184, .45);
   --ok: #0f7145;
   --warn: #8e5a00;
   --danger: #bf2424;
@@ -392,7 +392,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-fill); 
 
 /* ---------- range ----------
    <div class="range"><input type="range" style="--p:40%"><output>20 px</output></div>
-   --p (optional, set by the page) fills the track up to the thumb. */
+   --p (optional, set by the page) fills the track up to the thumb; --f: from there on, for one that goes both ways. */
 .range { display: flex; align-items: center; gap: var(--s3); min-width: 0; }
 .range > input[type="range"] {
   -webkit-appearance: none;
@@ -408,8 +408,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent-fill); 
   height: 4px;
   border-radius: 2px;
   background:
-    linear-gradient(to right, var(--accent-fill) var(--p, 0%), transparent var(--p, 0%)) 0 50% / 100% 2px no-repeat,
-    linear-gradient(to right, var(--accent-edge) var(--p, 0%), var(--track) var(--p, 0%));
+    linear-gradient(to right, transparent var(--f, 0%), var(--accent-fill) var(--f, 0%) var(--p, 0%), transparent var(--p, 0%)) 0 50% / 100% 2px no-repeat,
+    linear-gradient(to right, var(--track) var(--f, 0%), var(--accent-edge) var(--f, 0%) var(--p, 0%), var(--track) var(--p, 0%));
 }
 .range > input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;

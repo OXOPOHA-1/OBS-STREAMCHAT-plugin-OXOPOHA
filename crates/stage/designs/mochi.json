@@ -282,7 +282,8 @@
     "y": 38,
     "scale": 78,
     "alpha": 100,
-    "ease": "back"
+    "ease": "back",
+    "jelly": 20
    },
    "leave": {
     "ms": 200,
@@ -290,15 +291,6 @@
     "alpha": 100,
     "ease": "back"
    },
-   "idle": [
-    {
-     "kind": "jelly",
-     "unit": "card",
-     "power": 20,
-     "speed": 210,
-     "secs": 1
-    }
-   ],
    "shift": 240
   }
  },

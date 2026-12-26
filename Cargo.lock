@@ -3185,7 +3185,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "streamchat-accounts"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "log",
  "parking_lot",
@@ -3199,7 +3199,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-core"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "log",
  "parking_lot",
@@ -3210,14 +3210,14 @@ dependencies = [
 
 [[package]]
 name = "streamchat-draw"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "png",
 ]
 
 [[package]]
 name = "streamchat-emotes"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "log",
  "parking_lot",
@@ -3232,7 +3232,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-kick"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "log",
  "serde",
@@ -3244,7 +3244,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-net"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "arc-swap",
  "async-compression",
@@ -3272,7 +3272,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-obs"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "cc",
  "log",
@@ -3286,7 +3286,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-overlay"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "gif",
  "log",
@@ -3304,7 +3304,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-pics"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "gif",
  "image-webp",
@@ -3323,7 +3323,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-rules"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "icu_normalizer",
  "log",
@@ -3336,7 +3336,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-server"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "axum",
  "base64",
@@ -3375,7 +3375,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-setup"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "accesskit_winit",
  "egui",
@@ -3392,7 +3392,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-show"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "log",
  "parking_lot",
@@ -3408,7 +3408,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-stage"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "serde",
  "serde_json",
@@ -3420,7 +3420,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-standalone"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "log",
  "streamchat-core",
@@ -3429,7 +3429,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-text"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "parley",
  "png",
@@ -3439,7 +3439,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-twitch"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "log",
  "parking_lot",
@@ -3450,7 +3450,7 @@ dependencies = [
 
 [[package]]
 name = "streamchat-youtube"
-version = "2.0.0-beta.4"
+version = "2.0.0-beta.5"
 dependencies = [
  "log",
  "parking_lot",

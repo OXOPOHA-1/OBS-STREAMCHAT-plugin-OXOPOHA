@@ -21,9 +21,9 @@ pub const BORDER: Color32 = grey(46);
 pub const TEXT: Color32 = grey(238);
 pub const DIM: Color32 = grey(172);
 pub const FAINT: Color32 = grey(132);
-pub const LIME: Color32 = Color32::from_rgb(163, 230, 53);
-const LIME_HOVER: Color32 = Color32::from_rgb(182, 240, 90);
-const ON_LIME: Color32 = grey(14);
+pub const ACCENT: Color32 = Color32::from_rgb(138, 180, 248);
+const ACCENT_HOVER: Color32 = Color32::from_rgb(168, 199, 250);
+const ON_ACCENT: Color32 = Color32::from_rgb(13, 26, 46);
 pub const RED: Color32 = Color32::from_rgb(240, 97, 109);
 pub const AMBER: Color32 = Color32::from_rgb(245, 185, 74);
 
@@ -76,7 +76,12 @@ pub fn style(context: &egui::Context) {
 /// A line around the control that has the keyboard.
 fn focus_ring(ui: &Ui, rect: Rect, response: &Response) {
     if response.has_focus() {
-        ui.painter().rect_stroke(rect.expand(2.5), CornerRadius::same(10), Stroke::new(1.5, LIME), StrokeKind::Outside);
+        ui.painter().rect_stroke(
+            rect.expand(2.5),
+            CornerRadius::same(10),
+            Stroke::new(1.5, ACCENT),
+            StrokeKind::Outside,
+        );
     }
 }
 
@@ -100,9 +105,9 @@ pub fn button(ui: &mut Ui, label: &str, kind: Kind, enabled: bool) -> Response {
     let hover = enabled && (response.hovered() || response.is_pointer_button_down_on());
     let (fill, ink) = match kind {
         _ if !enabled => (RAISED, FAINT),
-        Kind::Primary => (if hover { LIME_HOVER } else { LIME }, ON_LIME),
+        Kind::Primary => (if hover { ACCENT_HOVER } else { ACCENT }, ON_ACCENT),
         Kind::Normal => (if hover { RAISED_HOVER } else { RAISED }, TEXT),
-        Kind::Danger => (if hover { Color32::from_rgb(250, 120, 130) } else { RED }, ON_LIME),
+        Kind::Danger => (if hover { Color32::from_rgb(250, 120, 130) } else { RED }, ON_ACCENT),
         Kind::Quiet => (if hover { RAISED } else { Color32::TRANSPARENT }, if hover { TEXT } else { DIM }),
     };
     ui.painter().rect_filled(rect, ROUND, fill);
@@ -116,7 +121,7 @@ pub fn link(ui: &mut Ui, label: &str, size: f32) -> Response {
     let words = shorten(ui.painter(), label, regular(size), TEXT, ui.available_width());
     let (rect, response) = ui.allocate_exact_size(words.size(), Sense::click());
     response.widget_info(|| WidgetInfo::labeled(Role::Link, true, label));
-    let ink = if response.hovered() { LIME } else { DIM };
+    let ink = if response.hovered() { ACCENT } else { DIM };
     ui.painter().galley_with_override_text_color(rect.min, words, ink);
     let under = rect.bottom() - 1.0;
     ui.painter().hline(rect.x_range(), under, Stroke::new(1.0, ink.gamma_multiply(0.6)));
@@ -151,7 +156,7 @@ pub fn row(ui: &mut Ui, row: &Row<'_>) -> Response {
     let painter = ui.painter();
     let chosen = row.chosen == Some(true);
     let fill = if clickable && response.hovered() { CARD_HOVER } else { CARD };
-    let edge = if chosen && row.enabled { LIME.gamma_multiply(0.55) } else { BORDER };
+    let edge = if chosen && row.enabled { ACCENT.gamma_multiply(0.55) } else { BORDER };
     painter.rect(rect, ROUND, fill, Stroke::new(1.0, edge), StrokeKind::Inside);
     let mut left = rect.left() + 16.0;
     if let Some(chosen) = row.chosen {
@@ -184,8 +189,8 @@ pub fn row(ui: &mut Ui, row: &Row<'_>) -> Response {
 fn tick(painter: &Painter, square: Rect, on: bool, enabled: bool) {
     let round = CornerRadius::same(5);
     if on {
-        painter.rect_filled(square, round, LIME);
-        check(painter, square.center(), 1.0, ON_LIME);
+        painter.rect_filled(square, round, ACCENT);
+        check(painter, square.center(), 1.0, ON_ACCENT);
     } else {
         let ink = if enabled { FAINT } else { RAISED };
         painter.rect(square, round, BACKGROUND, Stroke::new(1.5, ink), StrokeKind::Inside);
@@ -220,9 +225,9 @@ pub fn switch(ui: &mut Ui, on: &mut bool, label: &str, about: &str) {
     painter.galley(rect.min + vec2(16.0, 33.0), about, DIM);
     let track = Rect::from_center_size(pos2(rect.right() - 36.0, rect.center().y), vec2(38.0, 22.0));
     let part = ui.ctx().animate_bool_with_time(response.id, *on, 0.1);
-    painter.rect_filled(track, CornerRadius::same(11), if *on { LIME } else { RAISED_HOVER });
+    painter.rect_filled(track, CornerRadius::same(11), if *on { ACCENT } else { RAISED_HOVER });
     let knob = pos2(track.left() + 11.0 + 16.0 * part, track.center().y);
-    painter.circle_filled(knob, 7.5, if *on { ON_LIME } else { DIM });
+    painter.circle_filled(knob, 7.5, if *on { ON_ACCENT } else { DIM });
     focus_ring(ui, rect.shrink(2.5), &response);
 }
 
@@ -295,7 +300,7 @@ pub fn progress(ui: &mut Ui, part: Option<f32>) {
         }
     };
     if filled.width() > 0.0 {
-        ui.painter().rect_filled(filled, round, LIME);
+        ui.painter().rect_filled(filled, round, ACCENT);
     }
 }
 

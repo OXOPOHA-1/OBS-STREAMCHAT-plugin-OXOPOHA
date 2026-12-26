@@ -56,6 +56,8 @@ struct Asked {
     scale: Option<f64>,
     behind: String,
     set: String,
+    /// "1": as it looks with channels of one platform only.
+    sole: String,
     v: String,
 }
 
@@ -130,7 +132,8 @@ async fn picture(
     let read = Design::read(&design);
     let scale = if asked.set == "thumb" && asked.scale.is_none() { size[0] as f32 / enough(&read) } else { scale };
     let lang = i18n::lang();
-    let about = format!("{size:?} {scale} {} {} {} {design}", asked.behind, asked.set, lang.code());
+    let about =
+        format!("{size:?} {scale} {} {} {} {} {design}", asked.behind, asked.set, asked.sole == "1", lang.code());
     let tag: String = Sha1::digest(about.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
 
     let etag = format!("\"{tag}\"");
@@ -184,6 +187,7 @@ async fn painted(
         design: Arc::new(at_rest(design)),
         options: Options::default(),
         messages: samples::messages(&asked.set, i18n::lang()),
+        sole: asked.sole == "1",
         size,
         scale,
         patience: PATIENCE,

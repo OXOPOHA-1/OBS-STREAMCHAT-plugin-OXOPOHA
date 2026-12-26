@@ -2,7 +2,7 @@
 
 use std::f32::consts::TAU;
 
-use streamchat_draw::{Lens as Glass, Plane};
+use streamchat_draw::{Lens as Glass, Plane, chance};
 
 use crate::chat::Now;
 use crate::design::Lens;
@@ -14,6 +14,7 @@ pub fn glass(lens: &Lens, size: [u32; 2], scale: f32, now: Now) -> Option<Glass>
     // Whatever repeats, repeats after an hour: small numbers stay exact.
     let time = (now / 1000.0).rem_euclid(3600.0) as f32;
     let wave = lens.wave / 100.0;
+    let (rate, there) = glitch(lens, time);
     let glass = Glass {
         tilt: tilt(lens, size),
         curve: lens.curve / 100.0,
@@ -22,7 +23,10 @@ pub fn glass(lens: &Lens, size: [u32; 2], scale: f32, now: Now) -> Option<Glass>
         } else {
             [0.0; 3]
         },
-        glitch: lens.glitch / 100.0,
+        glitch: if there > 0.0 { lens.glitch / 100.0 } else { 0.0 },
+        glitch_share: lens.glitch_share / 100.0,
+        glitch_rate: rate,
+        glitch_pull: there,
         pixels: lens.pixels * scale,
         split: lens.split * scale,
         glow: lens.glow / 100.0,
@@ -33,7 +37,34 @@ pub fn glass(lens: &Lens, size: [u32; 2], scale: f32, now: Now) -> Option<Glass>
         alpha: lens.alpha / 100.0,
         time,
     };
-    (Glass { time: 0.0, ..glass } != Glass::default()).then_some(glass)
+    let still = Glass { time: 0.0, glitch_share: 0.35, glitch_rate: 12.0, glitch_pull: 1.0, ..glass };
+    (still != Glass::default() || lens.glitch > 0.0).then_some(glass)
+}
+
+/// How often a second other strips are torn off, and how far they have come of their way, 0 to 1. At the usual
+/// speed they jump; the slower it is, the more of a beat they take to go there and back.
+fn glitch(lens: &Lens, time: f32) -> (f32, f32) {
+    let speed = lens.glitch_speed / 100.0;
+    let rate = 12.0 * speed;
+    let way = (0.45 * (1.0 - speed)).max(0.0);
+    // `left`: seconds until the nearer end of whatever is going on.
+    let gone = |left: f32| {
+        let v = if way < 0.05 { 1.0 } else { (left * rate / way).min(1.0) };
+        v * v * (3.0 - 2.0 * v)
+    };
+    let mut there = 1.0;
+    if lens.glitch_pause > 0.0 {
+        // One fit in every round, a little sooner or later: nothing on an old screen comes on time.
+        let round = lens.glitch_pause + lens.glitch_time;
+        let number = (time / round).floor();
+        let since = time - number * round - chance(number as u32, 47) * lens.glitch_pause;
+        if !(0.0..lens.glitch_time).contains(&since) {
+            return (rate, 0.0);
+        }
+        there = gone(since.min(lens.glitch_time - since));
+    }
+    let beat = (time * rate).fract();
+    (rate, there * gone(beat.min(1.0 - beat) / rate))
 }
 
 /// Whether the design leaves the picture as it is.
@@ -102,6 +133,39 @@ mod tests {
         assert!(glass(&Lens { gray: 50.0, ..Lens::default() }, [400, 600], 1.0, 5.0).is_some());
         assert!(!moves(&Lens { gray: 50.0, ..Lens::default() }));
         assert!(moves(&Lens { glitch: 5.0, ..Lens::default() }));
+        // The rhythm of a glitch means nothing without one.
+        assert_eq!(
+            glass(&Lens { glitch_speed: 20.0, glitch_pause: 5.0, ..Lens::default() }, [400, 600], 1.0, 5.0),
+            None
+        );
+    }
+
+    #[test]
+    fn a_glitch_can_be_rare_and_slow() {
+        let at = |lens: &Lens, ms: f64| glass(lens, [400, 600], 1.0, ms).unwrap();
+        let usual = Lens { glitch: 80.0, ..Lens::default() };
+        assert!((0..600).all(|i| {
+            let g = at(&usual, f64::from(i) * 50.0);
+            (g.glitch, g.glitch_rate, g.glitch_pull) == (0.8, 12.0, 1.0)
+        }));
+
+        // Strong and rare: half a second in every five, and each of them really comes.
+        let rare = Lens { glitch_pause: 4.5, glitch_time: 0.5, ..usual.clone() };
+        let there = |from: u32| (from..from + 500).filter(|i| at(&rare, f64::from(*i) * 10.0).glitch > 0.0).count();
+        assert!((0..40).all(|n| (49..=51).contains(&there(n * 500))));
+
+        // A slow one glides, and other strips are torn off only while everything is in its place.
+        let slow = Lens { glitch_speed: 20.0, ..usual };
+        let steps: Vec<_> = (0..2000).map(|i| at(&slow, f64::from(i) * 16.0)).collect();
+        assert!(steps.iter().any(|g| g.glitch_pull == 1.0 || g.glitch_pull > 0.99));
+        for pair in steps.windows(2) {
+            assert!((pair[0].glitch_pull - pair[1].glitch_pull).abs() < 0.2);
+            if pair[0].beat() != pair[1].beat() {
+                assert!(pair[0].glitch_pull < 0.15 && pair[1].glitch_pull < 0.15);
+            }
+        }
+        let beats = steps.last().unwrap().beat() - steps[0].beat();
+        assert!((70..84).contains(&beats), "{beats} in 32 seconds");
     }
 
     #[test]

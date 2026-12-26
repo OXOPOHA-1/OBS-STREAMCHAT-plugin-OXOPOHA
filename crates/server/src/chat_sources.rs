@@ -13,6 +13,8 @@
 //! source on one style (`{all: true, style}`: that style becomes the plugin's style and every
 //! source follows it; empty: they follow the one it has). `{id, fit: [width, height]}` gives a source
 //! that size as far as the canvas allows and keeps it on the canvas; `{id, fit: null}` takes it back.
+//! `{id, split: ""}` makes copies of a source in one scene sources of their own, `{id, split: "<scene>"}` the one in
+//! that scene.
 //!
 //! Scenes write some styles in another way than pages do (see `styles`). Here they are as pages
 //! write them, and a style that is gone is an empty one: such a source follows the plugin's style.
@@ -116,6 +118,11 @@ enum Request {
         id: String,
         size: Option<ChatSize>,
     },
+    /// Copies become sources of their own, see `Host::split_chat_source`.
+    Split {
+        id: String,
+        scene: String,
+    },
 }
 
 /// Reads a request; `None` when it is malformed or changes nothing. Sizes are clamped to the
@@ -143,6 +150,9 @@ fn parse(body: &Map<String, Value>) -> Option<Request> {
             _ => return None,
         };
         return Some(Request::Fit { id: id.to_string(), size });
+    }
+    if let Some(scene) = body.get("split") {
+        return Some(Request::Split { id: id.to_string(), scene: scene.as_str()?.to_string() });
     }
     let side = |key: &str| -> Option<Option<u32>> {
         match body.get(key) {
@@ -173,7 +183,7 @@ async fn list_post(State(shared): State<Arc<Shared>>, bytes: Bytes) -> Response 
     let wanted_style = match &request {
         Request::All { style } => style.as_str(),
         Request::One { update, .. } => update.style.as_deref().unwrap_or_default(),
-        Request::Fit { .. } => "",
+        Request::Fit { .. } | Request::Split { .. } => "",
     };
     if !wanted_style.is_empty() && !shared.config.read(|c| Styles::exists(c, wanted_style)) {
         return fail(t!("Style.Err.Unknown"));
@@ -190,6 +200,12 @@ async fn list_post(State(shared): State<Arc<Shared>>, bytes: Bytes) -> Response 
         Request::Fit { id, size } => {
             let host = shared.host.clone();
             tokio::task::spawn_blocking(move || host.fit_chat_source(&id, size))
+                .await
+                .unwrap_or_else(|_| Err(String::new()))
+        }
+        Request::Split { id, scene } => {
+            let host = shared.host.clone();
+            tokio::task::spawn_blocking(move || host.split_chat_source(&id, &scene))
                 .await
                 .unwrap_or_else(|_| Err(String::new()))
         }
@@ -271,6 +287,10 @@ mod tests {
         assert_eq!(parsed(json!({ "id": "abc", "fit": null })), fit(None));
         assert_eq!(parsed(json!({ "id": "abc", "fit": [1280] })), None);
         assert_eq!(parsed(json!({ "id": "abc", "fit": true })), None);
+        let split = |scene: &str| Some(Request::Split { id: "abc".into(), scene: scene.into() });
+        assert_eq!(parsed(json!({ "id": "abc", "split": "" })), split(""));
+        assert_eq!(parsed(json!({ "id": "abc", "split": "Main" })), split("Main"));
+        assert_eq!(parsed(json!({ "id": "abc", "split": true })), None);
         assert_eq!(parsed(json!({ "id": "abc" })), None, "nothing to change");
         assert_eq!(parsed(json!({ "id": "", "style": "x" })), None);
         assert_eq!(parsed(json!({ "id": "abc", "width": "wide" })), None);

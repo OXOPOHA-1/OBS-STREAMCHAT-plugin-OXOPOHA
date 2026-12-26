@@ -35,7 +35,7 @@ const levels = [0, 0x33, 0x66, 0x77, 0x88, 0x99, 0xcc, 0xff].map(v => v.toString
 for (const r of levels) for (const g of levels) for (const b of levels) {
   if ((parseInt(r, 16) + parseInt(g, 16) * 3 + parseInt(b, 16) * 7) % 5) continue; // a fifth of them is plenty
   const bg = '#' + r + g + b;
-  for (const accent of [bg, '#a3e635', '#0000ff', '#ff0000']) add({ id: bg + ' ' + accent, bg, ink: bg, accent });
+  for (const accent of [bg, '#8ab4f8', '#0000ff', '#ff0000']) add({ id: bg + ' ' + accent, bg, ink: bg, accent });
 }
 
 // White, black and yellow on what is neither light nor dark.

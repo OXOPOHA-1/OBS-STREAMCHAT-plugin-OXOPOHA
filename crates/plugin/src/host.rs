@@ -121,6 +121,11 @@ impl Host for ObsHost {
         ui::call(move || sources::fit(&id, size)).map_err(call_error)?
     }
 
+    fn split_chat_source(&self, id: &str, scene: &str) -> Result<(), String> {
+        let (id, scene) = (id.to_string(), scene.to_string());
+        ui::call(move || sources::split(&id, &scene)).map_err(call_error)?
+    }
+
     fn show_dock(&self) -> bool {
         dock::show()
     }

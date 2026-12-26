@@ -69,7 +69,7 @@ pub fn dock_url(port: u16) -> String {
 /// that nothing flashes when the page takes over.
 pub fn cover_style(dark: bool) -> &'static str {
     if dark {
-        "background-color:#0c0c0d;color:#eeeef0;border:none;padding:24px;font-size:14px"
+        "background-color:#202020;color:#eeeef0;border:none;padding:24px;font-size:14px"
     } else {
         "background-color:#f3f3f4;color:#19191b;border:none;padding:24px;font-size:14px"
     }

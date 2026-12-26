@@ -280,7 +280,7 @@ fn scenery() -> Frame {
 fn every_step_of_the_lens() {
     let tilt = Plane::flip(35.0, -25.0, 2.0).around(0.5, 0.5);
     let tilt = tilt.back().unwrap();
-    let steps: [(&str, Lens); 16] = [
+    let steps: [(&str, Lens); 17] = [
         ("nothing", Lens::default()),
         ("tilt", Lens { tilt, ..Lens::default() }),
         ("turn", Lens { tilt: Plane::turn(20.0).around(0.5, 0.5), ..Lens::default() }),
@@ -289,6 +289,7 @@ fn every_step_of_the_lens() {
         ("wave", Lens { wave: [5.3, 0.21, 1.0], ..Lens::default() }),
         ("glitch", Lens { glitch: 1.0, time: 2.4, ..Lens::default() }),
         ("blocks", Lens { pixels: 5.0, ..Lens::default() }),
+        ("a touch of blocks", Lens { pixels: 1.3, ..Lens::default() }),
         ("odd blocks", Lens { pixels: 7.4, wave: [3.0, 0.3, 0.0], ..Lens::default() }),
         ("split", Lens { split: 3.0, ..Lens::default() }),
         ("odd split", Lens { split: 2.6, pixels: 3.0, ..Lens::default() }),

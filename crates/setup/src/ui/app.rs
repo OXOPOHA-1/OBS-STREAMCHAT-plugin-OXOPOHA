@@ -8,7 +8,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 use egui::{Color32, CornerRadius, Key, Rect, Sense, Stroke, Ui, UiBuilder, pos2, vec2};
 
-use super::draw::{self, AMBER, BORDER, DIM, FAINT, LIME, RED, Row, Sign, TEXT};
+use super::draw::{self, ACCENT, AMBER, BORDER, DIM, FAINT, RED, Row, Sign, TEXT};
 use super::shell;
 use crate::computer::{Asked, Computer, key};
 use crate::engine::{self, Settings, VERSION};
@@ -588,9 +588,9 @@ impl App {
                 if obs.usable() {
                     match &obs.plugin {
                         Plugin::Absent => {}
-                        Plugin::Same => tags.push((fill(text.has, &[("v", VERSION)]), LIME)),
-                        Plugin::Other(Some(version)) => tags.push((fill(text.has, &[("v", version)]), LIME)),
-                        Plugin::Other(None) => tags.push((text.has_other.to_owned(), LIME)),
+                        Plugin::Same => tags.push((fill(text.has, &[("v", VERSION)]), ACCENT)),
+                        Plugin::Other(Some(version)) => tags.push((fill(text.has, &[("v", version)]), ACCENT)),
+                        Plugin::Other(None) => tags.push((text.has_other.to_owned(), ACCENT)),
                     }
                     if obs.running {
                         tags.push((text.open_now.to_owned(), AMBER));
@@ -793,7 +793,7 @@ enum Action {
 fn ticked(ui: &mut Ui, folder: &str) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(14.0, 18.0), Sense::hover());
-        draw::check(ui.painter(), rect.center(), 1.0, LIME);
+        draw::check(ui.painter(), rect.center(), 1.0, ACCENT);
         draw::path(ui, folder, 13.0, TEXT);
     });
 }

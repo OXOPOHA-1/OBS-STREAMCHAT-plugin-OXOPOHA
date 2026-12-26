@@ -9,7 +9,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde_json::Value;
-use streamchat_core::model::Message;
+use streamchat_core::model::{Message, Platform};
 use streamchat_draw::{Frame, Window, chance};
 use streamchat_text::Fonts;
 
@@ -87,6 +87,8 @@ const ROOM_KEPT_BUSY: Now = 5000.0;
 const BUSY: Now = 20_000.0;
 /// Over this time new messages are counted to find out how quickly they come, in milliseconds.
 const LATELY: Now = 3000.0;
+/// For how long the chat stays empty after a [farewell](Stage::farewell).
+const EMPTY: Now = 600.0;
 /// The big cards never take more than this part of the source.
 const MOST_ROOM: f32 = 0.6;
 /// Messages that go by on their own, at the same time.
@@ -135,6 +137,8 @@ struct Actor {
     /// How many times faster than the design says it arrives.
     haste: f32,
     leaving: Option<(Now, Gone)>,
+    /// Since when it only shows how it would leave. It keeps its place and comes back.
+    bows: Option<Now>,
     /// In which [arrangement](Stage::laid) there was no room for it any more.
     laid: u32,
     /// One at a time: it came right after another one, and the next one comes right after it.
@@ -176,6 +180,7 @@ impl Actor {
             shown: 0.0,
             haste: 1.0,
             leaving: None,
+            bows: None,
             laid: 0,
             takes: false,
             gives: false,
@@ -210,13 +215,16 @@ impl Actor {
 
     fn leaves(&mut self, now: Now, why: Gone) {
         if self.leaving.is_none() {
-            self.leaving = Some((now, why));
+            // One that was showing how it leaves does not come back for it.
+            let since = self.bows.take().filter(|since| *since <= now).unwrap_or(now);
+            self.leaving = Some((since, why));
             self.body.leaving = true;
         }
     }
 
     /// What it was in the middle of is over: it has arrived, or it is gone.
     fn come_to_rest(&mut self, now: Now) {
+        self.bows = None;
         let long = self.card.as_ref().map_or(0.0, |c| c.length(&self.look.motion.arrive));
         if let Some(born) = self.born.as_mut().filter(|born| ((now - **born) as f32) * self.haste < long) {
             *born = now - LONG_AGO;
@@ -225,19 +233,21 @@ impl Actor {
 
     fn moment(&self, now: Now, scale: f32, source: [f32; 2]) -> Moment {
         let leaving = self.leaving.map(|(since, why)| {
-            let long = self.card.as_ref().map_or(0.0, |c| c.length(&self.look.motion.leave));
+            let long = self.farewell();
             let faster = if why == Gone::Removed { (long / AT_ONCE).max(1.0) } else { 1.0 };
             ((now - since) as f32, faster)
         });
+        let bow = self.bows.filter(|since| now >= *since).map(|since| (now - since) as f32);
+        let away = bow.is_some_and(|ms| ms >= self.farewell());
         Moment {
             age: (now - self.born.unwrap_or(now)) as f32,
             haste: self.haste,
-            leaving,
+            leaving: leaving.or(bow.map(|ms| (ms, 1.0))),
             takes: self.takes,
             gives: self.gives,
             at: [self.body.x.at, self.body.y.at],
             turn: self.body.turn,
-            alpha: self.body.shown(),
+            alpha: if away { 0.0 } else { self.body.shown() },
             seed: self.number,
             scale,
             source,
@@ -245,6 +255,11 @@ impl Actor {
             punch: Pose::REST,
             left: 1.0,
         }
+    }
+
+    /// How long it takes to leave, in milliseconds.
+    fn farewell(&self) -> f32 {
+        self.card.as_ref().map_or(0.0, |c| c.length(&self.look.motion.leave))
     }
 
     /// Whether nothing is left of it.
@@ -317,6 +332,10 @@ pub struct Stage {
     size: [u32; 2],
     zoom: f32,
     parts: Parts,
+    /// The platforms of the channels the engine knows, by their status.
+    connected: HashMap<String, Platform>,
+    /// They are all of the same one.
+    sole: bool,
 
     atlas: Atlas,
     glyphs: Glyphs,
@@ -408,6 +427,8 @@ impl Stage {
             size: [400, 600],
             zoom: 1.0,
             parts: Parts::All,
+            connected: HashMap::new(),
+            sole: false,
             atlas: Atlas::default(),
             glyphs: Glyphs::default(),
             pictures: Pictures::default(),
@@ -575,6 +596,10 @@ impl Stage {
 
     /// One of the engine's events.
     pub fn event(&mut self, name: &str, data: &Value, now: Now) {
+        self.count_platforms(name, data);
+        if matches!(name, "status" | "status-drop") {
+            return;
+        }
         // How the chat is to be shown is no news.
         if self.held.is_some() && !matches!(name, "settings" | "filters" | "me") {
             self.missed.push((name.to_string(), data.clone()));
@@ -583,6 +608,38 @@ impl Stage {
             return;
         }
         self.chat.event(name, data, self.time(now));
+    }
+
+    /// Keeps count of the platforms that channels are connected to. An address that is no channel does not
+    /// count, nor does the program itself.
+    fn count_platforms(&mut self, name: &str, data: &Value) {
+        let one = |status: &Value| {
+            let key = status["key"].as_str().filter(|key| !key.starts_with("app:") && !key.starts_with("bad:"))?;
+            Some((key.to_string(), Platform::parse(status["platform"].as_str()?)?))
+        };
+        match name {
+            "init" => match data["statuses"].as_array() {
+                Some(all) => self.connected = all.iter().filter_map(one).collect(),
+                None => return,
+            },
+            "status" => self.connected.extend(one(data)),
+            "status-drop" => {
+                self.connected.remove(data["key"].as_str().unwrap_or_default());
+            }
+            _ => return,
+        }
+        let mut all = self.connected.values();
+        // Before the first channel is connected it is the same as with one.
+        let sole = all.next().is_none_or(|first| all.all(|p| p == first));
+        self.set_sole(sole);
+    }
+
+    /// Whether all messages come from one platform, so that its mark says nothing.
+    pub fn set_sole(&mut self, sole: bool) {
+        if sole != self.sole {
+            self.sole = sole;
+            self.outdated();
+        }
     }
 
     /// Lets the chat stand still while somebody changes its design. Nothing comes, nothing goes and nothing
@@ -660,12 +717,54 @@ impl Stage {
     /// Lets all messages arrive once more, one after another: to see what a movement looks like.
     pub fn replay(&mut self, now: Now) {
         let now = self.time(now);
+        let all = self.messages.iter_mut().chain(&mut self.spots).chain(self.combos.iter_mut().map(|c| &mut c.0));
+        all.for_each(|a| a.bows = None);
         let standing = self.messages.iter_mut().filter(|a| a.leaving.is_none() && a.born.is_some());
         for (i, a) in standing.rev().take(12).enumerate() {
             a.old = false;
             a.born = Some(now + 60.0 + (11 - i.min(11)) as Now * 70.0);
         }
+        for a in self.spots.iter_mut().chain(self.combos.iter_mut().map(|c| &mut c.0)) {
+            if a.leaving.is_none() && a.born.is_some() {
+                (a.old, a.born) = (false, Some(now + 60.0));
+            }
+        }
         self.redraw = true;
+    }
+
+    /// Lets all messages leave, the oldest first, and come back: to see what a movement looks like.
+    /// Nobody loses the place, and the chat forgets nothing.
+    pub fn farewell(&mut self, now: Now) {
+        let now = self.time(now);
+        let there = |a: &&mut Actor| a.leaving.is_none() && a.born.is_some();
+        // Nobody waits for those who cannot be seen.
+        let near: Vec<bool> = self.messages.iter().map(|a| self.near(a, 0.0)).collect();
+        let mut seen = 0;
+        for (a, near) in self.messages.iter_mut().zip(near).filter(|(a, _)| there(a)) {
+            a.come_to_rest(now);
+            a.bows = Some(now + 60.0 + Now::from(seen.min(12)) * 90.0);
+            seen += u32::from(near);
+        }
+        for a in self.spots.iter_mut().chain(self.combos.iter_mut().map(|c| &mut c.0)).filter(there) {
+            a.come_to_rest(now);
+            a.bows = Some(now + 60.0);
+        }
+        self.redraw = true;
+    }
+
+    /// Those who have shown how they leave come back, all of them together.
+    fn come_back(&mut self, now: Now) {
+        let all = || self.messages.iter().chain(&self.spots).chain(self.combos.iter().map(|c| &c.0));
+        let last = all()
+            .filter_map(|a| Some(a.bows? + Now::from(a.farewell())))
+            .fold(None, |m, t| Some(t.max(m.unwrap_or(t))));
+        if last.is_none_or(|t| now < t + EMPTY) {
+            return;
+        }
+        let all = self.messages.iter_mut().chain(&mut self.spots).chain(self.combos.iter_mut().map(|c| &mut c.0));
+        for a in all.filter(|a| a.bows.is_some()) {
+            (a.bows, a.old, a.haste, a.born) = (None, false, 1.0, Some(now));
+        }
     }
 
     // ---------------------------------------------------------------- pictures
@@ -741,6 +840,7 @@ impl Stage {
             moving |= self.arrange(now, 0.0);
         }
         self.launch(now);
+        self.come_back(now);
         moving |= self.moves(now);
         let film = self.next_film.is_some_and(|t| now >= t);
         out.loads.clear();
@@ -1020,6 +1120,7 @@ impl Stage {
             most = [most[0].min(half[0]), most[1].min(half[1])];
         }
         let mut waiting = 0;
+        let sole = self.sole;
         for a in &mut self.messages {
             if needed(a) && !(a.leaving.is_some() && a.card.is_none()) {
                 a.body.align = own_side(&design.flow, a.look.card.stand);
@@ -1038,6 +1139,7 @@ impl Stage {
                     right: stands_right(&design.flow, a.body.align, a.number, a.who),
                     joined: a.joined,
                     followed: a.followed,
+                    sole,
                     open,
                     panel,
                     free,
@@ -1068,6 +1170,7 @@ impl Stage {
                 right: design.flow.mirror,
                 joined: false,
                 followed: false,
+                sole,
                 open: true,
                 panel: None,
                 free: free.min(beside),
@@ -1092,13 +1195,14 @@ impl Stage {
                 right: design.flow.mirror,
                 joined: false,
                 followed: false,
+                sole,
                 open: true,
                 panel: None,
                 free: free.min(beside),
                 counter: Some(Counter {
                     count: c.count,
                     face: &design.combo.count,
-                    color: design.combo.tiers.then_some(TIERS[tier]),
+                    color: (design.combo.tiers && tier > 0).then(|| TIERS[tier]),
                     bar: design.combo.bar,
                 }),
             };
@@ -1519,7 +1623,7 @@ impl Stage {
             let Some(c) = a.card.as_ref().filter(|_| a.born.is_some()) else { return false };
             // Far outside nobody sees it move; a little outside its shadow or its way in may show.
             let away = 200.0 * self.scale() + c.size[0].max(c.size[1]);
-            self.near(a, away) && c.moves(&a.look.motion, &a.moment(now, 1.0, source))
+            self.near(a, away) && (a.bows.is_some() || c.moves(&a.look.motion, &a.moment(now, 1.0, source)))
         };
         self.messages.iter().any(act)
             || self.spots.iter().any(act)

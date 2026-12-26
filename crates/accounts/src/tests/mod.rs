@@ -201,7 +201,7 @@ async fn device_flow_pending_slow_down_success() {
     let device = http.requests(Method::Post, DEVICE);
     assert_eq!(
         device[0].body,
-        "client_id=cid&scopes=user%3Awrite%3Achat%20moderator%3Amanage%3Achat_messages%20moderator%3Amanage%3Abanned_users%20user%3Aread%3Amoderated_channels"
+        "client_id=cid&scopes=user%3Awrite%3Achat%20moderator%3Amanage%3Achat_messages%20moderator%3Amanage%3Abanned_users%20user%3Aread%3Amoderated_channels%20moderator%3Amanage%3Achat_settings%20moderator%3Amanage%3Aannouncements%20moderator%3Amanage%3Ashoutouts%20channel%3Amanage%3Araids"
     );
 
     rig.until("signed in", |r| r.state() == "in").await;
@@ -1109,4 +1109,34 @@ fn ids_and_logins_are_checked() {
     assert_eq!(normalize_login("@who"), Some("who".into()));
     assert_eq!(normalize_login("bad-name"), None);
     assert_eq!(normalize_login(""), None);
+}
+
+#[tokio::test(start_paused = true)]
+async fn words_with_a_slash_become_calls() {
+    let _lang = LANG.lock().await;
+    i18n::set_lang(Lang::En);
+    const RAIDS: &str = "https://api.twitch.tv/helix/raids";
+    const RULES: &str = "https://api.twitch.tv/helix/chat/settings";
+    let http = FakeHttp::new();
+    let rig = signed_in_rig(http.clone()).await;
+    let send = |channel: &'static str, text: &'static str| rig.accounts.send(Platform::Twitch, channel, text, None);
+    http.on(Method::Post, RAIDS, seq(vec![Reply::json(200, json!({ "data": [{}] }))]));
+    http.on(Method::Patch, RULES, seq(vec![Reply::json(200, json!({ "data": [{}] }))]));
+
+    send("streamer", "/raid friend").await.unwrap();
+    let raid = http.requests(Method::Post, RAIDS).pop().unwrap();
+    assert!(raid.url.ends_with("?from_broadcaster_id=100&to_broadcaster_id=200"), "{}", raid.url);
+    send("streamer", "/slow 10").await.unwrap();
+    let rules = http.requests(Method::Patch, RULES).pop().unwrap();
+    assert!(rules.url.ends_with("?broadcaster_id=100&moderator_id=100"), "{}", rules.url);
+    assert_eq!(rules.body, r#"{"slow_mode":true,"slow_mode_wait_time":10}"#);
+
+    assert_eq!(send("streamer", "/nonsense").await, Err(t!("Accounts.Error.NoSuchCommand", command = "/nonsense")));
+    assert!(http.requests(Method::Post, CHAT).is_empty(), "none of it stands in the chat");
+
+    // Signed in with an older version: Twitch wants more than this sign-in may do, and a new token does not help.
+    let refused = json!({ "status": 401, "message": "Missing scope: channel:manage:raids" });
+    http.on(Method::Post, RAIDS, seq(vec![Reply::json(401, refused)]));
+    assert_eq!(send("streamer", "/raid friend").await, Err(t!("Accounts.Error.SignInAgain")));
+    assert!(http.requests(Method::Post, TOKEN).is_empty());
 }

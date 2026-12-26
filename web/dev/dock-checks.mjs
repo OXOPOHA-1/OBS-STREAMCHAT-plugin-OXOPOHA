@@ -126,6 +126,23 @@ async function test(name, o, fn) {
   await p.close();
 }
 
+// The engine gives pictures only to our own pages: what a real page asks for, it has to get.
+await test('pictures of emotes', null, async (p, ok) => {
+  const pic = "'https://cdn.7tv.app/emote/01FCY771D800007PQ2DF3GDTN6/2x.webp'";
+  await p.ev(`L.a = L.msg('', { parts: [{ t: 'emote', name: 'catHappy', url: ${pic} }] })`);
+  const there = '(i => !!i && i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().height > 10)(L.row(L.a) && L.row(L.a).querySelector("img.emote"))';
+  for (let i = 0; i < 60 && !await p.ev(there); i++) await sleep(50);
+  ok('an emote is seen', await p.ev(there), await p.ev('L.row(L.a).innerHTML.slice(-300)'));
+  // Asked for, and no answer about it ever comes.
+  await p.ev(`Icons.pic = () => '/pic?u=nothing'; L.b = L.msg('', { parts: [{ t: 'emote', name: 'catLate', url: ${pic} + '#late' }] })`);
+  for (let i = 0; i < 60 && !await p.ev('!!L.row(L.b) && !!L.row(L.b).querySelector(".pic-wait")'); i++) await sleep(50);
+  const h = await p.ev('L.row(L.b).offsetHeight');
+  ok('its place is kept', await p.ev('!!L.row(L.b).querySelector(".pic-wait")') && h === await p.ev('L.row(L.a).offsetHeight'), h);
+  await sleep(5200);
+  ok('then its name is there', await p.ev('getComputedStyle(L.row(L.b).querySelector(".pic-late"), "::before").content') === '"catLate"');
+  ok('and nothing has moved', await p.ev('L.row(L.b).offsetHeight') === h && await p.ev('L.fromEnd()') < 2, await p.ev('L.row(L.b).offsetHeight'));
+});
+
 // The page is stuck for longer than scrolling usually takes: it is still the person who scrolled.
 await test('a slow computer', null, async (p, ok) => {
   await p.ev('L.fill(80)'); await sleep(400);
@@ -240,6 +257,20 @@ await test('buttons of a row', null, async (p, ok) => {
     await sleep(500); await p.click(...under); await sleep(50);
     ok('a deliberate one counts', await p.ev('L.posts.length') === 1);
   } else ok('the bar comes back with a movement', false);
+});
+
+await test('every button of a row can be switched off', null, async (p, ok) => {
+  await p.ev(`L.fill(20); L.buttons = o => DockDebug.handlers.dock({ dock: Object.assign({ showFeatured: false }, o) });
+    L.bar = () => { const e = document.querySelector('.row-tools'); return e && e.getClientRects().length ? Array.from(e.querySelectorAll('.btn')).filter(b => b.getClientRects().length).length : 0; }`); await sleep(500);
+  await p.move(150, 400); await sleep(100);
+  const all = await p.ev('L.bar()');
+  await p.ev('L.buttons({ qbMore: false })'); await sleep(50);
+  ok('all actions, too', all > 1 && await p.ev('L.bar()') === all - 1, all + ' ' + await p.ev('L.bar()'));
+  await p.ev('L.buttons({ qbMore: false, qbFeature: false, qbTimeout: false, qbBan: false })'); await sleep(50);
+  ok('without any there is no empty frame', await p.ev('L.bar()') === 0 && !!await p.ev('document.querySelector(".row-tools.none")'));
+  for (const type of ['mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type, x: 150, y: 400, button: 'right', clickCount: 1 });
+  await sleep(150);
+  ok('the right mouse button still opens the menu', await p.ev('!!document.querySelector(".cmenu") && document.querySelector(".cmenu").getClientRects().length > 0'));
 });
 
 await test('resting pointer', null, async (p, ok) => {
@@ -498,21 +529,56 @@ await test('messages from before the history', null, async (p, ok) => {
   ok('and not again', await p.ev(`document.querySelector('[data-view="mentions"] .count').textContent`) === '2' && await p.ev(`L.list.querySelectorAll('[data-id="k5"]').length`) === 1);
 });
 
-await test('the combo card costs nothing between repeats', null, async (p, ok) => {
+await test('the bar of a combo', null, async (p, ok) => {
   await p.ev(`DockDebug.handlers.filters({ filters: { antispam: { enabled: true, combo: 'count', comboDock: true, comboWindow: 600 } } });
-    L.fill(5); L.msg('LOL', { rk: 'lol' }); L.msg('LOL', { rk: 'lol' })`); await sleep(900);
+    L.fill(5); L.msg('LOL', { rk: 'lol' }); L.msg('LOL', { rk: 'lol' });
+    // [ms, share of the full width] of every frame for a while
+    L.bar = ms => new Promise(done => { const seen = [], now = () => document.timeline.currentTime, from = now(); (function look() {
+      const bar = document.querySelector('.combo-card .combo-bar'), t = now() - from;
+      if (bar) seen.push([t, new DOMMatrix(getComputedStyle(bar).transform).a]);
+      if (t < ms && bar) requestAnimationFrame(look); else done(seen);
+    })(); })`); await sleep(900);
   ok('it is there', await p.ev('!!document.querySelector(".combo-card .combo-bar")'));
-  ok('no animation runs on', await p.ev('document.getAnimations().length') === 0, await p.ev('document.getAnimations().map(a => a.animationName).join()'));
-  const width = () => p.ev('document.querySelector(".combo-card .combo-bar").getBoundingClientRect().width');
-  const a = await width(); await sleep(1300); const b = await width();
-  ok('its bar still runs out', b < a && b > 0, a + ' ' + b);
+  ok('nothing else goes on moving', await p.ev('document.getAnimations().length') === 1, await p.ev('document.getAnimations().map(a => a.animationName || "script").join()'));
+  // Where it is on every frame, compared with the straight way from full to empty in 6 seconds.
+  const run = await p.ev('L.bar(1500)'), [t0, x0] = run[0];
+  const off = Math.max(...run.map(([t, x]) => Math.abs(x0 - (t - t0) / 6000 - x)));
+  ok('it runs out without a jerk', run.length > 20 && off < 0.01, run.length + ' frames, off by ' + off);
+  const again = await p.ev('L.msg("LOL", { rk: "lol" }); L.bar(500)');
+  ok('a repeat fills it up, without a jump back', again[0][1] < 0.8 && Math.max(...again.map(x => x[1])) > 0.95 && again.at(-1)[1] < 0.95, JSON.stringify([again[0], again.at(-1)]));
+  ok('one at a time', await p.ev('document.querySelector(".combo-card .combo-bar").getAnimations().length') === 1);
   await sleep(5000);
-  ok('and then it leaves', !await p.ev('document.querySelector(".combo-card")'));
+  ok('it is there to the end', (await p.ev('L.bar(1)'))[0]?.[1] < 0.15);
+  await sleep(1100);
+  ok('and then the card leaves', !await p.ev('document.querySelector(".combo-card")'));
+  ok('with nothing left behind', await p.ev('document.getAnimations().length') === 0);
+});
+
+await test('combos one after another', null, async (p, ok) => {
+  await p.ev(`DockDebug.handlers.filters({ filters: { antispam: { enabled: true, combo: 'count', comboDock: true, comboWindow: 600 } } });
+    L.fill(30); L.hit = text => { L.msg(text, { rk: text }); L.msg(text, { rk: text }); };
+    L.cards = () => Array.from(document.querySelectorAll('.combo-card:not(.c-out) .text')).map(x => x.textContent).join();
+    L.hit('one')`); await sleep(400);
+  await p.ev('L.hit("two")'); await sleep(400);
+  await p.ev('L.msg("one", { rk: "one" })'); await sleep(200);
+  await p.ev('L.hit("three")');
+  ok('the one still repeated stays', await p.ev('L.cards()') === 'one,three', await p.ev('L.cards()'));
+  // The first of two leaves: the other one glides to its place and stays there.
+  await sleep(1500); await p.ev('L.msg("three", { rk: "three" })');
+  const seen = await p.ev(`new Promise(done => { const seen = [], from = performance.now(); (function look() {
+    const cards = document.querySelectorAll('.combo-card'), c = cards[cards.length - 1];
+    if (c && performance.now() - from < 5600) { seen.push(Math.round(c.getBoundingClientRect().top * 10) / 10); requestAnimationFrame(look); } else done(seen);
+  })(); })`);
+  ok('a card only ever goes up', seen[0] - seen.at(-1) > 20 && seen.every((y, i) => !i || y <= seen[i - 1]), seen.filter((y, i) => y !== seen[i - 1]).join());
+  await sleep(1600);
+  ok('no empty place is left over the messages', !await p.ev('document.querySelector(".chat-combos")'), await p.ev('(document.querySelector(".chat-combos") || {}).outerHTML'));
 });
 
 await test('what lies under the settings is not painted', null, async (p, ok) => {
   await p.ev('L.fill(5)'); await p.clickOn('#btn-settings'); await sleep(1500);
   const shown = () => p.ev('getComputedStyle(DockDebug.chat.list).visibility');
+  // On a busy computer the page of the settings takes longer.
+  for (let i = 0; i < 40 && !await p.ev(`(() => { const f = document.querySelector('iframe.settings-frame'); return !!f && f.contentWindow.location.origin === location.origin && f.contentDocument.readyState === 'complete'; })()`); i++) await sleep(250);
   ok('hidden under the settings', await shown() === 'hidden', await shown());
   await p.ev(`document.querySelector('iframe.settings-frame').contentWindow.eval('parent.postMessage({ type: "close-settings" }, location.origin)')`); await sleep(600);
   ok('and back', await p.ev('document.getElementById("settings").hidden') && await shown() === 'visible', await shown());
@@ -576,7 +642,7 @@ await test('colours', null, async (p, ok) => {
   await p.ev('L.fill(60)'); await sleep(200);
   ok('the scrollbar has its colours', await p.ev('getComputedStyle(L.list).scrollbarWidth !== "thin"'));
   await p.ev('L.wear({})');
-  ok('without a choice everything is as it was', await p.ev('L.token("bg") === "#0c0c0d" && L.token("accent") === "#a3e635"'), await p.ev('L.token("bg") + L.token("accent")'));
+  ok('without a choice everything is as it was', await p.ev('L.token("bg") === "#202020" && L.token("accent") === "#8ab4f8"'), await p.ev('L.token("bg") + L.token("accent")'));
   await post('/api/prefs', { dock: { theme: 'violet' } });
   const again = await page();
   ok('a new page has the theme before it draws', await again.ev('Theme.first.theme === "violet" && document.head.querySelector("meta[name=theme]").compareDocumentPosition(document.body) === 4'));
@@ -590,12 +656,31 @@ await test('own rows', null, async (p, ok) => {
     L.seen = sel => Array.from(L.list.querySelectorAll(sel)).filter(e => e.getClientRects().length).length;
     L.high = () => L.list.lastElementChild.getBoundingClientRect().height`);
   await p.ev('L.wear({})');
-  const usual = await p.ev('L.high()');
-  ok('no pictures of people at first', await p.ev('L.seen(".avatar") === 0 && L.seen(".badge") === 6 && L.seen(".platform-icon") === 6'));
+  ok('the text begins right after the name', await p.ev('L.list.lastElementChild.querySelector(".text").getClientRects()[0].top < L.list.lastElementChild.querySelector(".name").getBoundingClientRect().bottom - 4'));
+  const tight = await p.ev('L.high()');
+  ok('no pictures of people at first', await p.ev('L.seen(".avatar") === 0 && L.seen(".badge") === 6'));
+  // The mark of the platform: only while there are several, unless somebody wants it otherwise.
+  const marks = () => p.ev('L.seen(".platform-icon")');
+  const kick = { key: 'kick:lab', platform: 'kick', channel: 'lab', state: 'ok', text: 'ok', updated: 1 };
+  const send = (what, o) => p.ev(`DockDebug.handlers['${what}'](${JSON.stringify(o)})`);
+  ok('one platform: no marks', await marks() === 0, await marks());
+  await send('status', { ...kick, key: 'bad:kick:?', state: 'error' });
+  ok('an address that is no channel changes nothing', await marks() === 0, await marks());
+  await send('status', kick);
+  ok('a second platform brings them', await marks() === 6, await marks());
+  await p.ev('L.wear({ platforms: false })');
+  ok('unless they are switched off', await marks() === 0, await marks());
+  await send('status-drop', { key: 'kick:lab' });
+  await p.ev('L.wear({ platforms: true })');
+  ok('"true" from beta.4 is the default of that time', await marks() === 0, await marks());
+  await p.ev('L.wear({ platforms: "always" })');
+  ok('or always wanted', await marks() === 6, await marks());
+  await p.ev('L.wear({})');
+  ok('one platform again: they are gone', await marks() === 0, await marks());
   await p.ev('L.wear({ avatars: true, badges: false, platforms: false })');
   ok('pictures instead of badges and marks', await p.ev('L.seen(".avatar") === 6 && L.seen(".badge") === 0 && L.seen(".platform-icon") === 0'));
-  await p.ev('L.wear({ airy: true })'); const airy = await p.ev('L.high()');
-  await p.ev('L.wear({ compact: true })'); const tight = await p.ev('L.high()');
+  await p.ev('L.wear({ compact: false, airy: true })'); const airy = await p.ev('L.high()');
+  await p.ev('L.wear({ compact: false })'); const usual = await p.ev('L.high()');
   ok('three densities', airy > usual && usual > tight, [airy, usual, tight].join());
   await p.ev('L.wear({ oneColor: true, accent: "#00ccff" })');
   ok('all names in the accent colour', await p.ev('getComputedStyle(L.list.querySelector(".name")).color') === await p.ev('(() => { const e = document.createElement("i"); e.style.color = "var(--accent)"; document.body.append(e); return getComputedStyle(e).color; })()'));
@@ -605,7 +690,7 @@ await test('own rows', null, async (p, ok) => {
   await p.ev('L.wear({ font: "Georgia", fontSize: 18 })');
   ok('its own font and size', await p.ev('(s => s.fontFamily.includes("Georgia") && s.fontSize === "18px")(getComputedStyle(L.list.querySelector(".text")))'));
   await p.ev('L.wear({})');
-  ok('and back', await p.ev('L.high()') === usual);
+  ok('and back', await p.ev('L.high()') === tight);
 });
 
 for (const style of ['plates', 'messenger', 'neon', 'terminal', 'classic', 'gravity', 'light', 'novel', 'sides']) {
@@ -618,7 +703,9 @@ for (const style of ['plates', 'messenger', 'neon', 'terminal', 'classic', 'grav
     ok('every row wears it', await p.ev('Array.from(L.list.children).every(r => r.classList.contains("dressed"))'));
     ok('name and words are there', await p.ev('/user\\d+/i.test(L.row(L.a).textContent) && L.row(L.a).textContent.includes("hello from a viewer")'), await p.ev('L.row(L.a).textContent'));
     ok('what happened is said once', await p.ev('L.row(L.b).textContent.split("$10").length === 2'), await p.ev('L.row(L.b).textContent'));
-    ok('a mention is marked', await p.ev('L.row(L.c).classList.contains("hl") && getComputedStyle(L.row(L.c)).boxShadow !== "none"'));
+    const marked = 'L.row(L.c).classList.contains("hl") && getComputedStyle(L.row(L.c)).boxShadow !== "none"';
+    for (let i = 0; i < 40 && !await p.ev(marked); i++) await sleep(50);
+    ok('a mention is marked', await p.ev(marked), await p.ev('L.row(L.c).className + " " + getComputedStyle(L.row(L.c)).boxShadow'));
     ok('nothing sticks out', await p.ev('L.list.scrollWidth <= L.list.clientWidth && Array.from(L.list.querySelectorAll(".box, .box *")).every(e => e.getBoundingClientRect().right <= L.list.getBoundingClientRect().right + .5)'));
     ok('letters are large enough', await p.ev('Array.from(L.list.querySelectorAll(".name, .text, .kind, .value, .above, .time")).every(e => parseFloat(getComputedStyle(e).fontSize) >= 10.5)'));
     ok('words can be selected', await p.ev('(() => { const s = getSelection(); s.selectAllChildren(L.row(L.a).querySelector(".text")); const t = s.toString(); s.removeAllRanges(); return t.includes("hello from a viewer"); })()'));
@@ -699,7 +786,7 @@ await test('its settings', { w: 340, h: 900 }, async (p, ok) => {
   await inside('Api.get = Api.realGet'); await wear('plates');
   ok('the sample looks like the stream', await until('document.querySelector(".st-dock-sample").contentDocument.querySelectorAll(".msg.dressed").length === 8'));
   await inside('document.querySelector(".st-dock-reset button").click()'); await sleep(500);
-  ok('and all of it is taken back', await inside('Theme.now.bg === "#0c0c0d" && document.querySelector("input[name=dockLook][value=\\"\\"]").checked') && await p.ev('Theme.now.bg === "#0c0c0d"'));
+  ok('and all of it is taken back', await inside('Theme.now.bg === "#202020" && document.querySelector("input[name=dockLook][value=\\"\\"]").checked') && await p.ev('Theme.now.bg === "#202020"'));
   const kept = (await (await fetch(URL0 + '/api/prefs')).json()).dock;
   ok('nothing of it is kept', !('theme' in kept) && !('look' in kept), JSON.stringify(kept));
 });

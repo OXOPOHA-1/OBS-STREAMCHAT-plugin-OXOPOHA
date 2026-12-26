@@ -5,7 +5,7 @@ use std::sync::Arc;
 use serde_json::{Map, Value, json};
 use streamchat_core::look;
 use streamchat_stage::Parts;
-use streamchat_stage::design::{Design, Node, Part, old};
+use streamchat_stage::design::{Design, Marks, Node, Part, old};
 
 use crate::config::Config;
 use crate::styles::{self, Styles};
@@ -69,7 +69,10 @@ fn moved(design: &Value, options: &Map<String, Value>) -> Value {
         match key.as_str() {
             "max" => design.flow.max = number,
             "hide" => design.flow.life = number,
-            "icons" => switch(parts, Part::Icon, on),
+            "icons" => {
+                switch(parts, Part::Icon, on);
+                design.card.marks = if on { Marks::Always } else { Marks::Auto };
+            }
             "badges" => switch(parts, Part::Badges, on),
             "avatars" => switch(parts, Part::Avatar, on),
             _ => {}

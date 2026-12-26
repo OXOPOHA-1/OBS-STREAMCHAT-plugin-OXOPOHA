@@ -5,14 +5,14 @@
 // LookPicture.create(env) → { el, … }. The picture itself comes from the engine (stage-view.js). `env`:
 //   spec(hit)            what can be done with a part: { name, drag: [x, y], size, pads: [x, y], radius, turn, percent }
 //                        (paths of settings; percent: x and y count in percent of the picture), null = nothing
-//   picked(hit)          a part was clicked, null = beside everything
+//   picked(hit, away)    a part was clicked, null = beside everything; away: Escape was pressed
 //   read(path) change(values, key)   for the part that is chosen
 //   field(path)          its limits
 //   soft(path)           [from, to]: how far it can be pulled without looking broken, null = as far as its limits
 //   removed()            Delete was pressed
 //   gone()               the chosen part is nowhere any more: nothing is chosen now
 //   undo(steps)
-//   scene(id) height(px) pace(id)   what was chosen below the picture
+//   scene(id) height(px) pace(id)   what was chosen in the line below the picture
 (function () {
   'use strict';
   const { h, icon } = Settings;
@@ -30,6 +30,8 @@
   const RELEASE = 600;  // ms the chat waits before it goes on
   const POINTING = 2500; // ms after which a mouse that lies still is not pointing at anything
   const COMES = 1200;   // ms until a sample can be seen
+  const READABLE = 0.42; // the size of the chat below which nobody can read it: its messages are shown larger then
+  const LARGER = 0.52;
   const GONE = 400;     // ms after which a part that is not in the picture any more is given up
 
   const SCENES = [['day', { picture: 'day' }], ['night', { picture: 'night' }], ['forest', { picture: 'forest' }], ['arena', { picture: 'arena' }], ['none', { checker: true }]];
@@ -58,11 +60,16 @@
     let asking = false;    // one question about the place under the mouse at a time
     let mouse = null;
     let width = 0, height = 0;
+    let left = 0, top = 0; // where the canvas lies in its box: outside of it where only a part is shown
+    let part = false;      // only the part of the chat where the messages are is shown
+    let entire = false;    // somebody wants to see all of it, however small
+    let aiming = 0;        // the timer that looks for the messages
     let fills = false;     // the style uses the whole picture: a part of it would show something else than the stream
     let beside = false;    // the picture stands beside the settings, with room for all of the chat
     let pace = 'calm';
     let sparse = false;    // only emotes are shown
     let held = false;      // the chat stands still
+    let calm = false;      // nothing new comes by itself: an example is being looked at
     let pointing = 0;      // the timer of a mouse that points at a part, 0 = none does
     let going = 0;         // the timer until the chat goes on
     let missing = 0;       // the timer of a chosen part that is not to be seen
@@ -70,7 +77,7 @@
     let choice = 0;        // counts the choices, so that an answer that comes too late is not taken for the last one
 
     // Few messages have emotes: where nothing else is shown, a calm chat would look like one that does not work.
-    const rate = () => (sparse && pace === 'calm' ? 'busy' : pace);
+    const rate = () => (calm ? 'off' : sparse && pace === 'calm' ? 'busy' : pace);
 
     // ---------- the picture ----------
     function open(o) {
@@ -85,36 +92,83 @@
       view = StageView.create(canvas, Object.assign({ scale, on: {
         ready() { sorry.hidden = true; view.mark(true); if (chosen) again(chosen.hit); },
         follow: found => { if (chosen) place(found); },
-        picture() { box.classList.add('ready'); },
-        page() { say(t('stage.css')); },
-        sorry: say,
+        picture() {
+          box.classList.add('ready');
+          if (excused) { excused = false; tell(''); }
+        },
+        page() { tell(t('stage.css')); },
+        // Something could not be done. The next picture shows that the chat itself is well.
+        sorry(text) { tell(text); excused = true; },
         offline() { hover.hidden = true; mark.hidden = true; },
       } }, options));
     }
-    function say(text) {
+    let excused = false;
+    function tell(text) {
       sorry.textContent = text;
       sorry.hidden = !text;
     }
     // A column is as wide as the chat in OBS, so that lines break where they do on stream; there is room for its end only.
     // Very wide chats would become too small to read, very narrow ones too large. Whatever uses the whole picture is
-    // shown whole, however small that makes it.
+    // shown whole, unless nobody could read it: then the part with the messages is shown, and a button for the whole.
+    // Emotes without words lie anywhere: a part of that picture may well be empty.
     function measure() {
       const r = box.getBoundingClientRect();
       const wide = (options && options.wide) || 450, tall = (options && options.tall) || 700;
       const whole = fills || beside;
       const before = [width, height];
-      scale = whole ? clamp(Math.min(r.width / wide, r.height / tall), fills ? 0.02 : 0.4, 1.6) : clamp(r.width / wide, 0.5, 1.5);
-      width = whole ? Math.min(r.width, Math.round(wide * scale)) : r.width;
-      height = whole ? Math.min(r.height, Math.round(tall * scale)) : r.height;
+      const fit = Math.min(r.width / wide, r.height / tall);
+      const small = whole && !beside && !sparse && fit * zoom / 100 < READABLE;
+      part = small && !entire;
+      wholeButton.hidden = !small;
+      wholeButton.setAttribute('aria-pressed', String(entire));
+      const text = t(entire ? 'stage.larger' : 'stage.whole');
+      wholeButton.title = text;
+      wholeButton.setAttribute('aria-label', text);
+      // A chat that is large in OBS may be shown smaller, a small one larger.
+      scale = part ? clamp(LARGER * 100 / zoom, fit, 1.2) : whole ? clamp(fit, fills ? 0.02 : 0.4, 1.6) : clamp(r.width / wide, 0.5, 1.5);
+      width = part ? Math.round(wide * scale) : whole ? Math.min(r.width, Math.round(wide * scale)) : r.width;
+      height = part ? Math.round(tall * scale) : whole ? Math.min(r.height, Math.round(tall * scale)) : r.height;
       screen.style.width = whole ? width + 'px' : '';
       screen.style.height = whole ? height + 'px' : '';
+      box.classList.toggle('part', part);
+      if (part) lay(before[0] === width && before[1] === height ? left : (r.width - width) / 2, before[1] === height ? top : r.height - height);
+      else { screen.style.left = screen.style.top = ''; left = (r.width - width) / 2; top = (r.height - height) / 2; }
+      clearTimeout(aiming);
+      if (part) aim(12);
       // The picture in this size comes a moment later. Until then nobody sees the last one squashed: it is cut off, or
       // stands in the corner of a larger one.
       if (width !== before[0] || height !== before[1]) canvas.style.objectFit = width * height > before[0] * before[1] ? 'contain' : 'cover';
       return scale;
     }
-    function remeasure() {
+    // Puts this corner of a part into the box; nothing beside the chat is ever shown, unless it is smaller.
+    function lay(x, y) {
+      const put = (v, size, room) => (size <= room ? (room - size) / 2 : clamp(v, room - size, 0));
+      left = Math.round(put(x, width, box.clientWidth));
+      top = Math.round(put(y, height, box.clientHeight));
+      screen.style.left = left + 'px';
+      screen.style.top = top + 'px';
+    }
+    // The part with this in it. What can be seen already stays where it is.
+    function bringIn(around) {
+      if (!part || !around) return;
+      const [w, high] = [box.clientWidth, box.clientHeight];
+      const [l, tp, r, b] = around;
+      const out = (from, to, at, room) => (from + at < EDGE && to + at < room * 0.6) || (to + at > room - EDGE && from + at > room * 0.4);
+      const x = out(l, r, left, w) ? w / 2 - (l + r) / 2 : left;
+      const y = out(tp, b, top, high) ? high * 0.6 - (tp + b) / 2 : top;
+      if (x !== left || y !== top) lay(x, y);
+    }
+    // Messages take a moment to come, and may come somewhere else after a change.
+    function aim(tries) {
+      aiming = setTimeout(async () => {
+        const found = part && !chosen && !pull ? await api.where(null, 'text').then(hit => hit || api.where(null, 'emote')) : null;
+        if (found) bringIn(found.around);
+        if (part && tries > 1) aim(found ? Math.min(tries, 2) - 1 : tries - 1);
+      }, tries > 10 ? 250 : 600);
+    }
+    function remeasure(anew) {
       if (!view) return;
+      if (anew === true) hover.hidden = true;
       const before = scale;
       measure();
       if (scale !== before) view.scale(scale);
@@ -158,21 +212,24 @@
     function put(el, around) {
       const tiny = around[2] - around[0] < TINY || around[3] - around[1] < TINY;
       // The room beside the picture and above it belongs to the frames, too.
-      const [aside, above] = [(box.clientWidth - width) / 2, (box.clientHeight - height) / 2];
-      const within = (v, size, more) => clamp(v, Math.max(0, EDGE - more), Math.max(EDGE, size - Math.max(0, (tiny ? TINY_EDGE : EDGE) - more)));
-      const [l, r] = [around[0], around[2]].map(v => within(v, width, aside));
-      const [tp, b] = [around[1], around[3]].map(v => within(v, height, above));
-      const out = around[2] < 0 || around[3] < 0 || around[0] > width || around[1] > height;
+      const [aside, above] = [left, top];
+      const [right, under] = [box.clientWidth - width - left, box.clientHeight - height - top];
+      const room = (size, before, after) => { const from = before > 0 ? Math.max(0, EDGE - before) : EDGE - before; return [from, Math.max(from, after > 0 ? size - Math.max(0, (tiny ? TINY_EDGE : EDGE) - after) : size + after - (tiny ? TINY_EDGE : EDGE))]; };
+      const [atX, atY] = [room(width, aside, right), room(height, above, under)];
+      const [l, r] = [around[0], around[2]].map(v => clamp(v, ...atX));
+      const [tp, b] = [around[1], around[3]].map(v => clamp(v, ...atY));
+      const [offX, offY] = [Math.max(0, -left), Math.max(0, -top)];
+      const out = around[2] < offX || around[3] < offY || around[0] > width - Math.max(0, -right) || around[1] > height - Math.max(0, -under);
       el.hidden = out;
       if (out) return;
       el.style.transform = 'translate(' + (l - 2) + 'px,' + (tp - 2) + 'px)';
       el.style.width = r - l + 4 + 'px';
       el.style.height = b - tp + 4 + 'px';
       // The name stands above, below when there is no room, or else inside.
-      const up = tp + above >= NAME, down = height - b + above >= NAME;
+      const up = tp + above >= NAME, down = height - b + under >= NAME;
       el.classList.toggle('below', !up && down);
       el.classList.toggle('within', !up && !down);
-      el.classList.toggle('leftwards', l + el.firstChild.offsetWidth > width + aside);
+      el.classList.toggle('leftwards', l + el.firstChild.offsetWidth > width + right);
       el.classList.toggle('tiny', tiny);
       el.classList.toggle('small', Math.min(r - l, b - tp) < SMALL);
     }
@@ -185,6 +242,7 @@
         return;
       }
       chosen.hit.around = found.around;
+      if (!pull) bringIn(found.around);
       put(mark, found.around);
       if (chosen.spec.radius) {
         const r = Number(env.read(chosen.spec.radius)) || 0;
@@ -247,15 +305,17 @@
     }
     // Samples come and movements are played while the chat goes on. What was chosen is chosen again afterwards, on the
     // newest message that has it.
-    function during(run) {
+    function during(run, comes) {
       if (!view) return;
+      clearTimeout(aiming);
+      if (part) aim(9);
       const was = chosen && chosen.hit;
       if (was) choose(null);
       unpoint();
       goOn();
       run();
       const mine = choice;
-      if (was) setTimeout(() => { if (mine === choice) again(Object.assign({}, was, /^layer/.test(was.owner) ? null : { owner: null })); }, COMES);
+      if (was) setTimeout(() => { if (mine === choice) again(Object.assign({}, was, /^layer/.test(was.owner) ? null : { owner: null })); }, comes || COMES);
     }
 
     // ---------- the mouse ----------
@@ -311,6 +371,17 @@
       if (mine.up) return;
       begin(mine);
       if (mine.moved) soon();
+    });
+    // The right button: what can be done with the part below the mouse.
+    canvas.addEventListener('contextmenu', async e => {
+      e.preventDefault();
+      if (!view || pull) return;
+      const at = spot(e);
+      const hit = await view.hit(at[0], at[1]).catch(() => null);
+      const spec = hit && env.spec(hit);
+      Api.rightMenu(canvas, e, !spec ? [] : [{ heading: spec.name },
+        { label: t('menu.setup'), icon: 'sliders', disabled: !!chosen && sameHit(chosen.hit, hit), run: () => env.picked(hit) },
+        env.removable(hit) && { label: I18n.t('common.remove'), icon: 'eye-off', run: () => env.removed(hit) }].filter(Boolean), env.rest);
     });
     // The handles of the frame.
     mark.addEventListener('pointerdown', e => {
@@ -442,7 +513,7 @@
         return;
       }
       if (!chosen || ctrl || e.altKey) return;
-      if (e.key === 'Escape') { e.stopPropagation(); env.picked(null); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); env.picked(null, true); return; }
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); env.removed(chosen.hit); return; }
       const by = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       const s = chosen.spec;
@@ -454,39 +525,47 @@
       env.change(values, 'keys ' + Object.keys(values).join());
     });
 
-    // ---------- the bar below: what is behind the chat, and somebody writing ----------
-    const scenes = SCENES.map(([id]) => h('button.lk-scene.' + id, { type: 'button', 'aria-pressed': 'false', title: t('scene.' + id), 'aria-label': t('scene.' + id),
-      on: { click: () => env.scene(id) } }));
+    // ---------- below the picture, never on it: what is behind the chat, how busy it is, and somebody writing ----------
+    const sceneButton = h('button.lk-tool.lk-scene-of', { type: 'button', 'aria-haspopup': 'menu', title: t('scene.hint') }, [h('i.lk-scene.day', { 'aria-hidden': 'true' }), h('span', { text: t('scene') })]);
+    let sceneNow = 'day', behind = '';
+    sceneButton.addEventListener('click', () => {
+      const menu = Api.menu(sceneButton, [{ heading: t('scene.hint') }].concat(SCENES.map(([id]) => ({ label: t('scene.' + id), checked: id === sceneNow, run: () => env.scene(id) }))), { align: 'end', label: t('scene') });
+      menu.el.querySelectorAll('.menu-item').forEach((b, i) => b.appendChild(h('i.lk-scene.' + SCENES[i][0], { 'aria-hidden': 'true' })));
+    });
+    // The whole of a chat that is too large to be read as a whole.
+    const wholeButton = h('button.lk-tool.icon.lk-whole', { type: 'button', hidden: true, on: { click: () => { entire = !entire; remeasure(true); } } }, icon('screen', 16));
     // How busy the chat is: as many bars, or the sign for "stands still".
-    const paceButton = h('button.btn.small.icon.lk-pace', { type: 'button', 'aria-haspopup': 'menu' }, [h('span.lk-bars', { 'aria-hidden': 'true' }, [h('i'), h('i'), h('i')]), icon('pause', 14)]);
+    const paceButton = h('button.lk-tool.icon.lk-pace', { type: 'button', 'aria-haspopup': 'menu' }, [h('span.lk-bars', { 'aria-hidden': 'true' }, [h('i'), h('i'), h('i')]), icon('pause', 14)]);
     paceButton.addEventListener('click', () => Api.menu(paceButton, [{ heading: t('pace') }].concat(PACES.map(id => ({ label: t('pace.' + id), checked: id === pace, run: () => {
+      calm = false;
       env.pace(id);
-      if (chosen) env.picked(null);
+      if (chosen) choose(null);
       goOn();
     } }))), { align: 'end', label: t('pace') }));
     function showPace() {
-      paceButton.dataset.pace = held ? 'held' : pace;
-      const text = held ? t('pace.held') : t('pace') + ': ' + t('pace.' + pace);
+      const still = held || calm;
+      paceButton.dataset.pace = still ? 'held' : pace;
+      const text = still ? t('pace.held') : t('pace') + ': ' + t('pace.' + pace);
       paceButton.title = text;
       paceButton.setAttribute('aria-label', text);
     }
     showPace();
-    const sayButton = h('button.btn.small.lk-say', { type: 'button', 'aria-haspopup': 'menu' }, [icon('play', 14), h('span', { text: t('say') }), icon('chevron-down', 14)]);
+    const sayButton = h('button.lk-tool.lk-say', { type: 'button', 'aria-haspopup': 'menu', title: t('say.hint') }, [icon('play', 14), h('span', { text: t('say') })]);
     sayButton.addEventListener('click', () => Api.menu(sayButton, SAY.map(([what, i]) => ({ label: t('say.' + what), icon: i, run: () => api.say(what) }))
-      .concat(['-', { label: t('say.replay'), icon: 'refresh', run: () => api.replay() }]), { align: 'end', label: t('say') }));
-    const bar = h('div.lk-bar', [h('div.lk-scenes', { role: 'group', 'aria-label': t('scene') }, scenes), h('span.grow'), paceButton, sayButton]);
-
-    // Its lower edge can be pulled: more picture, or more settings.
+      .concat(['-', { label: t('say.replay'), icon: 'refresh', run: () => api.replay() },
+        { label: t('say.farewell'), icon: 'log-out', run: () => api.farewell() }]), { align: 'end', label: t('say') }));
+    // The middle of that line can be pulled: more picture, or more settings.
     const grip = h('div.lk-grip', { role: 'separator', 'aria-orientation': 'horizontal', 'aria-label': t('stage.height'), title: t('stage.height'), tabindex: '0' });
     grip.addEventListener('pointerdown', e => { if (!e.button) { e.preventDefault(); grip.setPointerCapture(e.pointerId); } });
     grip.addEventListener('pointermove', e => { if (grip.hasPointerCapture(e.pointerId)) env.height(e.clientY - box.getBoundingClientRect().top); });
+    const bar = h('div.lk-bar', { role: 'group', 'aria-label': t('stage.tools') }, [sceneButton, grip, wholeButton, paceButton, sayButton]);
     grip.addEventListener('keydown', e => {
       const by = { ArrowUp: -20, ArrowDown: 20 }[e.key];
-      if (by) { e.preventDefault(); env.height(height + by); }
+      if (by) { e.preventDefault(); env.height(box.clientHeight + by); }
     });
 
     const api = {
-      el: h('div.lk-picturebox', [box, grip, bar]),
+      el: h('div.lk-picturebox', [box, bar]),
       open, choose,
       get chosen() { return chosen && chosen.hit; },
       // Where a part is, whoever shows it; null = nowhere.
@@ -497,19 +576,24 @@
         clearTimeout(missing);
         regain(5);
       },
+
       zoom(n) {
         if (n === zoom) return;
         zoom = n;
         if (view) view.zoom(n);
+        if (fills) remeasure();
       },
       parts(v) { if (view) view.parts(v); },
-      samples(set) { if (view) view.samples(set); },
-      say(what) { during(() => view.say(what)); },
+      // Only the samples stand there again, as at the beginning.
+      samples(set) { during(() => view.samples(set)); },
+      say(what) { if (what) during(() => view.say(what)); },
       replay() { during(() => view.replay()); },
+      farewell() { during(() => view.farewell(), COMES + 2600); },
       // How much of a part can be seen, from 0 to 1. The engine knows nothing of letters outside of the picture: a text
       // that ends at its edge may have more to come, and counts as whole when ENOUGH of it is there.
       seen(hit) {
         const [l, tp, r, b] = hit.around;
+        if (part) bringIn(hit.around);
         const inside = (from, to, size) => Math.max(0, Math.min(to, size) - Math.max(from, 0));
         const [wide, high] = [inside(l, r, width), inside(tp, b, height)];
         const share = wide / Math.max(1, Math.min(r - l, width)) * high / Math.max(1, Math.min(b - tp, height));
@@ -517,7 +601,12 @@
         return cut ? share * Math.min(1, Math.max(wide, high) / ENOUGH) : share;
       },
       // Nothing new comes for a while, so that the newest message stays the newest one.
-      quiet(on) { if (view) view.stream(on ? 'off' : rate()); },
+      quiet(on) {
+        if (on === calm) return;
+        calm = on;
+        if (view) view.stream(rate());
+        showPace();
+      },
       // How often samples come by themselves.
       pace(id) {
         pace = PACES.includes(id) ? id : 'calm';
@@ -528,11 +617,16 @@
         if (on === sparse) return;
         sparse = on;
         if (view) view.stream(rate());
+        if (fills) remeasure();
       },
       scene(id) {
         const one = SCENES.find(s => s[0] === id) || SCENES[0];
-        scenes.forEach((b, i) => b.setAttribute('aria-pressed', String(SCENES[i] === one)));
-        if (view) view.behind(one[1]);
+        sceneNow = one[0];
+        sceneButton.firstChild.className = 'lk-scene ' + sceneNow;
+        sceneButton.setAttribute('aria-label', t('scene') + ': ' + t('scene.' + sceneNow));
+        // Sent with every change it would paint the whole picture anew.
+        if (view && behind !== one[0]) view.behind(one[1]);
+        behind = one[0];
         return one[1];
       },
       height(n) { box.style.height = n + 'px'; },
@@ -553,6 +647,7 @@
       destroy() {
         choice++;
         sizes.disconnect();
+        clearTimeout(aiming);
         clearTimeout(going);
         clearTimeout(pointing);
         clearTimeout(missing);

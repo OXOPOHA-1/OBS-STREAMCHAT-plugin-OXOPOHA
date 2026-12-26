@@ -1,6 +1,5 @@
 // The start page of the settings in a narrow window (id "home"): six areas, each with a line that says how it is doing,
-// and a search over all pages. "Order in chat" (id "order") is the same for its own pages. In a wide window the sidebar
-// does the work of the start page.
+// and a search over all pages. In a wide window the sidebar does the work of the start page.
 (function () {
   'use strict';
   const { h, icon, nav } = Settings;
@@ -38,31 +37,6 @@
     desk(ctx, more) {
       return more.desk && more.desk.running ? { text: t('settings.state.desk.on'), kind: 'ok' } : null;
     },
-    filters(ctx) {
-      const c = (ctx.filters || {}).censor || {};
-      return c.enabled ? { text: t('settings.state.filters.' + (['image', 'stars', 'hide'].includes(c.mode) ? c.mode : 'stars')), kind: 'ok' } : { text: t('settings.state.off'), kind: '' };
-    },
-    replacements(ctx) {
-      const n = ((ctx.filters || {}).rules || []).length;
-      return n ? { text: I18n.n('settings.state.replacements', n), kind: 'ok' } : { text: t('settings.state.replacements.none'), kind: '' };
-    },
-    antispam(ctx) {
-      const a = (ctx.filters || {}).antispam || {};
-      const combo = ['count', 'row', 'hide'].includes(a.combo) ? a.combo : 'off';
-      return { text: t('settings.state.antispam.' + combo), kind: combo === 'off' ? '' : 'ok' };
-    },
-    commands(ctx) {
-      const on = ((ctx.filters || {}).commands || {}).enabled;
-      return { text: t(on ? 'settings.state.on' : 'settings.state.off'), kind: on ? 'ok' : '' };
-    },
-    mentions(ctx) {
-      const on = ((ctx.filters || {}).highlight || {}).enabled;
-      return { text: t(on ? 'settings.state.on' : 'settings.state.off'), kind: on ? 'ok' : '' };
-    },
-    people(ctx) {
-      const n = String((ctx.prefs || {}).hiddenUsers || '').split(/[\s,]+/).filter(Boolean).length;
-      return { text: n ? I18n.n('settings.state.people', n) : t('settings.state.people.none'), kind: '' };
-    },
   };
 
   // Rows that lead to pages. `path`: with the area a page belongs to, for what the search found.
@@ -70,7 +44,7 @@
     const box = h('div.st-areas');
     const syncs = ids.map(id => {
       const dot = h('span.st-dot', { 'aria-hidden': 'true' });
-      const line = h('span.st-area-state.ellipsis');
+      const line = h('span.st-area-state');
       const under = path && nav.parent(id);
       box.appendChild(h('a.st-area', { href: '#' + id }, [
         h('span.st-area-icon', { 'aria-hidden': 'true' }, icon(nav.icon(id), 20)),
@@ -123,20 +97,6 @@
       ctx.on('desk', d => { more.desk = d; sync(); });
       Api.get('/api/desk').then(r => { if (r && r.ok !== false && !r.offline) { more.desk = r; sync(); } });
       if (!Array.isArray(ctx.chatSources)) ctx.loadSources();
-    },
-  });
-
-  Settings.register({
-    id: 'order',
-    icon: 'filter',
-    css: false,
-    quiet: true,
-    mount(el, ctx) {
-      const list = rows(nav.under('order'), ctx, false);
-      el.appendChild(list.el);
-      const sync = () => list.sync({});
-      sync();
-      follow(ctx, sync);
     },
   });
 })();

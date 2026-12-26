@@ -85,11 +85,20 @@ fn own_origin(headers: &HeaderMap, port: u16) -> bool {
 
 /// Another site cannot read the answers, but it could take a place among the docks or make the engine work. It may only
 /// link to our pages. Not every program that asks says where it comes from.
-fn is_from_elsewhere(headers: &HeaderMap, path: &str) -> bool {
+///
+/// To a browser "localhost" and "127.0.0.1" are two sites. Our pages ask for the pictures of emotes under the other name
+/// of the two (web/js/icons.js), so there the page that asks decides.
+fn is_from_elsewhere(headers: &HeaderMap, path: &str, port: u16) -> bool {
     let said = |name| headers.get(name).and_then(|v| v.to_str().ok());
     let link = said("sec-fetch-mode") == Some("navigate");
     let page = !["/api/", "/events", "/stage"].iter().any(|not| path.starts_with(not));
-    said("sec-fetch-site").is_some_and(|site| !matches!(site, "same-origin" | "none")) && !(link && page)
+    let own_page = || {
+        let from = said("referer").and_then(|r| r.strip_prefix("http://")).and_then(|r| r.split('/').next());
+        from.is_some_and(|from| is_this_server(from, port))
+    };
+    said("sec-fetch-site").is_some_and(|site| !matches!(site, "same-origin" | "none"))
+        && !(link && page)
+        && !(path == "/pic" && own_page())
 }
 
 async fn guard(state: App, req: Request, next: Next) -> Response {
@@ -110,7 +119,7 @@ async fn admit(State(shared): App, req: Request, next: Next) -> Response {
     }
     match *req.method() {
         Method::GET | Method::HEAD => {
-            if !own_origin(headers, shared.port) || is_from_elsewhere(headers, req.uri().path()) {
+            if !own_origin(headers, shared.port) || is_from_elsewhere(headers, req.uri().path(), shared.port) {
                 return (StatusCode::FORBIDDEN, "Forbidden").into_response();
             }
         }

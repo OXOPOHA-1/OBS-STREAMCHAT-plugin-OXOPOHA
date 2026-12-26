@@ -22,10 +22,10 @@ const PRESSED: [u8; 4] = [58, 58, 62, 255];
 const TEXT: [u8; 4] = [238, 238, 240, 255];
 const MUTED: [u8; 4] = [162, 162, 168, 255];
 const FAINT: [u8; 4] = [139, 139, 145, 255];
-const ACCENT: [u8; 4] = [163, 230, 53, 255];
-const ACCENT_HOVER: [u8; 4] = [183, 239, 92, 255];
-const ACCENT_PRESSED: [u8; 4] = [146, 208, 44, 255];
-const ACCENT_TEXT: [u8; 4] = [16, 19, 10, 255];
+const ACCENT: [u8; 4] = [138, 180, 248, 255];
+const ACCENT_HOVER: [u8; 4] = [168, 199, 250, 255];
+const ACCENT_PRESSED: [u8; 4] = [116, 161, 236, 255];
+const ACCENT_TEXT: [u8; 4] = [13, 26, 46, 255];
 const SHADOW: [u8; 4] = [0, 0, 0, 110];
 
 // Lengths in pixels of the design.

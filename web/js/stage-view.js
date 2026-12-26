@@ -42,7 +42,7 @@
 // null.
 //
 // view.say(what) lets a sample message come (message, emotes, emoteWords, emoteAlone, reply, subscription, donation, raid,
-// reward, combo, spotlight, storm), view.replay() lets everybody arrive once more, view.close() is the end.
+// reward, combo, spotlight, storm), view.replay() lets everybody arrive once more, view.farewell() leave and come back, view.close() is the end.
 (function (root) {
   'use strict';
 
@@ -307,6 +307,7 @@
       },
       say(what) { send({ do: 'say', what }); },
       replay() { send({ do: 'replay' }); },
+      farewell() { send({ do: 'farewell' }); },
       mark(yes) {
         marked = !!yes;
         send({ do: 'mark', on: marked });

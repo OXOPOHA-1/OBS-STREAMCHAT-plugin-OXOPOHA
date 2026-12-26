@@ -205,6 +205,24 @@ impl Paint {
         Paint::Plain(Ink::parse(s).unwrap_or(Ink::WHITE))
     }
 
+    /// Whether the colour of the event is in it, a tone of it, or what can be read on it.
+    pub fn of_event(&self) -> bool {
+        let its = |i: Ink| matches!(i, Ink::Event | Ink::OnEvent);
+        let is = |i: &Ink| its(*i) || matches!(i, Ink::Toned(t) if its(t.ink()));
+        match self {
+            Paint::Plain(i) => is(i),
+            Paint::Fade { stops: of, .. } | Paint::Any { of, .. } => of.iter().any(is),
+        }
+    }
+
+    /// The colour it has, or begins with.
+    pub fn first(&self) -> Ink {
+        match self {
+            Paint::Plain(ink) => *ink,
+            Paint::Fade { stops: of, .. } | Paint::Any { of, .. } => of.first().copied().unwrap_or(Ink::WHITE),
+        }
+    }
+
     /// From a colour on the left to nothing on the right.
     pub fn vanishing(ink: Ink) -> Paint {
         Paint::Fade { stops: vec![ink, Ink::Rgba([0; 4])], angle: 0.0, run: 0.0, over: Over::All }

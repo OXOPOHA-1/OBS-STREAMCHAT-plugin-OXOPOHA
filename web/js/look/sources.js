@@ -43,6 +43,15 @@
       const name = h('h3.ellipsis');
       const pill = h('span.pill.accent.small', { text: t('obs.selected') });
       const scenes = h('p.hint.ellipsis');
+      // The same source in several places has one name and one style there.
+      const apart = h('button.btn.small', { type: 'button' }, [icon('copy', 16), h('span', { text: t('obs.apart') })]);
+      const twice = h('div.lk-chat-twice', [h('p.hint'), apart]);
+      apart.addEventListener('click', async () => {
+        const s = now();
+        const split = scene => send(id, { split: scene });
+        if (s.doubled && s.doubled.length) { apart.disabled = true; await split(''); apart.disabled = false; return; }
+        Api.menu(apart, [{ heading: t('obs.apart.where') }].concat(s.scenes.map(scene => ({ label: scene, run: () => split(scene) }))), { align: 'end', label: t('obs.apart') });
+      });
       const styleText = h('span.ellipsis');
       const style = h('button.btn.small.lk-select', { type: 'button', 'aria-haspopup': 'menu', 'aria-label': t('obs.style') }, [styleText, icon('chevron-down', 14)]);
       style.addEventListener('click', () => {
@@ -59,7 +68,7 @@
       });
       let zoomTimer = 0;
       const list = window.LookControls.draw([
-        { kind: 'slider', path: 'zoom', label: 'textZoom', soft: [50, 200] },
+        { kind: 'slider', path: 'zoom', label: 'chatSize', soft: [50, 200] },
         { kind: 'pick', path: 'parts', label: 'obs.parts', options: [['all', 'obs.parts.all'], ['chat', 'obs.parts.chat'], ['cards', 'obs.parts.cards']] },
       ], controlEnv(id, {
         M: { field: () => ({ kind: 'number', min: 50, max: 300, step: 5, unit: '%' }) },
@@ -89,6 +98,7 @@
         checked: s.w === now().width && s.h === now().height, run: () => send(id, { width: s.w, height: s.h }) })), { align: 'end', label: t('obs.ready') }));
       const el = h('div.card.lk-card.lk-chat', [
         h('div.lk-chat-head', [icon('screen', 18), h('div.grow', [name, scenes]), pill]),
+        twice,
         h('div.lk-row', [h('span.lk-label', { text: t('obs.style') }), h('div.lk-end', style)]),
         list.el,
         h('div.lk-row', [h('span.lk-label', { text: t('obs.size') }), h('div.lk-end', [w, h('span.faint', { text: '×' }), hh, ready])]),
@@ -99,6 +109,9 @@
         name.title = s.name;
         pill.hidden = !s.selected;
         scenes.textContent = s.scenes && s.scenes.length ? t('obs.scenes', { scenes: s.scenes.join(', ') }) : t('obs.noScene');
+        const both = !!(s.doubled && s.doubled.length);
+        twice.hidden = !both && !(s.scenes && s.scenes.length > 1);
+        twice.firstChild.textContent = both ? t('obs.twice', { scenes: s.doubled.join(', ') }) : t('obs.shares');
         styleText.textContent = s.style ? env.nameOf(s.style) : t('obs.style.usual', { name: env.nameOf(env.data().defaultStyle) });
         list.sync();
         if (document.activeElement !== w) w.value = s.width;
@@ -195,8 +208,8 @@
         names.hidden = !a.users && !asked;
         if (document.activeElement !== names) names.value = a.users || '';
       });
-      const look = h('button.lk-go', { type: 'button', on: { click: () => env.open('spot') } }, [icon('palette', 18), h('span.ellipsis', { text: t('obs.spot.look') }), icon('chevron-right', 16)]);
-      more.appendChild(h('div.lk-item', look));
+      const look = h('button.lk-line.wide', { type: 'button', on: { click: () => env.open('spot') } }, [icon('palette', 18), h('span.ellipsis', { text: t('obs.spot.look') }), icon('chevron-right', 16)]);
+      more.appendChild(look);
       return (spotEl = h('div.card.lk-card', [row('obs.spot.on', on), more]));
     }
 
@@ -206,10 +219,10 @@
       const save = patch => ctx.setPrefs({ chat: patch }).then(() => sync());
       const list = window.LookControls.draw([
         { kind: 'several', path: 'p', label: 'obs.platforms', options: PLATFORMS.map(p => [p, 'platforms.' + p]) },
-        { kind: 'switch', path: 'nocmd', label: 'obs.commands' },
+        { kind: 'switch', path: 'nocmd', label: 'obs.commands', tell: 'obs.commands.tell' },
         { kind: 'switch', path: 'at', label: 'obs.mentions' },
         { kind: 'pick', path: 'via', label: 'obs.shared', options: [['mark', 'obs.shared.mark'], ['plain', 'obs.shared.plain'], ['hide', 'obs.shared.hide']] },
-      ].concat(EVENTS.map(k => ({ kind: 'pick', path: k, label: 'obs.' + k, options: [['show', 'obs.ev.show'], ['plain', 'obs.ev.plain'], ['hide', 'obs.ev.hide']] }))), controlEnv('', {
+      ], controlEnv('', {
         read: key => (key === 'p' ? String(chat().p || '').split(',').filter(Boolean) : key === 'nocmd' ? !chat().nocmd : chat()[key]),
         change: values => {
           const [key] = Object.keys(values);
@@ -218,6 +231,14 @@
         },
       }));
       syncs.push(list.sync);
+      // What happens to each kind of event: one line each, and a column for each answer.
+      const answers = ['show', 'plain', 'hide'];
+      const lines = EVENTS.map(k => {
+        const buttons = answers.map(v => h('button', { type: 'button', role: 'radio', title: t('obs.' + k) + ': ' + t('obs.ev.' + v), 'aria-label': t('obs.ev.' + v), on: { click: () => save({ [k]: v }) } }, h('i')));
+        syncs.push(() => buttons.forEach((b, i) => b.setAttribute('aria-checked', String((chat()[k] || 'show') === answers[i]))));
+        return h('div.lk-table-row', { role: 'radiogroup', 'aria-label': t('obs.' + k) }, [h('span', { text: t('obs.' + k) })].concat(buttons));
+      });
+      const events = h('div.lk-table', [h('div.lk-table-row.head', { 'aria-hidden': 'true' }, [h('span', { text: t('obs.events') })].concat(answers.map(v => h('span', { text: t('obs.ev.' + v) }))))].concat(lines));
       const test = h('button.btn.small', { type: 'button' }, [icon('test', 16), h('span', { text: I18n.t('settings.stream.test') })]);
       test.addEventListener('click', async () => {
         const r = await Api.post('/api/test', {});
@@ -235,7 +256,7 @@
       const copy = h('button.btn.small', { type: 'button', on: { click: async () => { if (await Api.copyText(address)) ctx.toast(I18n.t('common.copied'), { kind: 'ok' }); } } }, [icon('copy', 16), h('span', { i18n: 'common.copy' })]);
       rest.append(
         h('div.lk-heading', h('div', [h('h2', { text: t('obs.shown') }), h('p.hint', { text: t('obs.shown.hint') })])),
-        h('div.card.lk-card', list.el),
+        list.el, events,
         h('div.lk-heading', h('div', [h('h2', { text: t('part.spot') }), h('p.hint', { text: t('obs.spot.hint') })])),
         spotCard(),
         h('div.lk-buttons', [test, clear]),

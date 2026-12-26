@@ -51,14 +51,19 @@ impl Glass {
         });
         let [far, tight, at] = lens.wave.map(real);
         let (glitch, time) = (real(lens.glitch).max(0.0), real(lens.time));
-        let beat = (time * 12.0).floor() as u32;
+        let beat = lens.beat();
         Glass {
             tilt,
             curve: real(lens.curve),
             wave: vec4 { x: far, y: tight, z: at, w: 0.0 },
-            torn: vec4 { x: glitch * 0.35, y: glitch * 80.0, z: 6.0 + 26.0 * chance(beat, 7), w: 0.0 },
+            torn: vec4 {
+                x: if glitch > 0.0 { real(lens.glitch_share) } else { 0.0 },
+                y: glitch * 80.0 * real(lens.glitch_pull),
+                z: 6.0 + 26.0 * chance(beat, 7),
+                w: 0.0,
+            },
             torn_beat: beat as i32,
-            blocks: if lens.pixels >= 2.0 { lens.pixels } else { 0.0 },
+            blocks: real(lens.pixels).max(0.0),
             split: real(lens.split),
             turn: turned(real(lens.hue), real(lens.gray)).map(row),
             finish: vec4 {
@@ -162,6 +167,9 @@ mod tests {
             curve: nan,
             wave: [nan; 3],
             glitch: nan,
+            glitch_share: nan,
+            glitch_rate: nan,
+            glitch_pull: nan,
             pixels: nan,
             split: f32::INFINITY,
             glow: 1e30,

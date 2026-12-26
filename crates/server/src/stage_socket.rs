@@ -21,6 +21,7 @@
 //! | `{do:"stream", rate}` | samples keep coming as if people were writing all the time: `calm`, `busy`, `flood`; `off`: no more. Only in a preview |
 //! | `{do:"hold", on}` | the chat stands still while somebody changes the design: nothing new comes, nothing leaves because its time is over, nothing flies on or moves by itself. Changes of the design show at once, and the message that is followed neither goes nor leaves its place. `false`: life goes on where it stopped, with what has come meanwhile. Only in a preview |
 //! | `{do:"replay"}` | everybody arrives once more |
+//! | `{do:"farewell"}` | everybody leaves and comes back |
 //! | `{do:"mark", on}` | the following three will be asked; the answers are right from the next picture on |
 //! | `{do:"hit", n, at:[x,y]}` | what is there? |
 //! | `{do:"find", n, owner, part, alone}` | where is this part? If `owner` has none, or nobody is named: of the newest message that has one. `alone`: for emotes, only one of a message that has nothing but emotes, or only one among words |
@@ -290,6 +291,7 @@ impl Talk<'_> {
             (Ask::Stream { rate }, Some(chat)) => chat.set_stream(rate),
             (Ask::Hold { on }, Some(chat)) => chat.set_hold(on),
             (Ask::Replay, Some(chat)) => chat.replay(),
+            (Ask::Farewell, Some(chat)) => chat.farewell(),
             (Ask::Mark { on }, Some(chat)) => chat.set_marking(on),
             (Ask::Hit { n, at }, Some(chat)) => {
                 return vec![json(json!({ "n": n, "hit": chat.hit(at).await }))];
